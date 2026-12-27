@@ -99,4 +99,16 @@ class EngineTest {
         assertEquals(e.options[0].why, grader.gradeChoice(e, 0).message)
         assertEquals(Code.WRONG_CHOICE, grader.gradeChoice(e, 0).code)
     }
+
+    @Test fun driverFileCommandsAreRefused() {
+        val file = java.io.File.createTempFile("sqltip", ".db").apply { delete() }
+        try {
+            for (sql in listOf("backup to '${file.path}'", "BACKUP main TO '${file.path}'", "/* x */ restore from '${file.path}'")) {
+                db().use { d -> assertThrows(sql, SQLException::class.java) { d.run(sql) } }
+            }
+            assertTrue("the sandbox wrote a file", !file.exists())
+        } finally {
+            file.delete()
+        }
+    }
 }

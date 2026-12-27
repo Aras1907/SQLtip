@@ -106,6 +106,13 @@ describe('account sync', () => {
     expect(inCloud('a')).toEqual(['mine']);
   });
 
+  it('forgets drafts when another tab signs out', async () => {
+    await signIn('a');
+    repo.clear();
+    await signIn(null);
+    expect([cleared, engine.state.user, engine.state.expired]).toEqual([1, null, false]);
+  });
+
   it('warns instead of signing out when not synced', async () => {
     await signIn('a');
     cloud.online = false;

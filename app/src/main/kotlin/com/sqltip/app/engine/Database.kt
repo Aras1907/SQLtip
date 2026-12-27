@@ -51,6 +51,9 @@ class Database(dataset: Dataset, variantId: String? = null) : AutoCloseable {
 
     /** Runs one statement. Returns null for statements that produce no result set. */
     fun run(statement: String, timeoutMs: Long = TIMEOUT_MS, maxRows: Int = MAX_ROWS): QueryResult? {
+        // The driver itself, not SQLite, handles these two, and they read and write files.
+        val first = Sql.firstWord(statement)
+        if (first == "backup" || first == "restore") throw SQLException("near \"$first\": syntax error")
         deadline = System.nanoTime() + timeoutMs * 1_000_000
         timedOut = false
         try {

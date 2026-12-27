@@ -106,6 +106,8 @@ export class SyncEngine {
     this.synced = null;
     clearTimeout(this.timer);
     if (!user) {
+      // Another tab signed out and emptied the storage: forget what this tab still shows.
+      if (this.state.user && this.repository.owner === null) this.onCleared();
       this.set({ user: null, expired: this.repository.owner !== null, status: 'idle' });
       return;
     }
