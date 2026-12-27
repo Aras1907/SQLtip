@@ -1,0 +1,75 @@
+{
+ "version": 1,
+ "id": "u07",
+ "title": "Subqueries and EXISTS",
+ "card": {
+  "text": "A subquery is a query inside another. It can return one value, a list for IN, or be tested with EXISTS. A correlated subquery refers to the outer row and runs once per row.",
+  "example": "SELECT name FROM products p\nWHERE price > (SELECT AVG(price) FROM products\n               WHERE category = p.category);",
+  "note": "NOT IN returns nothing if the list contains a NULL. NOT EXISTS is safe."
+ },
+ "exercises": [
+  {
+   "type": "write",
+   "prompt": "Show name and price of products priced above the average product price.",
+   "solution": "SELECT name, price FROM products WHERE price > (SELECT AVG(price) FROM products)",
+   "hint": "Compare price with a subquery that returns the average.",
+   "explain": "The scalar subquery is computed once and compared with each row.",
+   "id": "u07-1"
+  },
+  {
+   "type": "blank",
+   "prompt": "Find customers who have placed at least one order.",
+   "template": "SELECT name FROM customers c WHERE ___ (SELECT 1 FROM orders o WHERE o.customer_id = c.id)",
+   "blanks": [
+    "EXISTS"
+   ],
+   "solution": "SELECT name FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)",
+   "hint": "A test that is true when the subquery returns any row.",
+   "explain": "EXISTS stops at the first matching row.",
+   "id": "u07-2"
+  },
+  {
+   "type": "fix",
+   "prompt": "This should list employees who manage nobody, but returns no rows. Fix it.",
+   "starter": "SELECT name FROM employees WHERE id NOT IN (SELECT manager_id FROM employees)",
+   "solution": "SELECT name FROM employees WHERE id NOT IN (SELECT manager_id FROM employees WHERE manager_id IS NOT NULL)",
+   "hint": "One manager_id is NULL.",
+   "explain": "x NOT IN (..., NULL) is never true. Exclude NULLs, or use NOT EXISTS.",
+   "id": "u07-3"
+  },
+  {
+   "type": "write",
+   "prompt": "Show name and salary of employees who earn more than the average of their own department.",
+   "solution": "SELECT name, salary FROM employees e WHERE salary > (SELECT AVG(salary) FROM employees x WHERE x.department = e.department)",
+   "hint": "The subquery must refer to e.department.",
+   "explain": "A correlated subquery recalculates the average for each row's department.",
+   "id": "u07-4"
+  },
+  {
+   "type": "write",
+   "prompt": "Using NOT EXISTS, list the names of products that were never ordered.",
+   "solution": "SELECT name FROM products p WHERE NOT EXISTS (SELECT 1 FROM order_items i WHERE i.product_id = p.id)",
+   "hint": "Check for the absence of a matching order item.",
+   "explain": "NOT EXISTS is a clean, NULL-safe anti-join.",
+   "require": {
+    "pattern": "\\bnot exists\\b",
+    "message": "Solve it with NOT EXISTS this time."
+   },
+   "id": "u07-5"
+  },
+  {
+   "type": "write",
+   "prompt": "Show the name of the customer(s) with the most orders, with that order count. Include all ties.",
+   "solution": "SELECT c.name, COUNT(*) FROM customers c JOIN orders o ON o.customer_id = c.id GROUP BY c.id HAVING COUNT(*) = (SELECT MAX(n) FROM (SELECT COUNT(*) AS n FROM orders GROUP BY customer_id))",
+   "hint": "Compare each customer's count with the maximum count.",
+   "explain": "LIMIT 1 would silently drop ties; comparing with MAX keeps them all.",
+   "mistakes": [
+    {
+     "pattern": "\\bLIMIT\\b",
+     "feedback": "LIMIT 1 keeps only one customer even when several tie for first place."
+    }
+   ],
+   "id": "u07-6"
+  }
+ ]
+}

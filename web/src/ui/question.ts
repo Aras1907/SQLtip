@@ -1,0 +1,111 @@
+/** The inputs for one question. */
+import { datasetOf, type Exercise } from '../content';
+import type { Answer } from '../progress/exams';
+import { codeBlock, dialog, fill, h, resultTable, rich } from './dom';
+import { draft, runner, setDraft } from './context';
+
+const snippets = ['SELECT ', 'FROM ', 'WHERE ', '*', ', ', "'", '(', ')', '=', '<', '>', 'AND ', 'OR ', 'JOIN ', 'ON ',
+  'GROUP BY ', 'HAVING ', 'ORDER BY ', 'DESC', 'LIMIT ', 'COUNT(', 'SUM(', '_', '%', ';', '||'];
+
+/** Smart punctuation from keyboards would be a syntax error. */
+function straighten(field: HTMLInputElement | HTMLTextAreaElement) {
+  const clean = field.value.replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
+  if (clean === field.value) return;
+  const at = field.selectionStart;
+  field.value = clean;
+  field.setSelectionRange(at, at);
+}
+
+const plain = { autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false' };
+
+export interface Editor { el: HTMLElement; area: HTMLTextAreaElement; set(text: string): void }
+
+export function editor(label: string, initial: string, changed: (text: string) => void, run?: () => void): Editor {
+  const area = h('textarea', { ...plain, rows: 6, class: 'sql' });
+  area.value = initial;
+  const input = () => { straighten(area); changed(area.value); };
+  area.addEventListener('input', input);
+  area.addEventListener('keydown', (e) => {
+    if (run && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      run();
+    }
+  });
+  const insert = (snippet: string) => {
+    area.setRangeText(snippet, area.selectionStart, area.selectionEnd, 'end');
+    area.focus();
+    input();
+  };
+  const el = h('div', { class: 'editor' },
+    h('label', {}, h('span', {}, label), area),
+    h('div', { class: 'snippets', role: 'group', 'aria-label': 'Insert SQL' },
+      snippets.map((s) => h('button', { type: 'button', class: 'quiet', onpointerdown: (e: Event) => e.preventDefault(), onclick: () => insert(s) }, s.trim()))),
+    run && h('p', { class: 'small keys' }, 'Ctrl+Enter or Cmd+Enter runs.'),
+  );
+  return { el, area, set: (text) => { area.value = text; input(); } };
+}
+
+export interface AnswerInput { el: HTMLElement; editor?: Editor; answer(): Answer }
+
+export function question(
+  key: string,
+  exercise: Exercise,
+  options: { initial?: Answer; changed?: (a: Answer) => void; run?: () => void; heading?: 'h2' | 'p' } = {},
+): AnswerInput {
+  const { initial, changed, run } = options;
+  const gapCount = exercise.type === 'blank' ? exercise.template!.split('___').length - 1 : 0;
+  let choice = Number(draft(`${key}:choice`) ?? initial?.choice ?? -1);
+  let edit: Editor | undefined;
+  const gaps: HTMLInputElement[] = [];
+  const answer = (): Answer => ({ text: edit?.area.value ?? '', blanks: gaps.map((g) => g.value), choice });
+  const notify = () => changed?.(answer());
+  const el = h('div', { class: 'question' }, h(options.heading ?? 'h2', { class: 'prompt' }, rich(exercise.prompt)));
+
+  if (exercise.type === 'write' || exercise.type === 'fix') {
+    edit = editor(exercise.type === 'fix' ? 'Fix this SQL' : 'Your SQL', draft(key) ?? initial?.text ?? exercise.starter ?? '',
+      (text) => { setDraft(key, text); notify(); }, run);
+    el.append(edit.el);
+  } else if (exercise.type === 'blank') {
+    el.append(codeBlock(exercise.template!));
+    for (let i = 0; i < gapCount; i++) {
+      const gap = h('input', { ...plain, class: 'sql', type: 'text' });
+      gap.value = draft(`${key}:${i}`) ?? initial?.blanks[i] ?? '';
+      gap.addEventListener('input', () => { straighten(gap); setDraft(`${key}:${i}`, gap.value); notify(); });
+      gap.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run?.(); } });
+      gaps.push(gap);
+      el.append(h('label', {}, h('span', {}, `Gap ${i + 1}`), gap));
+    }
+  } else {
+    if (exercise.sql) el.append(codeBlock(exercise.sql));
+    el.append(h('fieldset', { class: 'options' }, h('legend', { class: 'hidden' }, 'Answer'),
+      exercise.options!.map((o, i) => {
+        const radio = h('input', { type: 'radio', name: key, value: i });
+        radio.checked = choice === i;
+        radio.addEventListener('change', () => { choice = i; setDraft(`${key}:choice`, String(i)); notify(); });
+        return h('label', { class: 'option' }, radio, h('span', {}, rich(o.text)));
+      })));
+  }
+  return { el, editor: edit, answer };
+}
+
+export function schemaButton(exercise: Pick<Exercise, 'dataset'>) {
+  const dataset = datasetOf(exercise as Exercise);
+  return h('button', {
+    type: 'button',
+    class: 'quiet',
+    onclick: () => {
+      const tables = h('div', { class: 'stack', role: 'status' }, h('p', {}, 'Loading...'));
+      dialog('Schema', (close) => [
+        h('p', {}, dataset.description), tables,
+        h('div', { class: 'row end' }, h('button', { onclick: close }, 'Close')),
+      ]);
+      runner.run({ kind: 'schema', dataset }).then(
+        (list) => fill(tables, list.map((t) => h('section', {},
+          h('h3', {}, t.name),
+          h('p', { class: 'mono small' }, t.columns.join(', ')),
+          resultTable(t.sample, `Sample rows of ${t.name}`, 50, false)))),
+        (e: Error) => fill(tables, h('p', {}, e.message)),
+      );
+    },
+  }, 'Schema');
+}

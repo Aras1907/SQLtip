@@ -1,0 +1,86 @@
+{
+ "version": 1,
+ "id": "u02",
+ "title": "Filtering with WHERE",
+ "card": {
+  "text": "WHERE keeps only rows where the condition is true. Combine conditions with AND, OR and parentheses. IN tests a list, BETWEEN an inclusive range, LIKE a text pattern (% any text, _ one character).",
+  "example": "SELECT name FROM products\nWHERE price BETWEEN 10 AND 50\n  AND name LIKE '%e%';",
+  "note": "LIKE ignores case for ASCII letters in SQLite. AND binds tighter than OR."
+ },
+ "exercises": [
+  {
+   "type": "write",
+   "prompt": "Show name and price of products costing more than 100.",
+   "solution": "SELECT name, price FROM products WHERE price > 100",
+   "hint": "Put a comparison after WHERE.",
+   "explain": "WHERE is evaluated row by row before the columns are returned.",
+   "id": "u02-1"
+  },
+  {
+   "type": "blank",
+   "prompt": "Find customers from Portugal or Turkey.",
+   "template": "SELECT name FROM customers WHERE country ___ ('Portugal', 'Turkey')",
+   "blanks": [
+    "IN"
+   ],
+   "solution": "SELECT name FROM customers WHERE country IN ('Portugal', 'Turkey')",
+   "hint": "A keyword that tests membership in a list.",
+   "explain": "IN is shorthand for several OR comparisons.",
+   "id": "u02-2"
+  },
+  {
+   "type": "write",
+   "prompt": "Find the names of customers whose name starts with the letter E or ends with the letter a.",
+   "solution": "SELECT name FROM customers WHERE name LIKE 'E%' OR name LIKE '%a'",
+   "hint": "Two LIKE patterns joined with OR.",
+   "explain": "'E%' means starts with E; '%a' means ends with a.",
+   "mistakes": [
+    {
+     "pattern": "\\bAND\\b",
+     "feedback": "A name only has to match one of the two patterns, so use OR."
+    }
+   ],
+   "id": "u02-3"
+  },
+  {
+   "type": "fix",
+   "prompt": "This should return Electronics or Kitchen products priced under 100. It returns too much. Fix it.",
+   "starter": "SELECT name FROM products WHERE category = 'Electronics' OR category = 'Kitchen' AND price < 100",
+   "solution": "SELECT name FROM products WHERE (category = 'Electronics' OR category = 'Kitchen') AND price < 100",
+   "hint": "AND is applied before OR.",
+   "explain": "Without parentheses the price filter applied only to Kitchen. Parenthesise the OR, or use IN.",
+   "id": "u02-4"
+  },
+  {
+   "type": "choice",
+   "prompt": "How many products does this return?",
+   "sql": "SELECT name FROM products WHERE price BETWEEN 35 AND 80",
+   "options": [
+    {
+     "text": "4",
+     "correct": true,
+     "why": "French Press 35, Desk Lamp 35, Fountain Pen 45 and Keyboard 80: both ends are included."
+    },
+    {
+     "text": "1",
+     "why": "BETWEEN includes both end values, so 35 and 80 count."
+    },
+    {
+     "text": "2",
+     "why": "Both ends are inclusive: the two 35s and the 80 all count."
+    }
+   ],
+   "explain": "x BETWEEN a AND b means x >= a AND x <= b.",
+   "verify": "rowCount",
+   "id": "u02-5"
+  },
+  {
+   "type": "write",
+   "prompt": "Show name and department of employees hired in 2020 or later who are not in Sales.",
+   "solution": "SELECT name, department FROM employees WHERE hired >= '2020-01-01' AND department <> 'Sales'",
+   "hint": "ISO dates compare correctly as text.",
+   "explain": "Dates stored as YYYY-MM-DD sort and compare correctly as strings.",
+   "id": "u02-6"
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+# SQLtip
+
+A gamified SQL course, from `SELECT` to window functions and query plans, as an Android app and a web app ([sqltip.web.app](https://sqltip.web.app)). No account is needed, and there are no ads or analytics.
+
+## Features
+
+- 12 units, each with a short concept card and 6 exercises: write a query, fill the gaps, fix a broken query, or multiple choice.
+- Queries run on a real SQLite database in memory and are graded on their result, not on their text.
+- Feedback on mistakes: what the database error means, likely typos, and how your result differs from the expected one.
+- Four timed exams (Bronze, Silver, Gold, Pro) with an 80% pass mark and a review afterwards.
+- XP, levels, daily streak, stars, badges and a daily review of past mistakes.
+- A sandbox for free queries and a schema viewer.
+- Optional account (email and password) that syncs progress between Android and the web. Guests have the full course, offline on Android.
+
+Android 8.0 (API 26) or newer.
+
+## Install
+
+Download the APK from the [latest release](https://github.com/Aras1907/SQLtip/releases/latest) and open it on the device, or build one and run `adb install -r <apk>`.
+
+## Build and test
+
+Android needs JDK 21 and the Android SDK (platform 36, build-tools 36.0.0). Set `JAVA_HOME` to `<path to JDK 21>` and `ANDROID_HOME` to your SDK.
+
+```sh
+./gradlew testDebugUnitTest
+./gradlew lintDebug
+./gradlew assembleDebug
+```
+
+Release and production builds need your own Firebase values: see [local configuration](docs/FIREBASE.md#local-configuration).
+
+`assembleRelease` produces an unsigned APK. To sign it, set `SQLTIP_KEYSTORE_PROPERTIES` to a properties file kept outside the repository:
+
+```properties
+storeFile=release.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+
+`storeFile` is resolved relative to the properties file.
+
+The web app needs Node 22:
+
+```sh
+cd web
+npm ci
+npm run dev        # local development
+npm run typecheck && npm test && npm run build
+```
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Content format](docs/CONTENT.md): adding exercises and exams
+- [Testing](docs/TESTING.md)
+- [Firebase](docs/FIREBASE.md): rules, emulators, deployment
+- [Privacy](PRIVACY.md)
+- [Changelog](CHANGELOG.md)

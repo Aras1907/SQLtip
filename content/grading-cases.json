@@ -1,0 +1,359 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "id": "case-01",
+   "exercise": "u01-1",
+   "sql": "SELECT name, price FROM products",
+   "code": "CORRECT"
+  },
+  {
+   "id": "case-02",
+   "exercise": "u01-1",
+   "sql": "-- all products\nselect p.name, p.price from products as p;  ;",
+   "code": "CORRECT"
+  },
+  {
+   "id": "case-03",
+   "exercise": "u01-3",
+   "sql": "SELECT name item, price cost FROM products",
+   "code": "CORRECT"
+  },
+  {
+   "id": "case-04",
+   "exercise": "u04-1",
+   "sql": "select count(*), count(email) from customers /* both */",
+   "code": "CORRECT"
+  },
+  {
+   "id": "case-05",
+   "exercise": "u06-1",
+   "sql": "SELECT name FROM customers WHERE id NOT IN (SELECT customer_id FROM orders)",
+   "code": "CORRECT"
+  },
+  {
+   "id": "case-06",
+   "exercise": "u08-3",
+   "blanks": [
+    "STRFTIME"
+   ],
+   "code": "CORRECT"
+  },
+  {
+   "id": "case-07",
+   "exercise": "u01-4",
+   "choice": 1,
+   "code": "CORRECT"
+  },
+  {
+   "id": "case-08",
+   "exercise": "u09-2",
+   "sql": "update products set price = price*1.10 where category='Kitchen'",
+   "code": "CORRECT"
+  },
+  {
+   "id": "case-09",
+   "exercise": "u09-6",
+   "sql": "BEGIN TRANSACTION; UPDATE products SET stock=stock-2 WHERE id=2; UPDATE products SET stock=stock+2 WHERE id=3; COMMIT;",
+   "code": "CORRECT"
+  },
+  {
+   "id": "case-10",
+   "exercise": "u12-1",
+   "sql": "CREATE INDEX i ON orders(status, order_date);",
+   "code": "CORRECT"
+  },
+  {
+   "id": "case-11",
+   "exercise": "u01-1",
+   "sql": "   ",
+   "code": "EMPTY_INPUT"
+  },
+  {
+   "id": "case-12",
+   "exercise": "u01-1",
+   "sql": "-- only a comment;",
+   "code": "EMPTY_INPUT"
+  },
+  {
+   "id": "case-13",
+   "exercise": "u01-2",
+   "blanks": [
+    ""
+   ],
+   "code": "EMPTY_INPUT"
+  },
+  {
+   "id": "case-14",
+   "exercise": "u01-4",
+   "choice": -1,
+   "code": "EMPTY_INPUT"
+  },
+  {
+   "id": "case-15",
+   "exercise": "u01-1",
+   "sql": "SELECT name, price FORM products",
+   "code": "SYNTAX_ERROR"
+  },
+  {
+   "id": "case-16",
+   "exercise": "u01-1",
+   "sql": "SELECT name, price, FROM products",
+   "code": "SYNTAX_ERROR"
+  },
+  {
+   "id": "case-17",
+   "exercise": "u01-1",
+   "sql": "SELECT name, price FROM products WHERE (price > 1",
+   "code": "SYNTAX_ERROR"
+  },
+  {
+   "id": "case-18",
+   "exercise": "u01-1",
+   "sql": "SELECT name, price FROM product",
+   "code": "UNKNOWN_TABLE"
+  },
+  {
+   "id": "case-19",
+   "exercise": "u01-1",
+   "sql": "SELECT nme, price FROM products",
+   "code": "UNKNOWN_COLUMN"
+  },
+  {
+   "id": "case-20",
+   "exercise": "u05-1",
+   "sql": "SELECT o.id, o.name FROM orders o JOIN customers c ON c.id = o.customer_id",
+   "code": "UNKNOWN_COLUMN"
+  },
+  {
+   "id": "case-21",
+   "exercise": "u05-1",
+   "sql": "SELECT id, name FROM orders JOIN customers ON customers.id = orders.customer_id",
+   "code": "AMBIGUOUS_COLUMN"
+  },
+  {
+   "id": "case-22",
+   "exercise": "u08-2",
+   "sql": "SELECT CONCATENATE(name, department) FROM employees",
+   "code": "UNKNOWN_FUNCTION"
+  },
+  {
+   "id": "case-23",
+   "exercise": "u04-2",
+   "sql": "SELECT category, COUNT(*) FROM products WHERE COUNT(*) > 1 GROUP BY category",
+   "code": "MISUSED_AGGREGATE"
+  },
+  {
+   "id": "case-24",
+   "exercise": "u04-2",
+   "sql": "SELECT category, COUNT(*) FROM products",
+   "code": "MISSING_GROUP_BY"
+  },
+  {
+   "id": "case-25",
+   "exercise": "u09-1",
+   "sql": "INSERT INTO products (id, name, category, price, stock) VALUES (1, 'Webcam', 'Electronics', 60, 10)",
+   "code": "CONSTRAINT_VIOLATION"
+  },
+  {
+   "id": "case-26",
+   "exercise": "u09-1",
+   "sql": "INSERT INTO products (id, name, category, price) VALUES (50, 'Webcam', 'Electronics', -1)",
+   "code": "CONSTRAINT_VIOLATION"
+  },
+  {
+   "id": "case-27",
+   "exercise": "u08-4",
+   "sql": "SELECT city, name FROM customers UNION SELECT department FROM employees",
+   "code": "SQL_ERROR"
+  },
+  {
+   "id": "case-28",
+   "exercise": "u10-3",
+   "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT count(*) FROM n",
+   "code": "TIMEOUT"
+  },
+  {
+   "id": "case-29",
+   "exercise": "u01-1",
+   "sql": "SELECT count(*), 1 FROM order_items a, order_items b, order_items c, order_items d, order_items e, order_items f, order_items g, order_items h",
+   "code": "TIMEOUT"
+  },
+  {
+   "id": "case-30",
+   "exercise": "u10-3",
+   "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT i FROM n",
+   "code": "ROW_LIMIT"
+  },
+  {
+   "id": "case-31",
+   "exercise": "u01-1",
+   "sql": "SELECT a.name, b.price FROM order_items i, products a, products b",
+   "code": "ROW_LIMIT"
+  },
+  {
+   "id": "case-32",
+   "exercise": "u01-1",
+   "sql": "SELECT name FROM products; SELECT price FROM products",
+   "code": "MULTIPLE_STATEMENTS"
+  },
+  {
+   "id": "case-33",
+   "exercise": "u01-1",
+   "sql": "DELETE FROM products",
+   "code": "NOT_A_QUERY"
+  },
+  {
+   "id": "case-34",
+   "exercise": "u03-1",
+   "sql": "SELECT name FROM customers WHERE email = NULL",
+   "code": "NULL_COMPARISON"
+  },
+  {
+   "id": "case-35",
+   "exercise": "u01-1",
+   "sql": "SELECT * FROM products",
+   "code": "WRONG_COLUMN_COUNT"
+  },
+  {
+   "id": "case-36",
+   "exercise": "u01-3",
+   "sql": "SELECT name, price FROM products",
+   "code": "WRONG_COLUMN_NAMES"
+  },
+  {
+   "id": "case-37",
+   "exercise": "u02-1",
+   "sql": "SELECT name, price FROM products",
+   "code": "EXTRA_ROWS"
+  },
+  {
+   "id": "case-38",
+   "exercise": "u02-1",
+   "sql": "SELECT name, price FROM products WHERE price > 200",
+   "code": "MISSING_ROWS"
+  },
+  {
+   "id": "case-40",
+   "exercise": "u03-3",
+   "sql": "SELECT name, price FROM (SELECT name, price FROM products ORDER BY price DESC LIMIT 3) ORDER BY price",
+   "code": "WRONG_ORDER"
+  },
+  {
+   "id": "case-41",
+   "exercise": "u01-6",
+   "sql": "SELECT name, price + stock FROM products",
+   "code": "WRONG_VALUES"
+  },
+  {
+   "id": "case-42",
+   "exercise": "u01-1",
+   "sql": "SELECT price, name FROM products",
+   "code": "WRONG_VALUES"
+  },
+  {
+   "id": "case-43",
+   "exercise": "u09-2",
+   "sql": "UPDATE products SET price = price * 1.1 WHERE category = 'kitchen'",
+   "code": "NO_CHANGE"
+  },
+  {
+   "id": "case-44",
+   "exercise": "u09-2",
+   "sql": "UPDATE products SET price = price * 1.1",
+   "code": "WRONG_STATE"
+  },
+  {
+   "id": "case-45",
+   "exercise": "u09-3",
+   "sql": "DELETE FROM order_items",
+   "code": "WRONG_STATE"
+  },
+  {
+   "id": "case-46",
+   "exercise": "u09-6",
+   "sql": "BEGIN; UPDATE products SET stock=stock-2 WHERE id=2; UPDATE products SET stock=stock+2 WHERE id=3",
+   "code": "TRANSACTION_OPEN"
+  },
+  {
+   "id": "case-47",
+   "exercise": "u07-5",
+   "sql": "SELECT name FROM products WHERE id NOT IN (SELECT product_id FROM order_items)",
+   "code": "MISSING_TECHNIQUE"
+  },
+  {
+   "id": "case-48",
+   "exercise": "u12-3",
+   "sql": "SELECT id FROM orders WHERE order_date LIKE '2025-03%'",
+   "code": "MISSING_TECHNIQUE"
+  },
+  {
+   "id": "case-49",
+   "exercise": "u12-1",
+   "sql": "CREATE INDEX i ON orders(customer_id)",
+   "code": "INDEX_NOT_USED"
+  },
+  {
+   "id": "case-50",
+   "exercise": "u07-1",
+   "sql": "SELECT name, price FROM products WHERE price > 224",
+   "code": "HARDCODED"
+  },
+  {
+   "id": "case-52",
+   "exercise": "u01-4",
+   "choice": 0,
+   "code": "WRONG_CHOICE"
+  },
+  {
+   "id": "case-dup",
+   "inline": {
+    "id": "inline-dup",
+    "type": "write",
+    "prompt": "Each customer country once.",
+    "solution": "SELECT DISTINCT country FROM customers"
+   },
+   "sql": "SELECT country FROM customers",
+   "code": "DUPLICATE_ROWS"
+  },
+  {
+   "id": "case-hard",
+   "inline": {
+    "id": "inline-hard",
+    "type": "write",
+    "prompt": "How many customers?",
+    "solution": "SELECT COUNT(*) FROM customers"
+   },
+   "sql": "SELECT 9",
+   "code": "HARDCODED"
+  },
+  {
+   "id": "advice-missing-nojoin",
+   "exercise": "u01-1",
+   "sql": "SELECT name, price FROM products WHERE price > 10",
+   "code": "MISSING_ROWS",
+   "excludes": "JOIN"
+  },
+  {
+   "id": "advice-extra-nojoin",
+   "exercise": "u01-1",
+   "sql": "SELECT name, price FROM products UNION ALL SELECT 'x', 1",
+   "code": "EXTRA_ROWS",
+   "excludes": "join"
+  },
+  {
+   "id": "advice-duplicate-nojoin",
+   "exercise": "u01-1",
+   "sql": "SELECT name, price FROM products UNION ALL SELECT name, price FROM products",
+   "code": "DUPLICATE_ROWS",
+   "excludes": "join"
+  },
+  {
+   "id": "advice-missing-join",
+   "exercise": "u01-1",
+   "sql": "SELECT p.name, p.price FROM products p JOIN products q ON q.id = p.id AND p.price > 10",
+   "code": "MISSING_ROWS",
+   "includes": "INNER JOIN"
+  }
+ ]
+}

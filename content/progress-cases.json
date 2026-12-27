@@ -1,0 +1,1190 @@
+{
+ "version": 1,
+ "merge": [
+  {
+   "name": "empty with empty",
+   "a": {},
+   "b": {},
+   "expected": {}
+  },
+  {
+   "name": "union keeps both sides",
+   "a": {
+    "solved": {
+     "u01-1": {
+      "xp": 20,
+      "penalty": 0,
+      "at": 10
+     }
+    },
+    "activeDays": {
+     "100": 10
+    }
+   },
+   "b": {
+    "solved": {
+     "u01-2": {
+      "xp": 15,
+      "penalty": 1,
+      "at": 11
+     }
+    },
+    "activeDays": {
+     "101": 11
+    }
+   },
+   "expected": {
+    "solved": {
+     "u01-1": {
+      "xp": 20,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-2": {
+      "xp": 15,
+      "penalty": 1,
+      "at": 11
+     }
+    },
+    "activeDays": {
+     "100": 10,
+     "101": 11
+    }
+   }
+  },
+  {
+   "name": "same record takes the better value of each field",
+   "a": {
+    "solved": {
+     "u01-1": {
+      "xp": 20,
+      "penalty": 3,
+      "at": 10
+     }
+    },
+    "tries": {
+     "u01-1": {
+      "wrong": 3,
+      "at": 9
+     }
+    },
+    "mistakes": {
+     "u01-1": {
+      "wrongAt": 9,
+      "clearedAt": 2
+     }
+    },
+    "activeDays": {
+     "100": 9
+    },
+    "reviewed": {
+     "u01-1": 4
+    }
+   },
+   "b": {
+    "solved": {
+     "u01-1": {
+      "xp": 15,
+      "penalty": 1,
+      "at": 12
+     }
+    },
+    "tries": {
+     "u01-1": {
+      "wrong": 1,
+      "hint": true,
+      "at": 12
+     }
+    },
+    "mistakes": {
+     "u01-1": {
+      "wrongAt": 5,
+      "clearedAt": 6
+     }
+    },
+    "activeDays": {
+     "100": 12
+    },
+    "reviewed": {
+     "u01-1": 7
+    }
+   },
+   "expected": {
+    "solved": {
+     "u01-1": {
+      "xp": 20,
+      "penalty": 1,
+      "at": 12
+     }
+    },
+    "tries": {
+     "u01-1": {
+      "wrong": 3,
+      "hint": true,
+      "at": 12
+     }
+    },
+    "mistakes": {
+     "u01-1": {
+      "wrongAt": 9,
+      "clearedAt": 6
+     }
+    },
+    "activeDays": {
+     "100": 12
+    },
+    "reviewed": {
+     "u01-1": 7
+    }
+   }
+  },
+  {
+   "name": "exam record keeps first pass and best score",
+   "a": {
+    "exams": {
+     "bronze": {
+      "best": 83,
+      "passedAt": 30,
+      "xp": 100,
+      "at": 30
+     }
+    }
+   },
+   "b": {
+    "exams": {
+     "bronze": {
+      "best": 100,
+      "passedAt": 20,
+      "xp": 100,
+      "at": 25
+     }
+    }
+   },
+   "expected": {
+    "exams": {
+     "bronze": {
+      "best": 100,
+      "passedAt": 20,
+      "xp": 100,
+      "at": 30
+     }
+    }
+   }
+  },
+  {
+   "name": "failed exam does not erase a pass",
+   "a": {
+    "exams": {
+     "bronze": {
+      "best": 50,
+      "at": 40
+     }
+    }
+   },
+   "b": {
+    "exams": {
+     "bronze": {
+      "best": 83,
+      "passedAt": 20,
+      "xp": 100,
+      "at": 20
+     }
+    }
+   },
+   "expected": {
+    "exams": {
+     "bronze": {
+      "best": 83,
+      "passedAt": 20,
+      "xp": 100,
+      "at": 40
+     }
+    }
+   }
+  },
+  {
+   "name": "reset drops older facts and keeps newer",
+   "a": {
+    "resetAt": 50,
+    "solved": {
+     "u01-2": {
+      "xp": 20,
+      "penalty": 0,
+      "at": 60
+     }
+    }
+   },
+   "b": {
+    "solved": {
+     "u01-1": {
+      "xp": 20,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-3": {
+      "xp": 20,
+      "penalty": 0,
+      "at": 70
+     }
+    },
+    "tries": {
+     "u01-1": {
+      "wrong": 1,
+      "at": 50
+     }
+    },
+    "mistakes": {
+     "u01-1": {
+      "wrongAt": 10,
+      "clearedAt": 55
+     },
+     "u01-3": {
+      "wrongAt": 10
+     }
+    },
+    "exams": {
+     "bronze": {
+      "best": 100,
+      "passedAt": 10,
+      "xp": 100,
+      "at": 10
+     }
+    },
+    "activeDays": {
+     "1": 10,
+     "2": 70
+    },
+    "reviewed": {
+     "u01-1": 10
+    }
+   },
+   "expected": {
+    "resetAt": 50,
+    "solved": {
+     "u01-2": {
+      "xp": 20,
+      "penalty": 0,
+      "at": 60
+     },
+     "u01-3": {
+      "xp": 20,
+      "penalty": 0,
+      "at": 70
+     }
+    },
+    "mistakes": {
+     "u01-1": {
+      "wrongAt": 10,
+      "clearedAt": 55
+     }
+    },
+    "activeDays": {
+     "2": 70
+    }
+   }
+  },
+  {
+   "name": "the later of two resets wins",
+   "a": {
+    "resetAt": 20,
+    "solved": {
+     "u01-1": {
+      "xp": 20,
+      "penalty": 0,
+      "at": 30
+     }
+    }
+   },
+   "b": {
+    "resetAt": 40,
+    "solved": {
+     "u01-2": {
+      "xp": 20,
+      "penalty": 0,
+      "at": 50
+     }
+    }
+   },
+   "expected": {
+    "resetAt": 40,
+    "solved": {
+     "u01-2": {
+      "xp": 20,
+      "penalty": 0,
+      "at": 50
+     }
+    }
+   }
+  }
+ ],
+ "rules": [
+  {
+   "name": "nothing yet",
+   "progress": {},
+   "today": 100,
+   "expect": {
+    "xp": 0,
+    "level": 1,
+    "streak": 0,
+    "longestStreak": 0,
+    "stars": {
+     "u01": 0
+    },
+    "unlockedUnits": [
+     "u01"
+    ],
+    "unlockedExams": [],
+    "badges": [],
+    "review": []
+   }
+  },
+  {
+   "name": "unit 1 flawless",
+   "progress": {
+    "solved": {
+     "u01-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     }
+    }
+   },
+   "today": 100,
+   "expect": {
+    "xp": 60,
+    "level": 2,
+    "stars": {
+     "u01": 3,
+     "u02": 0
+    },
+    "unlockedUnits": [
+     "u01",
+     "u02"
+    ],
+    "unlockedExams": [],
+    "badges": [
+     "first",
+     "flawless"
+    ]
+   }
+  },
+  {
+   "name": "two stars",
+   "progress": {
+    "solved": {
+     "u01-1": {
+      "xp": 10,
+      "penalty": 2,
+      "at": 10
+     },
+     "u01-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     }
+    }
+   },
+   "today": 100,
+   "expect": {
+    "stars": {
+     "u01": 2
+    },
+    "badges": [
+     "first"
+    ]
+   }
+  },
+  {
+   "name": "penalty equal to size keeps two stars",
+   "progress": {
+    "solved": {
+     "u01-1": {
+      "xp": 10,
+      "penalty": 6,
+      "at": 10
+     },
+     "u01-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     }
+    }
+   },
+   "today": 100,
+   "expect": {
+    "stars": {
+     "u01": 2
+    }
+   }
+  },
+  {
+   "name": "one star",
+   "progress": {
+    "solved": {
+     "u01-1": {
+      "xp": 10,
+      "penalty": 7,
+      "at": 10
+     },
+     "u01-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     }
+    }
+   },
+   "today": 100,
+   "expect": {
+    "stars": {
+     "u01": 1
+    }
+   }
+  },
+  {
+   "name": "exam gates the next unit",
+   "progress": {
+    "solved": {
+     "u01-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u02-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u02-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u02-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u02-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u02-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u02-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u03-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u03-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u03-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u03-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u03-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u03-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     }
+    }
+   },
+   "today": 100,
+   "expect": {
+    "unlockedUnits": [
+     "u01",
+     "u02",
+     "u03"
+    ],
+    "unlockedExams": [
+     "bronze"
+    ]
+   }
+  },
+  {
+   "name": "failed exam still gates",
+   "progress": {
+    "solved": {
+     "u01-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u02-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u02-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u02-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u02-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u02-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u02-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u03-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u03-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u03-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u03-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u03-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u03-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     }
+    },
+    "exams": {
+     "bronze": {
+      "best": 50,
+      "at": 20
+     }
+    }
+   },
+   "today": 100,
+   "expect": {
+    "xp": 180,
+    "unlockedUnits": [
+     "u01",
+     "u02",
+     "u03"
+    ],
+    "unlockedExams": [
+     "bronze"
+    ]
+   }
+  },
+  {
+   "name": "passed exam opens unit 4",
+   "progress": {
+    "solved": {
+     "u01-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u01-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u02-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u02-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u02-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u02-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u02-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u02-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u03-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u03-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u03-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u03-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u03-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "u03-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     }
+    },
+    "exams": {
+     "bronze": {
+      "best": 83,
+      "passedAt": 21,
+      "xp": 100,
+      "at": 21
+     }
+    }
+   },
+   "today": 100,
+   "expect": {
+    "xp": 280,
+    "unlockedUnits": [
+     "u01",
+     "u02",
+     "u03",
+     "u04"
+    ],
+    "unlockedExams": [
+     "bronze"
+    ]
+   }
+  },
+  {
+   "name": "streak ends yesterday",
+   "progress": {
+    "activeDays": {
+     "97": 1,
+     "98": 1,
+     "99": 1
+    }
+   },
+   "today": 100,
+   "expect": {
+    "streak": 3,
+    "longestStreak": 3,
+    "badges": [
+     "streak3"
+    ]
+   }
+  },
+  {
+   "name": "streak broken",
+   "progress": {
+    "activeDays": {
+     "97": 1,
+     "98": 1
+    }
+   },
+   "today": 100,
+   "expect": {
+    "streak": 0,
+    "longestStreak": 2
+   }
+  },
+  {
+   "name": "streak with a gap",
+   "progress": {
+    "activeDays": {
+     "90": 1,
+     "91": 1,
+     "92": 1,
+     "93": 1,
+     "94": 1,
+     "95": 1,
+     "96": 1,
+     "99": 1,
+     "100": 1
+    }
+   },
+   "today": 100,
+   "expect": {
+    "streak": 2,
+    "longestStreak": 7,
+    "badges": [
+     "streak3",
+     "streak7"
+    ]
+   }
+  },
+  {
+   "name": "level boundaries",
+   "progress": {
+    "reviewed": {
+     "x0": 1,
+     "x1": 1,
+     "x2": 1,
+     "x3": 1,
+     "x4": 1,
+     "x5": 1,
+     "x6": 1,
+     "x7": 1,
+     "x8": 1,
+     "x9": 1
+    }
+   },
+   "today": 100,
+   "expect": {
+    "xp": 50,
+    "level": 2,
+    "badges": [
+     "comeback"
+    ]
+   }
+  },
+  {
+   "name": "review queue is oldest first, due only, known ids only",
+   "progress": {
+    "mistakes": {
+     "u01-2": {
+      "wrongAt": 5
+     },
+     "u01-1": {
+      "wrongAt": 5
+     },
+     "u01-3": {
+      "wrongAt": 2
+     },
+     "u01-4": {
+      "wrongAt": 3,
+      "clearedAt": 4
+     },
+     "zzz": {
+      "wrongAt": 1
+     }
+    }
+   },
+   "today": 100,
+   "expect": {
+    "review": [
+     "u01-3",
+     "u01-1",
+     "u01-2"
+    ]
+   }
+  }
+ ],
+ "actions": [
+  {
+   "name": "first solve fixes the xp",
+   "steps": [
+    {
+     "op": "solved",
+     "id": "u01-1",
+     "now": 10,
+     "day": 100
+    },
+    {
+     "op": "solved",
+     "id": "u01-1",
+     "now": 20,
+     "day": 101
+    }
+   ],
+   "expected": {
+    "solved": {
+     "u01-1": {
+      "xp": 20,
+      "penalty": 0,
+      "at": 10
+     }
+    },
+    "activeDays": {
+     "100": 10,
+     "101": 20
+    }
+   }
+  },
+  {
+   "name": "wrong tries and a hint lower xp and add penalty",
+   "steps": [
+    {
+     "op": "wrong",
+     "id": "u01-1",
+     "now": 1,
+     "day": 100
+    },
+    {
+     "op": "hint",
+     "id": "u01-1",
+     "now": 2
+    },
+    {
+     "op": "solved",
+     "id": "u01-1",
+     "now": 3,
+     "day": 100
+    }
+   ],
+   "expected": {
+    "solved": {
+     "u01-1": {
+      "xp": 15,
+      "penalty": 2,
+      "at": 3
+     }
+    },
+    "tries": {
+     "u01-1": {
+      "wrong": 1,
+      "hint": true,
+      "at": 2
+     }
+    },
+    "mistakes": {
+     "u01-1": {
+      "wrongAt": 1
+     }
+    },
+    "activeDays": {
+     "100": 3
+    }
+   }
+  },
+  {
+   "name": "a revealed solution earns nothing",
+   "steps": [
+    {
+     "op": "reveal",
+     "id": "u01-1",
+     "now": 5
+    },
+    {
+     "op": "solved",
+     "id": "u01-1",
+     "now": 6,
+     "day": 100
+    }
+   ],
+   "expected": {
+    "solved": {
+     "u01-1": {
+      "xp": 0,
+      "penalty": 3,
+      "at": 6
+     }
+    },
+    "tries": {
+     "u01-1": {
+      "revealed": true,
+      "at": 5
+     }
+    },
+    "mistakes": {
+     "u01-1": {
+      "wrongAt": 5
+     }
+    },
+    "activeDays": {
+     "100": 6
+    }
+   }
+  },
+  {
+   "name": "review clears a mistake once for xp",
+   "steps": [
+    {
+     "op": "wrong",
+     "id": "u01-1",
+     "now": 1,
+     "day": 100
+    },
+    {
+     "op": "reviewCorrect",
+     "id": "u01-1",
+     "now": 2,
+     "day": 101
+    },
+    {
+     "op": "wrong",
+     "id": "u01-1",
+     "now": 3,
+     "day": 101
+    },
+    {
+     "op": "reviewCorrect",
+     "id": "u01-1",
+     "now": 4,
+     "day": 102
+    }
+   ],
+   "expected": {
+    "tries": {
+     "u01-1": {
+      "wrong": 2,
+      "at": 3
+     }
+    },
+    "mistakes": {
+     "u01-1": {
+      "wrongAt": 3,
+      "clearedAt": 4
+     }
+    },
+    "activeDays": {
+     "100": 1,
+     "101": 3,
+     "102": 4
+    },
+    "reviewed": {
+     "u01-1": 2
+    }
+   }
+  },
+  {
+   "name": "exam xp once, pass is permanent",
+   "steps": [
+    {
+     "op": "exam",
+     "id": "bronze",
+     "percent": 50,
+     "now": 1,
+     "day": 100
+    },
+    {
+     "op": "exam",
+     "id": "bronze",
+     "percent": 83,
+     "now": 2,
+     "day": 100
+    },
+    {
+     "op": "exam",
+     "id": "bronze",
+     "percent": 16,
+     "now": 3,
+     "day": 100
+    }
+   ],
+   "expected": {
+    "exams": {
+     "bronze": {
+      "best": 83,
+      "passedAt": 2,
+      "xp": 100,
+      "at": 3
+     }
+    },
+    "activeDays": {
+     "100": 3
+    }
+   }
+  }
+ ]
+}

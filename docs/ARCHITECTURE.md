@@ -1,0 +1,69 @@
+# Architecture
+
+One Gradle module, one Activity. The UI is Compose; everything that decides something is plain Kotlin.
+
+| Package | Role | Android classes |
+|---|---|---|
+| `content` | JSON model and `Content.load(read)` | no |
+| `engine` | `Database`, `Sql`, `Grader`, `ErrorExplainer` | no |
+| `progress` | `Progress`, `merge`, `Rules`, exam scoring, repository | no |
+| `sync` | `SyncEngine` and the `AuthGateway` / `CloudStore` interfaces | no |
+| `data` | SharedPreferences store, asset reader, Firebase implementations | yes |
+| `ui`, `AppViewModel` | screens and state | yes |
+
+## Data flow
+
+Screens read state from `AppViewModel` and call it. The view model grades on `Dispatchers.Default`, records the outcome through `ProgressRepository`, and publishes the `Grade` back to the screen. Navigation is a list of route strings kept in `SavedStateHandle`, so it survives process death, as do editor drafts.
+
+## Grading and feedback
+
+1. `Sql.split` removes comments and empty statements. Query tasks accept one read-only statement; data-changing and index tasks accept a script.
+2. The script runs on a new in-memory database. An SQLite error goes to `ErrorExplainer`, which names the bad table or column, suggests the closest real name and spots likely keyword typos.
+3. The result is compared with the reference solution's result: rows as a multiset (order only if the task says so), numbers with a tolerance, column names only if the task asks for them. Data-changing tasks compare the listed tables; index tasks check `EXPLAIN QUERY PLAN`.
+4. A difference is classified (too many rows, duplicates, wrong order, `= NULL`, and so on) and any matching exercise-specific tip is attached.
+5. A correct answer is run again on each dataset variant; failing there gives `HARDCODED`.
+
+The codes are listed in [CONTENT.md](CONTENT.md#feedback-codes).
+
+## Runaway queries
+
+Each `Database` has:
+
+- an SQLite progress handler that aborts a statement after 2.5 s
+- a cap of 500 result rows
+- limits on value length (100 kB), database pages, and SQLite's heap (128 MB)
+- `ATTACH` disabled
+
+A database is discarded after each attempt, so the next one starts clean.
+
+## Progress and merge
+
+`Progress` holds only facts: solved exercises (with the XP earned and a mistake penalty), help used, mistakes, exam records, active days and reviewed items. XP, level, streak, stars, badges and medals are computed from it, so nothing can be counted twice.
+
+XP is fixed by the first solve: a hint costs 5, a revealed solution earns 0, and repeating earns nothing. A review earns 5 XP once per exercise. Each exam's XP is earned once.
+
+`merge(a, b)` takes the union of the records and the better value of each field. A profile reset stores `resetAt`; a merge drops every record not newer than the latest reset, while newer work from either side survives. The function is tested for idempotence and commutativity. It is what account sync uses. The stored JSON carries a `version`.
+
+## Accounts and sync
+
+The same logic exists in `sync/SyncEngine.kt` and `web/src/sync/engine.ts`.
+
+- Storage is one document, `users/{uid}`: `progress` (the JSON above), `schemaVersion`, `updatedAt`. No email address is stored in it.
+- A sync is a transaction: read, `merge` with the local copy, write if different. It runs on sign-in, app start and resume, and 1.5 s after a change; a failed one retries every 20 s. Local progress is never lost by a failure.
+- A document with a newer `schemaVersion`, or one that cannot be read, is left alone.
+- The device remembers which account its data belongs to (`owner`). A guest's progress merges into the account that signs in (the guest's own reset marker is dropped, so it cannot wipe the account). Data owned by one account is discarded, never merged, when another signs in.
+- Signing out syncs first, warns if that fails, then empties the device. An expired session keeps the data until the same user returns or removes it.
+- Before each sync the login is re-checked, so a device does not recreate data of an account deleted elsewhere.
+- A reset is a `resetAt` time that reaches the cloud through the same merge.
+- Deleting an account asks for the password again, deletes the document, then the login, then the local data.
+- Firestore runs without a disk cache, and Android cloud backup is off, so no second copy can come back under another account.
+
+Known limits: reset and merge compare device clocks, so a badly wrong clock can keep or drop records wrongly; guest work older than a reset made on the account is dropped on sign-in.
+
+## Web app
+
+`web/src` mirrors the Kotlin packages and reads `content/` at build time. SQLite is the official WASM build in a Web Worker, in memory, with the same row, value, page and heap limits; a request running over 2.5 s terminates the worker and starts a new one. Routes are in the URL hash, so back and reload work without server rewrites. All text is inserted as text nodes.
+
+## Exam timer
+
+Starting an exam stores a session with a wall-clock deadline and the answers so far. The screen only displays `deadline - now`, so rotation, backgrounding and restarts do not pause or reset it. If the deadline has passed when the session is next shown, it is submitted automatically. Changing the device clock changes the remaining time.

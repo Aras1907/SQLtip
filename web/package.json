@@ -1,0 +1,27 @@
+{
+  "name": "sqltip-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "vite build",
+    "build:e2e": "vite build --mode e2e",
+    "test:rules": "firebase emulators:exec --project demo-sqltip --config ../firebase.json --only firestore 'vitest run --config vitest.rules.config.ts'",
+    "test:e2e": "node e2e/run.mjs"
+  },
+  "dependencies": {
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
+    "firebase": "13.5.1"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

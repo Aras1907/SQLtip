@@ -1,0 +1,82 @@
+{
+ "version": 1,
+ "id": "u01",
+ "title": "Select, alias, distinct",
+ "card": {
+  "text": "SELECT picks columns; FROM names the table. Use AS to rename a column in the result, and DISTINCT to remove repeated rows.",
+  "example": "SELECT DISTINCT country AS land\nFROM customers;",
+  "note": "Text goes in 'single quotes'. Double quotes are for names of columns and tables."
+ },
+ "exercises": [
+  {
+   "type": "write",
+   "prompt": "Show the name and price of every product.",
+   "solution": "SELECT name, price FROM products",
+   "hint": "List the two columns after SELECT, separated by a comma.",
+   "explain": "SELECT name, price FROM products reads two columns from every row.",
+   "id": "u01-1"
+  },
+  {
+   "type": "blank",
+   "prompt": "List each country customers come from, once each.",
+   "template": "SELECT ___ country FROM customers",
+   "blanks": [
+    "DISTINCT"
+   ],
+   "solution": "SELECT DISTINCT country FROM customers",
+   "hint": "One keyword removes repeated rows.",
+   "explain": "DISTINCT keeps one copy of each different row.",
+   "id": "u01-2"
+  },
+  {
+   "type": "write",
+   "prompt": "Show every product name as item and its price as cost. The column names must match.",
+   "solution": "SELECT name AS item, price AS cost FROM products",
+   "hint": "Use AS after each column.",
+   "explain": "AS gives a column a new name in the result only; the table is unchanged.",
+   "checkNames": true,
+   "id": "u01-3"
+  },
+  {
+   "type": "choice",
+   "prompt": "How many rows does this query return?",
+   "sql": "SELECT DISTINCT category FROM products",
+   "options": [
+    {
+     "text": "9",
+     "why": "9 is the number of products. DISTINCT collapses repeated categories."
+    },
+    {
+     "text": "4",
+     "correct": true,
+     "why": "Electronics, Kitchen, Stationery and Home: four different values."
+    },
+    {
+     "text": "1",
+     "why": "DISTINCT keeps one row per different value, not one row in total."
+    }
+   ],
+   "explain": "DISTINCT works on the result rows.",
+   "verify": "rowCount",
+   "id": "u01-4"
+  },
+  {
+   "type": "fix",
+   "prompt": "This should list the name and department of all employees, but it fails. Fix it.",
+   "starter": "SELECT name department, FROM employees",
+   "solution": "SELECT name, department FROM employees",
+   "hint": "Look at where the comma is.",
+   "explain": "Commas separate columns. Without one, `name department` means name AS department.",
+   "id": "u01-5"
+  },
+  {
+   "type": "write",
+   "prompt": "Show each product name together with the value of its stock (price times stock), as stock_value.",
+   "solution": "SELECT name, price * stock AS stock_value FROM products",
+   "hint": "You can calculate with columns: price * stock.",
+   "explain": "Expressions are computed per row and can be named with AS.",
+   "checkNames": true,
+   "id": "u01-6"
+  }
+ ]
+}

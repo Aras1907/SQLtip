@@ -1,0 +1,92 @@
+{
+ "version": 1,
+ "id": "u06",
+ "title": "Outer, self and anti-joins",
+ "card": {
+  "text": "LEFT JOIN keeps every row of the left table, filling NULLs when nothing matches. Filtering those NULLs gives an anti-join. A table can join itself with two aliases.",
+  "example": "SELECT c.name\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nWHERE o.id IS NULL;",
+  "note": "A WHERE condition on the right table turns a LEFT JOIN back into an inner join."
+ },
+ "exercises": [
+  {
+   "type": "write",
+   "prompt": "List the names of customers who have never placed an order.",
+   "solution": "SELECT c.name FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.id IS NULL",
+   "hint": "LEFT JOIN, then keep rows where the order is NULL.",
+   "explain": "Unmatched customers have NULL in every orders column.",
+   "id": "u06-1"
+  },
+  {
+   "type": "write",
+   "prompt": "Show every employee name with their manager's name (NULL if they have none).",
+   "solution": "SELECT e.name, m.name FROM employees e LEFT JOIN employees m ON m.id = e.manager_id",
+   "hint": "Join employees to itself with two aliases.",
+   "explain": "A self join treats one table as two: employees and managers.",
+   "mistakes": [
+    {
+     "pattern": "^(?!.*\\bLEFT\\b)",
+     "feedback": "An inner join drops the employee without a manager."
+    }
+   ],
+   "id": "u06-2"
+  },
+  {
+   "type": "fix",
+   "prompt": "Every product should appear with the number of units sold (0 if none). This loses some products. Fix it.",
+   "starter": "SELECT p.name, COALESCE(SUM(i.quantity), 0) FROM products p JOIN order_items i ON i.product_id = p.id GROUP BY p.id",
+   "solution": "SELECT p.name, COALESCE(SUM(i.quantity), 0) FROM products p LEFT JOIN order_items i ON i.product_id = p.id GROUP BY p.id",
+   "hint": "Which join keeps unmatched rows?",
+   "explain": "LEFT JOIN keeps products with no sales; COALESCE turns their NULL sum into 0.",
+   "id": "u06-3"
+  },
+  {
+   "type": "choice",
+   "prompt": "How many rows come back?",
+   "sql": "SELECT c.name FROM customers c LEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'pending'",
+   "options": [
+    {
+     "text": "2",
+     "why": "That is the number of pending orders. LEFT JOIN also keeps every unmatched customer."
+    },
+    {
+     "text": "9",
+     "correct": true,
+     "why": "All 9 customers survive; only two of them have a pending order attached."
+    },
+    {
+     "text": "11",
+     "why": "Non-pending orders do not match the ON condition, so they add no rows."
+    }
+   ],
+   "explain": "Conditions in ON limit matches; conditions in WHERE remove rows.",
+   "verify": "rowCount",
+   "id": "u06-4"
+  },
+  {
+   "type": "write",
+   "prompt": "Show the name and salary of each employee who earns more than their manager, plus the manager's name.",
+   "solution": "SELECT e.name, e.salary, m.name FROM employees e JOIN employees m ON m.id = e.manager_id WHERE e.salary > m.salary",
+   "hint": "Self join, then compare the two salaries.",
+   "explain": "With two aliases you can compare columns of related rows.",
+   "id": "u06-5"
+  },
+  {
+   "type": "write",
+   "prompt": "For every customer show name and the number of non-cancelled orders, including customers with 0.",
+   "solution": "SELECT c.name, COUNT(o.id) FROM customers c LEFT JOIN orders o ON o.customer_id = c.id AND o.status <> 'cancelled' GROUP BY c.id, c.name",
+   "hint": "Put the status condition in ON and count o.id.",
+   "explain": "COUNT(o.id) counts only real matches, and the ON condition keeps customers with none.",
+   "mistakes": [
+    {
+     "pattern": "COUNT\\s*\\(\\s*\\*",
+     "feedback": "COUNT(*) counts the NULL-filled row too, giving 1 instead of 0. Count a column of orders."
+    },
+    {
+     "pattern": "WHERE[^)]*status",
+     "feedback": "Filtering status in WHERE removes customers with no orders. Move it into ON."
+    }
+   ],
+   "id": "u06-6"
+  }
+ ]
+}

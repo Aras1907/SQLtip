@@ -1,0 +1,82 @@
+{
+ "version": 1,
+ "id": "u12",
+ "title": "Performance and pro patterns",
+ "card": {
+  "text": "An index lets the database jump to rows instead of scanning. Filters must leave the column bare to use it (sargable). EXPLAIN QUERY PLAN shows SCAN or SEARCH. Window functions solve top-N per group, gaps and islands, and deduplication.",
+  "example": "CREATE INDEX idx_orders_customer\nON orders(customer_id);\nEXPLAIN QUERY PLAN\nSELECT * FROM orders WHERE customer_id = 1;",
+  "note": "LIKE and functions on a column often prevent index use."
+ },
+ "exercises": [
+  {
+   "type": "write",
+   "prompt": "Create an index so that this query can search instead of scan:\nSELECT * FROM orders WHERE status = 'paid' AND order_date >= '2025-02-01'",
+   "solution": "CREATE INDEX idx_orders_status_date ON orders(status, order_date)",
+   "hint": "Put the equality column first, then the range column.",
+   "explain": "A composite index serves the equality first and then the range within it.",
+   "planQuery": "SELECT * FROM orders WHERE status = 'paid' AND order_date >= '2025-02-01'",
+   "id": "u12-1"
+  },
+  {
+   "type": "choice",
+   "prompt": "Which filter can use an index on orders(order_date)?",
+   "options": [
+    {
+     "text": "WHERE strftime('%Y', order_date) = '2025'",
+     "why": "The column is wrapped in a function, so the index order is useless."
+    },
+    {
+     "text": "WHERE order_date >= '2025-01-01' AND order_date < '2026-01-01'",
+     "correct": true,
+     "why": "The column stands alone and is compared with a range."
+    },
+    {
+     "text": "WHERE substr(order_date, 1, 4) = '2025'",
+     "why": "Again a function hides the column from the index."
+    }
+   ],
+   "explain": "Keep indexed columns bare: that is sargability.",
+   "id": "u12-2"
+  },
+  {
+   "type": "fix",
+   "prompt": "This filter works but cannot use an index on order_date. Rewrite it as a range for March 2025.",
+   "starter": "SELECT id FROM orders WHERE strftime('%Y-%m', order_date) = '2025-03'",
+   "solution": "SELECT id FROM orders WHERE order_date >= '2025-03-01' AND order_date < '2025-04-01'",
+   "hint": "Compare order_date itself with two bounds.",
+   "explain": "A half-open range is sargable and also handles times correctly.",
+   "require": {
+    "pattern": "^(?!.*(strftime|substr| like )).*$",
+    "message": "Keep order_date bare: no strftime, substr or LIKE."
+   },
+   "id": "u12-3"
+  },
+  {
+   "type": "write",
+   "prompt": "Top 2 earners per department: return department, name and salary. Break salary ties by name A to Z.",
+   "solution": "SELECT department, name, salary FROM (SELECT department, name, salary, ROW_NUMBER() OVER (PARTITION BY department ORDER BY salary DESC, name) AS rn FROM employees) WHERE rn <= 2",
+   "hint": "Number rows within each department, then keep numbers up to 2.",
+   "explain": "Top-N per group: ROW_NUMBER in a subquery, filter outside.",
+   "id": "u12-4"
+  },
+  {
+   "type": "write",
+   "prompt": "signups has repeated emails. Delete all rows except the earliest signup (smallest id) of each email.",
+   "solution": "DELETE FROM signups WHERE id NOT IN (SELECT MIN(id) FROM signups GROUP BY email)",
+   "hint": "Find the ids to keep with MIN(id) per email.",
+   "explain": "Keeping MIN(id) per group is the classic dedupe.",
+   "state": [
+    "signups"
+   ],
+   "id": "u12-5"
+  },
+  {
+   "type": "write",
+   "prompt": "Find each customer's streaks of consecutive visit days (islands). Return customer_id, first day, last day and number of days.",
+   "solution": "WITH g AS (SELECT customer_id, visit_date, julianday(visit_date) - ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY visit_date) AS grp FROM visits) SELECT customer_id, MIN(visit_date), MAX(visit_date), COUNT(*) FROM g GROUP BY customer_id, grp",
+   "hint": "Date minus row number stays constant within a run of consecutive days.",
+   "explain": "The difference identifies each island, which you then group.",
+   "id": "u12-6"
+  }
+ ]
+}

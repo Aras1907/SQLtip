@@ -1,0 +1,100 @@
+{
+ "version": 1,
+ "id": "u09",
+ "title": "Changing data",
+ "card": {
+  "text": "INSERT adds rows, UPDATE changes them, DELETE removes them. ON CONFLICT turns an insert into an upsert. Constraints reject bad data, and a transaction makes several changes succeed or fail together.",
+  "example": "BEGIN;\nUPDATE products SET stock = stock - 1\nWHERE id = 2;\nCOMMIT;",
+  "note": "An UPDATE or DELETE without WHERE touches every row."
+ },
+ "exercises": [
+  {
+   "type": "write",
+   "prompt": "Add a product with id 50, name 'Webcam', category 'Electronics', price 60 and stock 10.",
+   "solution": "INSERT INTO products (id, name, category, price, stock) VALUES (50, 'Webcam', 'Electronics', 60, 10)",
+   "hint": "INSERT INTO table (columns) VALUES (values).",
+   "explain": "Naming the columns keeps the statement safe if the table changes.",
+   "state": [
+    "products"
+   ],
+   "id": "u09-1"
+  },
+  {
+   "type": "write",
+   "prompt": "Raise the price of all Kitchen products by 10 percent.",
+   "solution": "UPDATE products SET price = price * 1.1 WHERE category = 'Kitchen'",
+   "hint": "UPDATE ... SET price = price * 1.1 WHERE ...",
+   "explain": "SET can use the current value of the row.",
+   "state": [
+    "products"
+   ],
+   "mistakes": [
+    {
+     "pattern": "^(?!.*\\bWHERE\\b)",
+     "feedback": "Without WHERE every product gets the raise."
+    }
+   ],
+   "id": "u09-2"
+  },
+  {
+   "type": "fix",
+   "prompt": "This should delete only the items of cancelled orders, but it wipes the whole table. Fix it.",
+   "starter": "DELETE FROM order_items",
+   "solution": "DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE status = 'cancelled')",
+   "hint": "Use a subquery in WHERE to pick the order ids.",
+   "explain": "DELETE needs a WHERE; the subquery finds the cancelled orders.",
+   "state": [
+    "order_items"
+   ],
+   "id": "u09-3"
+  },
+  {
+   "type": "write",
+   "prompt": "Upsert a signup: insert id 1, email 'new@example.com', signed_at '2025-02-01' into signups. If id 1 already exists, update its email and signed_at instead.",
+   "solution": "INSERT INTO signups (id, email, signed_at) VALUES (1, 'new@example.com', '2025-02-01') ON CONFLICT(id) DO UPDATE SET email = excluded.email, signed_at = excluded.signed_at",
+   "hint": "INSERT ... ON CONFLICT(id) DO UPDATE SET ...",
+   "explain": "excluded refers to the row you tried to insert.",
+   "state": [
+    "signups"
+   ],
+   "id": "u09-4"
+  },
+  {
+   "type": "choice",
+   "prompt": "products has CHECK (price > 0), and some prices are below 20. What happens here?",
+   "sql": "UPDATE products SET price = price - 20;",
+   "options": [
+    {
+     "text": "Prices drop; negative ones become 0",
+     "why": "SQLite never silently adjusts values to satisfy a constraint."
+    },
+    {
+     "text": "The whole statement fails and no price changes",
+     "correct": true,
+     "why": "A violated constraint aborts the entire statement."
+    },
+    {
+     "text": "Only the valid rows are updated",
+     "why": "Statements are atomic: all rows or none."
+    }
+   ],
+   "explain": "Each statement is atomic.",
+   "id": "u09-5"
+  },
+  {
+   "type": "write",
+   "prompt": "In one transaction, move 2 units of stock from product 2 to product 3: subtract from 2, add to 3, then commit.",
+   "solution": "BEGIN; UPDATE products SET stock = stock - 2 WHERE id = 2; UPDATE products SET stock = stock + 2 WHERE id = 3; COMMIT",
+   "hint": "BEGIN; two UPDATEs; COMMIT;",
+   "explain": "Inside a transaction both changes apply together or not at all.",
+   "state": [
+    "products"
+   ],
+   "require": {
+    "pattern": "\\bbegin\\b",
+    "message": "Wrap the two updates in BEGIN ... COMMIT."
+   },
+   "id": "u09-6"
+  }
+ ]
+}

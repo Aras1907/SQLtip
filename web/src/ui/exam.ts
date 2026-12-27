@@ -1,0 +1,162 @@
+import { answerText, assemble, datasetOf, exercise as findExercise, type Exam, type Exercise } from '../content';
+import { expired, remainingMs, score, start, type ExamResult, type QuestionResult } from '../progress/exams';
+import * as rules from '../progress/rules';
+import { clearDrafts, now, repository, runner, session, today, type View } from './context';
+import { codeBlock, confirmDialog, fill, h, icon, rich } from './dom';
+import { question, schemaButton } from './question';
+
+export function discardExam() {
+  repository.examSession = null;
+  clearDrafts('exam:');
+}
+
+export function examView(exam: Exam, redraw: () => void): View {
+  return session()?.examId === exam.id ? running(exam) : intro(exam, redraw);
+}
+
+function intro(exam: Exam, redraw: () => void): View {
+  const el = h('div', { class: 'stack' },
+    h('p', { class: 'strong' }, `${exam.questions.length} questions. ${exam.minutes} minutes. Pass mark ${exam.passPercent}%.`),
+    h('p', {}, 'No hints and no feedback until you submit. The clock keeps running if you close the page. Leaving the exam discards the attempt. You can retry as often as you like.'),
+    h('p', {}, `Worth ${exam.xp} XP the first time you pass.`),
+    h('div', { class: 'row' }, h('button', {
+      onclick: () => {
+        clearDrafts('exam:');
+        repository.examSession = start(exam, now());
+        redraw();
+      },
+    }, 'Start exam')));
+  return { title: exam.title, el };
+}
+
+/** Grading is shared by every exam screen instance, so that leaving and returning cannot submit twice. */
+let grading = false;
+
+function running(exam: Exam): View {
+  const timer = h('p', { class: 'timer', role: 'timer' });
+  const body = h('div', { class: 'stack' });
+  const el = h('div', { class: 'stack' }, timer, body);
+  let interval: ReturnType<typeof setInterval> | undefined;
+
+  const update = (change: (s: NonNullable<ReturnType<typeof session>>) => void) => {
+    const s = session();
+    if (!s || grading) return;
+    change(s);
+    repository.examSession = s;
+  };
+
+  async function submit(timedOut: boolean) {
+    const s = session();
+    if (!s || grading) return;
+    grading = true;
+    clearInterval(interval);
+    document.querySelectorAll('dialog').forEach((d) => d.close());
+    fill(body, h('p', { class: 'strong', role: 'status' }, 'Grading...'));
+    try {
+      const graded = await score(exam, s, (q, answer) => runner.run({ kind: 'grade', exercise: q, dataset: datasetOf(q), answer }), timedOut);
+      // Signing out while grading throws the attempt away.
+      if (session()?.deadline !== s.deadline) return;
+      repository.lastResult = graded;
+      discardExam();
+      repository.update((start) => graded.questions
+        .filter((q) => q.code !== 'CORRECT')
+        .reduce((p, q) => rules.recordWrong(p, q.id, now(), today()), rules.recordExam(start, exam, graded.percent, now(), today())));
+      location.replace('#/result');
+    } catch (e) {
+      fill(body, h('p', { role: 'alert' }, (e as Error).message));
+    } finally {
+      grading = false;
+    }
+  }
+
+  const tick = () => {
+    const s = session();
+    if (!s) return;
+    const seconds = Math.floor((remainingMs(s, now()) + 999) / 1000);
+    const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    timer.textContent = clock;
+    timer.setAttribute('aria-label', `Time left ${clock}`);
+    if (expired(s, now())) void submit(true);
+  };
+
+  function draw(focusChip = false) {
+    const s = session()!;
+    const index = Math.min(Math.max(s.index, 0), exam.questions.length - 1);
+    const q = exam.questions[index];
+    const answered = (x: Exercise) => {
+      const a = session()?.answers[x.id];
+      return !!a && ((a.text.trim() !== '' && a.text !== x.starter) || a.blanks.some((b) => b.trim() !== '') || a.choice >= 0);
+    };
+    const chips = h('div', { class: 'row chips', role: 'group', 'aria-label': 'Questions' });
+    const drawChips = () => fill(chips, exam.questions.map((x, i) => h('button', {
+      class: i === index ? 'chip' : 'chip outline',
+      'aria-current': i === index ? 'step' : null,
+      'aria-label': `Question ${i + 1}${answered(x) ? ', answered' : ''}`,
+      onclick: () => go(i),
+    }, answered(x) ? `${i + 1} ✓` : `${i + 1}`)));
+    const go = (i: number) => {
+      update((x) => { x.index = i; });
+      draw(true);
+    };
+    const input = question(`exam:${q.id}`, q, {
+      initial: s.answers[q.id],
+      changed: (a) => { update((x) => { x.answers[q.id] = a; }); drawChips(); },
+    });
+    drawChips();
+    fill(body,
+      chips,
+      h('p', { class: 'small strong' }, `Question ${index + 1} of ${exam.questions.length}`),
+      input.el,
+      h('div', { class: 'row' },
+        index > 0 ? h('button', { class: 'outline', onclick: () => go(index - 1) }, 'Previous') : null,
+        index < exam.questions.length - 1 ? h('button', { class: 'outline', onclick: () => go(index + 1) }, 'Next') : null,
+        schemaButton(q)),
+      h('div', { class: 'row' }, h('button', {
+        onclick: () => confirmDialog('Submit the exam?', 'You cannot change your answers afterwards.', 'Submit', 'Keep working', () => void submit(false)),
+      }, 'Submit exam')));
+    if (focusChip) chips.querySelector<HTMLElement>('[aria-current]')?.focus();
+  }
+
+  draw();
+  interval = setInterval(tick, 250);
+  queueMicrotask(tick);
+  return { title: exam.title, el, destroy: () => clearInterval(interval) };
+}
+
+function verdict(good: boolean, text: string) {
+  return h('p', { class: `verdict ${good ? 'good' : 'bad'}` }, icon(good ? 'check' : 'warn'), text);
+}
+
+function review(number: number, exercise: Exercise, result: QuestionResult) {
+  const good = result.code === 'CORRECT';
+  const a = result.answer;
+  const yours = exercise.type === 'choice' ? (exercise.options![a.choice]?.text ?? '')
+    : exercise.type === 'blank' ? (a.blanks.every((b) => !b.trim()) ? '' : assemble(exercise, a.blanks))
+      : a.text;
+  const show = (text: string) => (exercise.type === 'choice' ? h('p', {}, rich(text)) : codeBlock(text));
+  return h('section', { class: 'card', 'aria-label': `Question ${number}` },
+    verdict(good, `${number}. ${good ? 'Correct' : 'Wrong'}`),
+    h('p', {}, rich(exercise.prompt)),
+    exercise.sql ? codeBlock(exercise.sql) : null,
+    h('h3', {}, 'Your answer'),
+    yours.trim() ? show(yours) : h('p', {}, 'No answer'),
+    good ? null : h('p', {}, rich(result.message)),
+    h('h3', {}, 'Expected answer'),
+    show(answerText(exercise)),
+    h('p', {}, rich(exercise.explain ?? '')));
+}
+
+export function resultView(exam: Exam, result: ExamResult): View {
+  const el = h('div', { class: 'stack' },
+    verdict(result.passed, result.passed ? `Passed with ${result.percent}%` : `Not passed: ${result.percent}%`),
+    result.timedOut ? h('p', {}, 'Time ran out, so your answers were submitted as they were.') : null,
+    h('p', {}, result.passed ? `You earned the ${exam.title.replace(/ exam$/, '')} medal.` : `You need ${exam.passPercent}%. Read the review, then try again.`),
+    h('div', { class: 'row' },
+      h('a', { class: 'button', href: '#/' }, 'Home'),
+      result.passed ? null : h('a', { class: 'button outline', href: `#/exam/${exam.id}` }, 'Retry')),
+    result.questions.map((q, i) => {
+      const exercise = findExercise(q.id);
+      return exercise ? review(i + 1, exercise, q) : null;
+    }));
+  return { title: `${exam.title} results`, el };
+}

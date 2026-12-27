@@ -1,0 +1,82 @@
+{
+ "version": 1,
+ "id": "u04",
+ "title": "Aggregates and groups",
+ "card": {
+  "text": "COUNT, SUM, AVG, MIN and MAX turn many rows into one. GROUP BY gives one result per group. WHERE filters rows before grouping; HAVING filters the groups afterwards.",
+  "example": "SELECT category, COUNT(*), AVG(price)\nFROM products\nGROUP BY category\nHAVING COUNT(*) > 1;",
+  "note": "COUNT(*) counts rows; COUNT(column) skips NULLs. Integer / integer truncates in SQLite."
+ },
+ "exercises": [
+  {
+   "type": "write",
+   "prompt": "How many customers are there, and how many of them have an email? Return both numbers in one row.",
+   "solution": "SELECT COUNT(*), COUNT(email) FROM customers",
+   "hint": "COUNT of a column ignores NULL.",
+   "explain": "COUNT(*) counts every row, COUNT(email) only rows with a value.",
+   "id": "u04-1"
+  },
+  {
+   "type": "write",
+   "prompt": "For each category show the category and the number of products in it.",
+   "solution": "SELECT category, COUNT(*) FROM products GROUP BY category",
+   "hint": "GROUP BY the column you want one row for.",
+   "explain": "Each distinct category becomes one group.",
+   "id": "u04-2"
+  },
+  {
+   "type": "blank",
+   "prompt": "Show departments with an average salary above 90000.",
+   "template": "SELECT department, AVG(salary) FROM employees GROUP BY department ___ AVG(salary) > 90000",
+   "blanks": [
+    "HAVING"
+   ],
+   "solution": "SELECT department, AVG(salary) FROM employees GROUP BY department HAVING AVG(salary) > 90000",
+   "hint": "WHERE cannot see aggregates.",
+   "explain": "HAVING filters groups after aggregation.",
+   "id": "u04-3"
+  },
+  {
+   "type": "fix",
+   "prompt": "This should count shipped orders per customer_id, but it fails. Fix it.",
+   "starter": "SELECT customer_id, COUNT(*) FROM orders WHERE COUNT(*) > 0 AND status = 'shipped'",
+   "solution": "SELECT customer_id, COUNT(*) FROM orders WHERE status = 'shipped' GROUP BY customer_id",
+   "hint": "An aggregate cannot be used in WHERE, and you need one row per customer.",
+   "explain": "Filter rows in WHERE, then GROUP BY customer_id.",
+   "id": "u04-4"
+  },
+  {
+   "type": "choice",
+   "prompt": "What does this return?",
+   "sql": "SELECT COUNT(city), COUNT(DISTINCT city) FROM customers",
+   "options": [
+    {
+     "text": "9, 6",
+     "why": "COUNT(city) skips the NULL city, so it is not 9."
+    },
+    {
+     "text": "8, 6",
+     "correct": true,
+     "why": "8 non-NULL cities; London, Lisbon, Istanbul, New York, Paris and Porto are 6 distinct ones."
+    },
+    {
+     "text": "8, 8",
+     "why": "DISTINCT counts repeated cities once."
+    }
+   ],
+   "explain": "Aggregates ignore NULLs.",
+   "verify": "rows",
+   "id": "u04-5"
+  },
+  {
+   "type": "write",
+   "prompt": "For each order_id in order_items show the order_id and its total (sum of quantity times unit_price) as total. Only orders with a total over 100, largest total first.",
+   "solution": "SELECT order_id, SUM(quantity * unit_price) AS total FROM order_items GROUP BY order_id HAVING SUM(quantity * unit_price) > 100 ORDER BY total DESC",
+   "hint": "SUM an expression, GROUP BY order_id, filter with HAVING.",
+   "explain": "The expression is computed per row, then summed per group.",
+   "ordered": true,
+   "checkNames": true,
+   "id": "u04-6"
+  }
+ ]
+}

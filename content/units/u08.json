@@ -1,0 +1,75 @@
+{
+ "version": 1,
+ "id": "u08",
+ "title": "CASE, text, dates, sets",
+ "card": {
+  "text": "CASE chooses a value by condition. || joins text; substr, length, upper and replace work on it. strftime and date() handle dates. UNION, INTERSECT and EXCEPT combine two result sets.",
+  "example": "SELECT name,\n  CASE WHEN price >= 100 THEN 'high'\n       ELSE 'low' END AS band\nFROM products;",
+  "note": "UNION removes duplicates; UNION ALL keeps them. Dates are text in SQLite."
+ },
+ "exercises": [
+  {
+   "type": "write",
+   "prompt": "Label each product: 'premium' if price is at least 100, 'standard' if at least 30, otherwise 'budget'. Return name and the label.",
+   "solution": "SELECT name, CASE WHEN price >= 100 THEN 'premium' WHEN price >= 30 THEN 'standard' ELSE 'budget' END FROM products",
+   "hint": "CASE WHEN ... THEN ... ELSE ... END.",
+   "explain": "WHEN branches are tried in order; the first true one wins.",
+   "id": "u08-1"
+  },
+  {
+   "type": "write",
+   "prompt": "For each employee return one text like 'Tom (Sales)'.",
+   "solution": "SELECT name || ' (' || department || ')' FROM employees",
+   "hint": "Join text with ||.",
+   "explain": "|| concatenates strings.",
+   "id": "u08-2"
+  },
+  {
+   "type": "blank",
+   "prompt": "Count orders per month, as month text like 2025-01.",
+   "template": "SELECT ___('%Y-%m', order_date) AS month, COUNT(*) FROM orders GROUP BY month",
+   "blanks": [
+    "strftime"
+   ],
+   "solution": "SELECT strftime('%Y-%m', order_date) AS month, COUNT(*) FROM orders GROUP BY month",
+   "hint": "SQLite's date formatting function.",
+   "explain": "strftime formats a date; grouping by it buckets rows by month.",
+   "id": "u08-3"
+  },
+  {
+   "type": "write",
+   "prompt": "List every city that appears for a customer, plus every employee department, as one column without duplicates or NULLs.",
+   "solution": "SELECT city FROM customers WHERE city IS NOT NULL UNION SELECT department FROM employees",
+   "hint": "UNION removes duplicates for you.",
+   "explain": "Both sides must have the same number of columns.",
+   "mistakes": [
+    {
+     "pattern": "UNION\\s+ALL",
+     "feedback": "UNION ALL keeps duplicates. Use UNION."
+    }
+   ],
+   "id": "u08-4"
+  },
+  {
+   "type": "write",
+   "prompt": "Using EXCEPT, return the ids of customers who have never ordered.",
+   "solution": "SELECT id FROM customers EXCEPT SELECT customer_id FROM orders",
+   "hint": "All ids minus ids that appear in orders.",
+   "explain": "EXCEPT returns rows of the first result that are not in the second.",
+   "require": {
+    "pattern": "\\bexcept\\b",
+    "message": "Solve it with EXCEPT this time."
+   },
+   "id": "u08-5"
+  },
+  {
+   "type": "write",
+   "prompt": "In one row, count the shipped orders as shipped and all other orders as other.",
+   "solution": "SELECT SUM(CASE WHEN status = 'shipped' THEN 1 ELSE 0 END) AS shipped, SUM(CASE WHEN status = 'shipped' THEN 0 ELSE 1 END) AS other FROM orders",
+   "hint": "SUM over a CASE that gives 1 or 0.",
+   "explain": "Conditional aggregation pivots rows into columns.",
+   "checkNames": true,
+   "id": "u08-6"
+  }
+ ]
+}
