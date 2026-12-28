@@ -21,7 +21,8 @@ fun AppRoot(model: AppViewModel) = SqlTipTheme {
         // Forget the state of screens that were closed, so reopening a unit starts at the next unsolved task.
         var previous by remember { mutableStateOf(model.stack) }
         LaunchedEffect(model.stack) {
-            (previous - model.stack.toSet()).forEach(holder::removeState)
+            // Tabs keep their place; the map then scrolls only when the current level has changed.
+            (previous - model.stack.toSet() - Tab.entries.map { it.route }.toSet()).forEach(holder::removeState)
             previous = model.stack
         }
         BackHandler(enabled = model.stack.size > 1) { model.back() }
@@ -32,6 +33,8 @@ fun AppRoot(model: AppViewModel) = SqlTipTheme {
                     "review" -> ReviewScreen(model, argument.split(','))
                     "exam" -> model.content.exam(argument)?.let { ExamScreen(model, it) } ?: HomeScreen(model)
                     "result" -> model.result?.let { ResultScreen(model, it) } ?: HomeScreen(model)
+                    "practice" -> PracticeScreen(model)
+                    "trophies" -> TrophiesScreen(model)
                     "profile" -> ProfileScreen(model)
                     "sandbox" -> SandboxScreen(model)
                     else -> HomeScreen(model)

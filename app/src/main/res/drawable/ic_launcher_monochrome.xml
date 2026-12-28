@@ -1,0 +1,5 @@
+<!-- One colour for themed icons: the eyes and mouth are holes in the cylinder. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:pathData="M34,38c0,-5 9,-9 20,-9s20,4 20,9s-9,9 -20,9s-20,-4 -20,-9z"/>
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M34,45c3,5 11,7 20,7s17,-2 20,-7v25c0,5 -9,9 -20,9s-20,-4 -20,-9zM42,60a5,5 0,1 0,10 0a5,5 0,1 0,-10 0zM56,60a5,5 0,1 0,10 0a5,5 0,1 0,-10 0zM47,69q7,7 14,0z"/>
+</vector>

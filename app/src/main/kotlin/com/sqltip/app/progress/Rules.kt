@@ -8,6 +8,14 @@ import com.sqltip.app.content.ExerciseType
 
 data class Badge(val id: String, val title: String, val description: String, val earned: Boolean)
 
+/** A small goal for today, derived from [Progress]; it stores nothing and earns no XP. */
+data class Quest(val id: String, val title: String, val done: Int, val target: Int) {
+    val complete: Boolean get() = done >= target
+}
+
+/** Levels of the map that end in one exam. */
+data class Chapter(val units: List<CourseUnit>, val exam: Exam?)
+
 /** XP, levels, streaks, stars, unlocking and badges: all pure functions of [Progress]. */
 object Rules {
     const val HINT_COST = 5
@@ -165,5 +173,86 @@ object Rules {
             Badge("analyst", "Analyst", "Pass the Analyst I exam", passed(p, "analyst-1")),
             Badge("analyst_pro", "Analyst Pro", "Pass the Analyst Pro exam", passed(p, "analyst-pro")),
         )
+    }
+
+    /** A track as the map shows it: runs of units, each closed by the exam that follows them. */
+    fun chapters(content: Content, track: String): List<Chapter> {
+        val exams = content.exams(track)
+        val out = mutableListOf<Chapter>()
+        var units = mutableListOf<CourseUnit>()
+        for (unit in content.units(track)) {
+            units.add(unit)
+            val ending = exams.filter { it.units.last() == unit.id }
+            ending.forEach { out.add(Chapter(units, it)); units = mutableListOf() }
+        }
+        if (units.isNotEmpty()) out.add(Chapter(units, null))
+        return out
+    }
+
+    /** The unit or exam to play next on a track, or null when the track is done. */
+    fun current(p: Progress, content: Content, track: String): String? {
+        for (chapter in chapters(content, track)) {
+            chapter.units.firstOrNull { !complete(p, it) && unitUnlocked(p, content, it.id) }?.let { return it.id }
+            chapter.exam?.takeIf { !passed(p, it.id) && examUnlocked(p, content, it) }?.let { return it.id }
+        }
+        return null
+    }
+
+    private fun boss(exam: Exam) = "Beat the ${exam.title.removeSuffix(" exam")} boss to unlock."
+
+    /** Why a unit or exam is locked, or null if it is open. */
+    fun lockReason(p: Progress, content: Content, id: String): String? {
+        content.unit(id)?.let { unit ->
+            if (unitUnlocked(p, content, id)) return null
+            val units = content.units(unit.track)
+            val previous = units[units.indexOfFirst { it.id == id } - 1]
+            if (!complete(p, previous)) return "Finish ${previous.title} to unlock."
+            return boss(content.exams(unit.track).first { it.units.last() == previous.id && !passed(p, it.id) })
+        }
+        val exam = content.exam(id) ?: return null
+        if (examUnlocked(p, content, exam)) return null
+        val exams = content.exams(exam.track)
+        exams.take(exams.indexOf(exam)).firstOrNull { !passed(p, it.id) }?.let { return boss(it) }
+        val open = exam.units.mapNotNull(content::unit).first { !complete(p, it) }
+        return "Finish ${open.title} to unlock."
+    }
+
+    /** XP earned by the solved exercises of a unit. */
+    fun unitXp(p: Progress, unit: CourseUnit) = unit.exercises.sumOf { p.solved[it.id]?.xp ?: 0 }
+
+    /** The smallest number of right answers that reaches the pass mark. */
+    fun needed(exam: Exam) = (exam.passPercent * exam.questions.size + 99) / 100
+
+    fun rank(level: Int) = when {
+        level >= 12 -> "Grandmaster"
+        level >= 10 -> "Data Sage"
+        level >= 7 -> "Join Ranger"
+        level >= 5 -> "Query Crafter"
+        level >= 3 -> "Row Scout"
+        else -> "Rookie"
+    }
+
+    /** Today's quests. [from] (inclusive) and [to] (exclusive) are the bounds of the local day in epoch ms. */
+    fun quests(p: Progress, content: Content, from: Long, to: Long): List<Quest> {
+        fun today(at: Long) = at >= from && at < to
+        val solved = p.solved.values.filter { today(it.at) }
+        val flawless = solved.count { it.penalty == 0 }
+        val left = content.units.sumOf { u -> u.exercises.count { it.id !in p.solved } }
+        val fixed = p.mistakes.values.count { today(it.clearedAt) }
+        val earned = solved.sumOf { it.xp } + p.exams.values.filter { today(it.passedAt) }.sumOf { it.xp } +
+            p.reviewed.values.count(::today) * REVIEW_XP
+        val solve = minOf(5, left + solved.size)
+        val clean = minOf(3, left + flawless)
+        val third = when {
+            fixed > 0 || (earned < 50 && reviewQueue(p, content).isNotEmpty()) ->
+                Quest("fix", "Fix a past mistake in daily review", minOf(fixed, 1), 1)
+            left > 0 || earned >= 50 -> Quest("xp", "Earn 50 XP", minOf(earned, 50), 50)
+            else -> null
+        }
+        return listOfNotNull(
+            Quest("solve", "Solve $solve ${if (solve == 1) "exercise" else "exercises"}", minOf(solved.size, solve), solve),
+            Quest("clean", "Solve $clean without a mistake or hint", minOf(flawless, clean), clean),
+            third,
+        ).filter { it.target > 0 }
     }
 }

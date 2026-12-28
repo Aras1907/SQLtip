@@ -1,7 +1,7 @@
 /** content/progress-cases.json is shared with the Android app, to keep progress behaviour identical. */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { exam, exams, exercise, unit, units } from '../src/content';
+import { exam, exams, exercise, unit, units, type Track } from '../src/content';
 import { empty, merge, parse, stringify, type Progress } from '../src/progress/progress';
 import { Repository } from '../src/progress/repository';
 import * as rules from '../src/progress/rules';
@@ -58,6 +58,12 @@ describe('rules', () => {
       unlockedExams: () => exams.filter((x) => rules.examUnlocked(p, x)).map((x) => x.id),
       badges: () => rules.badges(p).filter((b) => b.earned).map((b) => b.id),
       review: () => rules.reviewQueue(p),
+      rank: () => rules.rank(rules.level(rules.xp(p))),
+      current: () => Object.fromEntries(Object.keys(e.current).map((t) => [t, rules.current(p, t as Track)])),
+      locks: () => Object.fromEntries(Object.keys(e.locks).map((id) => [id, rules.lockReason(p, id)])),
+      chapters: () => Object.fromEntries(Object.keys(e.chapters).map((t) =>
+        [t, rules.chapters(t as Track).map((ch) => `${ch.units.map((u) => u.id).join('+')} ${ch.exam?.id}`)])),
+      quests: () => rules.quests(p, c.from, c.to).map((q) => `${q.title}: ${q.done}/${q.target}`),
     };
     for (const key of Object.keys(e)) expect(got[key](), key).toEqual(e[key]);
   });

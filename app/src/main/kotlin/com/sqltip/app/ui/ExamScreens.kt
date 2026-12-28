@@ -1,7 +1,22 @@
 package com.sqltip.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -12,9 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -43,21 +56,25 @@ import com.sqltip.app.content.ExerciseType
 import com.sqltip.app.progress.ExamResult
 import com.sqltip.app.progress.ExamSession
 import com.sqltip.app.progress.QuestionResult
+import com.sqltip.app.progress.Rules
 import kotlinx.coroutines.delay
 
 @Composable
-fun ExamScreen(model: AppViewModel, exam: Exam) {
+fun ExamScreen(model: AppViewModel, exam: Exam) = Accented(exam.id) {
     val session = model.session?.takeIf { it.examId == exam.id }
     if (session == null) ExamIntro(model, exam) else RunningExam(model, exam, session)
 }
 
 @Composable
 private fun ExamIntro(model: AppViewModel, exam: Exam) {
-    Page(exam.title, onBack = { model.back() }) {
+    Page(
+        exam.title, onClose = { model.back() },
+        bottom = { ActionBar { GameButton("Start exam", { model.startExam(exam) }, Modifier.fillMaxWidth()) } },
+    ) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Mascot(Mood.IDLE, 140.dp, boss = LocalAccent.current) }
         Text("${exam.questions.size} questions. ${exam.minutes} minutes. Pass mark ${exam.passPercent}%.", style = MaterialTheme.typography.titleMedium)
         Text("No hints and no feedback until you submit. The clock keeps running if you leave the app. Leaving the exam discards the attempt. You can retry as often as you like.")
         Text("Worth ${exam.xp} XP the first time you pass.")
-        Button(onClick = { model.startExam(exam) }) { Text("Start exam") }
     }
 }
 
@@ -94,7 +111,7 @@ private fun RunningExam(model: AppViewModel, exam: Exam, session: ExamSession) {
     val clock = "%d:%02d".format(seconds / 60, seconds % 60)
     Page(
         exam.title,
-        onBack = { confirmLeave = true },
+        onClose = { confirmLeave = true },
         actions = {
             Text(
                 clock,
@@ -109,15 +126,10 @@ private fun RunningExam(model: AppViewModel, exam: Exam, session: ExamSession) {
             Text("Grading...", style = MaterialTheme.typography.titleMedium)
             return@Page
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             exam.questions.forEachIndexed { i, q ->
                 val answered = session.answers[q.id]?.let { a -> a.text.isNotBlank() && a.text != q.starter || a.blanks.any(String::isNotBlank) || a.choice >= 0 } == true
-                FilterChip(
-                    selected = i == index,
-                    onClick = { go(i) },
-                    label = { Text(if (answered) "${i + 1} ✓" else "${i + 1}") },
-                    modifier = Modifier.widthIn(min = 48.dp).semantics { contentDescription = "Question ${i + 1}" + if (answered) ", answered" else "" },
-                )
+                QuestionChip(i + 1, answered, i == index) { go(i) }
             }
         }
         Text("Question ${index + 1} of ${exam.questions.size}", style = MaterialTheme.typography.labelLarge)
@@ -127,7 +139,7 @@ private fun RunningExam(model: AppViewModel, exam: Exam, session: ExamSession) {
             if (index < exam.questions.lastIndex) OutlinedButton(onClick = { go(index + 1) }) { Text("Next") }
             SchemaButton(model.content.dataset(question.dataset))
         }
-        Button(onClick = { focus.clearFocus(); confirmSubmit = true }) { Text("Submit exam") }
+        GameButton("Submit exam", { focus.clearFocus(); confirmSubmit = true }, Modifier.fillMaxWidth())
     }
 
     if (confirmLeave) Confirm(
@@ -158,23 +170,73 @@ fun Confirm(title: String, text: String, yes: String, no: String, onDismiss: () 
 }
 
 @Composable
+private fun QuestionChip(number: Int, answered: Boolean, selected: Boolean, onClick: () -> Unit) {
+    val accent = LocalAccent.current
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(14.dp)
+    Box(
+        Modifier.clip(shape).selectable(selected, role = Role.Tab, onClick = onClick)
+            .background(if (selected) accent.fill else if (answered) accent.soft else colors.surfaceContainerLow, shape)
+            .border(2.dp, if (selected || answered) accent.fill else colors.outlineVariant, shape)
+            .heightIn(min = 48.dp).widthIn(min = 48.dp).padding(horizontal = 6.dp)
+            .semantics { contentDescription = "Question $number" + if (answered) ", answered" else "" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(if (answered) "$number ✓" else "$number", style = MaterialTheme.typography.titleSmall, color = if (selected) accent.on else colors.onSurface)
+    }
+}
+
+/** The boss's health after the attempt: it drains by the score, and the mark shows what defeats it. */
+@Composable
+private fun HealthBar(percent: Int, passPercent: Int) {
+    val drain = once(Unit, 900, 200).value
+    val accent = LocalAccent.current
+    val colors = MaterialTheme.colorScheme
+    val left = 100 - (percent * drain)
+    Canvas(Modifier.fillMaxWidth().height(22.dp).testTag("health").semantics { contentDescription = "Boss health ${100 - percent}%" }) {
+        val r = CornerRadius(size.height / 2)
+        drawRoundRect(colors.surfaceContainerHighest, cornerRadius = r)
+        if (left > 0f) drawRoundRect(accent.fill, size = Size((size.width * left / 100f).coerceAtLeast(size.height), size.height), cornerRadius = r)
+        val mark = size.width * (100 - passPercent) / 100f
+        drawRect(colors.onSurface, Offset(mark - 1.5.dp.toPx(), -3.dp.toPx()), Size(3.dp.toPx(), size.height + 6.dp.toPx()))
+    }
+}
+
+@Composable
 fun ResultScreen(model: AppViewModel, result: ExamResult) {
     val exam = model.content.exam(result.examId) ?: return
-    Page("${exam.title} results", onBack = { model.home() }) {
-        BackHandler { model.home() }
-        Verdict(result.passed, if (result.passed) "Passed with ${result.percent}%" else "Not passed: ${result.percent}%")
-        if (result.timedOut) Text("Time ran out, so your answers were submitted as they were.")
-        Text(
-            if (result.passed) "You earned the ${exam.title.removeSuffix(" exam")} medal."
-            else "You need ${exam.passPercent}%. Read the review, then try again."
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { model.home() }) { Text("Home") }
-            if (!result.passed) OutlinedButton(onClick = { model.replace("exam/${exam.id}") }) { Text("Retry") }
+    Accented(exam.id) {
+        val view = LocalView.current
+        var buzzed by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            if (!buzzed) view.buzz(result.passed)
+            buzzed = true
         }
-        result.questions.forEachIndexed { i, q ->
-            val exercise = model.content.exercise(q.id) ?: return@forEachIndexed
-            Review(i + 1, exercise, model.content.dataset(exercise.dataset), q)
+        Page("${exam.title} results", onClose = { model.home() }) {
+            BackHandler { model.home() }
+            val right = result.questions.count { it.correct }
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Mascot(if (result.passed) Mood.DEFEATED else Mood.IDLE, 120.dp, boss = LocalAccent.current)
+            }
+            HealthBar(result.percent, exam.passPercent)
+            Text(
+                if (result.passed) "Boss defeated!" else "The boss still stands: ${Rules.needed(exam) - right} more right answer(s) would beat it.",
+                style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+            )
+            Verdict(result.passed, if (result.passed) "Passed with ${result.percent}%" else "Not passed: ${result.percent}%")
+            if (result.timedOut) Text("Time ran out, so your answers were submitted as they were.")
+            Text(
+                if (result.passed) "You earned the ${exam.title.removeSuffix(" exam")} medal."
+                else "You need ${exam.passPercent}%. Read the review, then try again."
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                GameButton("Home", { model.home() })
+                if (!result.passed) GameButton("Retry", { model.replace("exam/${exam.id}") }, secondary = true)
+            }
+            result.questions.forEachIndexed { i, q ->
+                val exercise = model.content.exercise(q.id) ?: return@forEachIndexed
+                Review(i + 1, exercise, model.content.dataset(exercise.dataset), q)
+            }
         }
     }
 }

@@ -2,99 +2,186 @@ import { answerText, datasetOf, type Exercise, type Unit } from '../content';
 import { correct, unanswered, type Grade } from '../engine/grader';
 import { get, has } from '../progress/progress';
 import * as rules from '../progress/rules';
+import { mascot } from './art';
 import { failures, feedback, now, repository, revealedInReview, runner, shown, today, type View } from './context';
-import { codeBlock, fill, h, icon, resultTable, rich } from './dom';
-import { stars } from './home';
+import { codeBlock, fill, h, resultTable, rich } from './dom';
+import { confetti, levelFigures, stars } from './game';
 import { question, schemaButton } from './question';
 import { answered, computation } from './solution';
 
-export function feedbackBox(exercise: Exercise, grade: Grade) {
+/** The panel that rises after a check: the outcome, the whole explanation (it scrolls) and one button. */
+function feedbackPanel(exercise: Exercise, grade: Grade, xp: number, combo: number, button: string, press: () => void) {
   const good = correct(grade);
-  return h('div', { class: `feedback ${good ? 'good' : 'bad'}`, 'data-code': grade.code },
-    // Icon and words, so the outcome never depends on colour.
-    h('p', { class: 'verdict' }, icon(good ? 'check' : 'warn'), good ? 'Correct' : 'Not quite'),
-    !(good && grade.message === 'Correct.') && h('p', {}, rich(grade.message)),
-    grade.tip ? h('p', {}, rich(`Tip: ${grade.tip}`)) : null,
-    good && exercise.explain ? h('p', {}, rich(exercise.explain)) : null,
-    grade.actual ? resultTable(grade.actual, 'Your result', good ? 8 : 12) : null,
-    !good && grade.expected ? resultTable(grade.expected, 'Expected', 12) : null);
+  return h('section', { class: `feedback ${good ? 'good' : 'bad'}`, 'data-code': grade.code, 'aria-label': 'Feedback' },
+    // Mascot and words, so the outcome never depends on colour.
+    h('div', { class: 'verdict' },
+      mascot(good ? 'happy' : 'thinking', 'small'),
+      h('p', { class: 'grow' }, good ? 'Correct' : 'Not quite', good && combo >= 2 ? h('span', { class: 'combo' }, `combo x${combo}`) : null),
+      good && xp > 0 ? h('p', { class: 'xp' }, `+${xp} XP`) : null),
+    h('div', { class: 'explain', tabindex: 0, role: 'group', 'aria-label': 'Explanation' },
+      !(good && grade.message === 'Correct.') && h('p', {}, rich(grade.message)),
+      grade.tip ? h('p', {}, rich(`Tip: ${grade.tip}`)) : null,
+      good && exercise.explain ? h('p', {}, rich(exercise.explain)) : null,
+      grade.actual ? resultTable(grade.actual, 'Your result', good ? 8 : 12) : null,
+      !good && grade.expected ? resultTable(grade.expected, 'Expected', 12) : null),
+    h('button', { class: 'primary-action', onclick: press }, button));
 }
+
+const chapterOf = (unit: Unit) => rules.chapters(unit.track ?? 'sql').find((c) => c.units.includes(unit))?.exam?.id;
+
+const setTitle = (text: string) => {
+  const title = document.querySelector('#title');
+  if (title) title.textContent = text;
+};
 
 export function unitView(unit: Unit): View {
-  const firstOpen = unit.exercises.findIndex((e) => !has(repository.progress.solved, e.id));
-  return exercisePages(unit, unit.exercises, Math.max(0, firstOpen), false);
+  const p = repository.progress;
+  const firstOpen = unit.exercises.findIndex((e) => !has(p.solved, e.id));
+  return lesson(unit, unit.exercises, Math.max(0, firstOpen), false);
 }
 
-export const reviewView = (ids: Exercise[]): View => exercisePages(null, ids, 0, true);
+export const reviewView = (ids: Exercise[]): View => lesson(null, ids, 0, true);
 
-function exercisePages(unit: Unit | null, list: Exercise[], start: number, review: boolean): View {
+function lesson(unit: Unit | null, list: Exercise[], start: number, review: boolean): View {
   let index = start;
-  let cardOpen: boolean | null = null;
-  let page: ReturnType<typeof exercisePage>;
-  const el = h('div');
-  const view: View = {
-    title: '',
-    el,
-    update: () => page.refresh(),
+  let page: { el: HTMLElement; refresh(): void } | null = null;
+  // As the lesson was entered, to know what happened during it.
+  const startLevel = levelFigures().level;
+  const wasComplete = !!unit && rules.complete(repository.progress, unit);
+  /** Right answers in a row in this lesson. Shown only, never stored. */
+  let combo = 0;
+  const combed = new Set<string>();
+  const count = (key: string, right: boolean) => {
+    if (!right) { combo = 0; combed.clear(); } else if (!combed.has(key)) { combed.add(key); combo++; }
+    return combo;
   };
+  const el = h('div', { class: 'lesson' });
+  const view: View = { title: '', el, accent: unit ? chapterOf(unit) : undefined, update: () => page?.refresh() };
+
+  const show = (title: string, content: HTMLElement) => {
+    view.title = title;
+    fill(el, content);
+    setTitle(title);
+  };
+
+  function briefing(reopened: boolean) {
+    page = null;
+    const card = unit!.card;
+    const go = () => { open(); el.querySelector<HTMLElement>('.prompt')?.focus(); };
+    show('Briefing', h('div', { class: 'stack fill' },
+      h('div', { class: 'centre' }, mascot('idle', 'large')),
+      h('h2', {}, unit!.title),
+      h('div', { class: 'panel' }, h('p', {}, rich(card.text)), codeBlock(card.example), card.note ? h('p', { class: 'small' }, rich(card.note)) : null),
+      unit!.advice ? h('p', { class: 'small' }, unit!.advice) : null,
+      h('div', { class: 'dock' }, h('button', { class: 'primary-action begin', onclick: go }, reopened ? 'Back to exercise' : 'Start'))));
+  }
+
+  function complete() {
+    page = null;
+    const p = repository.progress;
+    const f = levelFigures();
+    const next = rules.current(p, unit!.track ?? 'sql');
+    const boss = next !== null && rules.chapters(unit!.track ?? 'sql').some((c) => c.exam?.id === next);
+    const heading = h('h2', { tabindex: -1 }, unit!.title);
+    show('Level complete', h('div', { class: 'stack fill complete' },
+      h('div', { class: 'centre stack' },
+        mascot('celebrating', 'large'),
+        heading,
+        stars(rules.stars(p, unit!), true),
+        h('p', { class: 'earned-xp' }, `+${rules.unitXp(p, unit!)} XP in this level`),
+        f.level > startLevel ? h('p', { class: 'level-up' }, `Level up! You are level ${f.level}, ${rules.rank(f.level)}.`) : null,
+        h('p', { class: 'strong' }, `${f.streak}-day streak`)),
+      h('div', { class: 'dock stack' },
+        next ? h('a', { class: 'button', href: boss ? `#/exam/${next}` : `#/unit/${next}` }, boss ? 'Face the boss' : 'Next level') : null,
+        h('a', { class: 'button outline', href: '#/' }, 'Back to map')),
+      confetti()));
+    heading.focus();
+    window.scrollTo(0, 0);
+  }
+
   const go = (next: number) => {
     index = next;
     open();
-    el.querySelector<HTMLElement>('.prompt')?.scrollIntoView({ block: 'center' });
+    window.scrollTo(0, 0);
+    el.querySelector<HTMLElement>('.prompt')?.focus({ preventScroll: true });
   };
-  const open = () => {
+
+  /** After a right answer: on to what is still open, or to the end of the level. */
+  const onward = () => {
+    if (!unit) return index < list.length - 1 ? go(index + 1) : location.assign('#/practice');
+    const p = repository.progress;
+    const done = rules.complete(p, unit);
+    if (done && !wasComplete) return complete();
+    const order = [...list.keys()];
+    const open_ = [...order.slice(index + 1), ...order.slice(0, index)].find((i) => !has(p.solved, list[i].id));
+    if (!done && open_ !== undefined) return go(open_);
+    if (index < list.length - 1) return go(index + 1);
+    location.assign('#/');
+  };
+
+  function open() {
     const exercise = list[index];
-    cardOpen ??= !has(repository.progress.solved, exercise.id);
-    view.title = `${index + 1}/${list.length} · ${unit?.title ?? 'Daily review'}`;
     page = exercisePage({
-      unit, exercise, review, index, total: list.length, go,
-      cardOpen: () => cardOpen!,
-      toggleCard: () => { cardOpen = !cardOpen; },
+      unit, exercise, review, index, list, go, onward, count,
+      briefing: () => { briefing(true); el.querySelector<HTMLElement>('.begin')?.focus(); },
     });
-    fill(el, page.el);
-    const title = document.querySelector('#title');
-    if (title) title.textContent = view.title;
-  };
-  open();
+    show(`${index + 1}/${list.length} · ${unit?.title ?? 'Daily review'}`, page.el);
+  }
+
+  if (unit && rules.solvedCount(repository.progress, unit) === 0) briefing(false);
+  else open();
   return view;
 }
 
 function exercisePage(o: {
-  unit: Unit | null; exercise: Exercise; review: boolean; index: number; total: number; go(i: number): void;
-  cardOpen(): boolean; toggleCard(): void;
+  unit: Unit | null; exercise: Exercise; review: boolean; index: number; list: Exercise[];
+  go(i: number): void; onward(): void; briefing(): void; count(key: string, right: boolean): number;
 }) {
-  const { unit, exercise, review, index, total } = o;
+  const { unit, exercise, review, index, list } = o;
   const key = `${review ? 'review' : 'unit'}:${exercise.id}`;
   let busy = false;
+  /** The panel steps aside as soon as the answer is being changed. */
+  let dismissed: Grade | null = null;
+  let gained = 0;
+  let combo = 0;
+  let drawn: Grade | null = null;
   const input = question(key, exercise, { run: () => void check() });
-  const bar = h('progress', { max: total, value: 0, 'aria-label': 'Unit progress' });
-  const card = h('div', { class: 'card' });
+
+  const segments = h('div', { class: 'segments', role: 'img' });
+  const top = h('div', { class: 'lesson-top' }, segments, unit ? h('button', { class: 'quiet', onclick: o.briefing }, 'Briefing') : null);
   const solvedNote = h('p', { class: 'small strong' }, 'Solved. Practising again earns no XP.');
   const actions = h('div', { class: 'row' });
   const help = h('div', { class: 'stack' });
-  const live = h('div', { role: 'status' });
   const nav = h('div', { class: 'row' });
-  const done = h('div');
+  const live = h('div', { role: 'status' });
+  const checkButton = h('button', { id: 'check', class: 'primary-action', onclick: () => void check() }, 'Check');
+  const checkBar = h('div', { class: 'check-bar' }, checkButton);
+  const dock = h('div', { class: 'dock' }, live, checkBar);
 
-  function drawCard() {
-    if (!unit) return;
-    fill(card,
-      h('button', { class: 'quiet', 'aria-expanded': String(o.cardOpen()), onclick: () => { o.toggleCard(); drawCard(); card.querySelector('button')!.focus(); } },
-        o.cardOpen() ? 'Hide concept' : 'Show concept'),
-      o.cardOpen() && [h('p', {}, rich(unit.card.text)), codeBlock(unit.card.example), unit.card.note ? h('p', { class: 'small' }, rich(unit.card.note)) : null]);
-  }
+  const dismiss = () => {
+    const grade = feedback.get(key);
+    if (grade && dismissed !== grade) { dismissed = grade; refresh(); }
+  };
+  input.el.addEventListener('input', dismiss);
+  // A text field also reports "change" when focus leaves it, so only choices count here.
+  input.el.addEventListener('change', (e) => { if ((e.target as Element).matches('input[type=radio]')) dismiss(); });
+  input.el.addEventListener('focusin', (e) => { if ((e.target as Element).matches('textarea, input[type=text]')) dismiss(); });
+
+  const focusAnswer = () => (input.el.querySelector<HTMLElement>('textarea, input[type=text], input:checked, input') ?? checkButton).focus();
 
   function refresh() {
     const p = repository.progress;
     const solved = has(p.solved, exercise.id);
     const tries = get(p.tries, exercise.id);
-    const grade = feedback.get(key);
-    bar.value = review ? index : unit!.exercises.filter((e) => has(p.solved, e.id)).length;
-    solvedNote.hidden = !solved || review;
+    const grade = feedback.get(key) ?? null;
+    const panel = grade !== null && grade !== dismissed;
+    const done = list.map((e, i) => (review ? i < index : has(p.solved, e.id)));
+    segments.setAttribute('aria-label', `Exercise ${index + 1} of ${list.length}, ${done.filter(Boolean).length} solved`);
+    fill(segments, done.map((d, i) => h('span', { class: `${d ? 'done' : ''}${i === index ? ' here' : ''}` })));
+    solvedNote.hidden = !solved || review || (!!grade && correct(grade));
     const failed = Math.max(tries?.wrong ?? 0, failures.get(key) ?? 0);
 
     fill(actions,
-      h('button', { id: 'check', disabled: busy, onclick: () => void check() }, busy ? 'Checking...' : 'Check'),
       exercise.hint && !shown.hint.has(key) ? h('button', {
         class: 'outline',
         onclick: () => {
@@ -107,12 +194,14 @@ function exercisePage(o: {
         class: 'outline',
         onclick: () => {
           shown.solution.add(key);
+          dismissed = feedback.get(key) ?? null;
           if (review) revealedInReview.add(key);
           else if (!has(repository.progress.solved, exercise.id)) repository.update((x) => rules.recordReveal(x, exercise.id, now()));
           refresh();
         },
       }, 'Show solution (no XP)') : null,
-      schemaButton(exercise));
+      schemaButton(exercise),
+      grade && !panel ? h('button', { class: 'quiet', onclick: () => { dismissed = null; drawn = null; refresh(); live.querySelector('button')?.focus(); } }, 'Show feedback') : null);
 
     fill(help,
       shown.hint.has(key) ? h('p', {}, rich(`Hint: ${exercise.hint}`)) : null,
@@ -124,28 +213,30 @@ function exercisePage(o: {
         input.editor ? h('button', { class: 'quiet', onclick: () => input.editor!.set(exercise.solution!) }, 'Copy into editor') : null,
       ] : null);
 
-    if (live.dataset.code !== (grade ? `${grade.code}:${grade.message}` : '')) {
-      live.dataset.code = grade ? `${grade.code}:${grade.message}` : '';
-      fill(live, grade ? feedbackBox(exercise, grade) : null);
-    }
-
-    const passed = (grade && correct(grade)) || (solved && !review);
     fill(nav,
       !review && index > 0 ? h('button', { class: 'quiet', onclick: () => o.go(index - 1) }, 'Previous') : null,
-      index < total - 1
-        ? h('button', { class: passed ? '' : 'quiet', onclick: () => o.go(index + 1) }, passed ? 'Next' : 'Skip')
-        : passed ? h('a', { class: 'button', href: '#/' }, 'Finish') : null);
+      index < list.length - 1
+        ? h('button', { class: 'quiet', onclick: () => o.go(index + 1) }, solved && !review ? 'Next' : 'Skip')
+        // The way on when the panel is gone, as after a reload.
+        : solved && !review && !panel ? h('button', { class: 'quiet', onclick: o.onward }, 'Finish') : null);
 
-    fill(done, unit && rules.complete(p, unit) && grade && correct(grade)
-      ? h('div', { class: 'card' }, h('p', { class: 'strong' }, 'Unit complete'), stars(rules.stars(p, unit)))
-      : null);
+    // Rebuilt only when it changes, so it is announced and animates once.
+    if (panel && drawn !== grade) {
+      const right = correct(grade);
+      fill(live, feedbackPanel(exercise, grade, gained, combo, right ? 'Continue' : 'Try again',
+        right ? o.onward : () => { dismiss(); focusAnswer(); }));
+    } else if (!panel) fill(live);
+    drawn = panel ? grade : null;
+    checkBar.hidden = panel;
+    checkButton.disabled = busy;
+    checkButton.textContent = busy ? 'Checking...' : 'Check';
   }
 
   async function check() {
     if (busy) return;
     busy = true;
-    live.dataset.code = '-';
     feedback.delete(key);
+    dismissed = null;
     refresh();
     let grade: Grade;
     try {
@@ -155,7 +246,9 @@ function exercisePage(o: {
     }
     busy = false;
     feedback.set(key, grade);
+    const before = levelFigures().xp;
     if (!unanswered(grade)) {
+      combo = o.count(key, correct(grade));
       if (!correct(grade)) failures.set(key, (failures.get(key) ?? 0) + 1);
       repository.update((p) => {
         if (correct(grade) && review && revealedInReview.has(key)) return p;
@@ -164,12 +257,13 @@ function exercisePage(o: {
         return rules.recordSolved(p, exercise, now(), today());
       });
     }
+    gained = levelFigures().xp - before;
+    drawn = null;
     refresh();
+    live.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
   }
 
-  drawCard();
   refresh();
-  const advice = unit?.advice ? h('p', { class: 'small' }, unit.advice) : null;
-  const el = h('div', { class: 'stack' }, bar, unit ? card : null, advice, solvedNote, input.el, actions, help, live, nav, done);
+  const el = h('div', { class: 'stack fill' }, top, solvedNote, input.el, actions, help, nav, dock);
   return { el, refresh };
 }

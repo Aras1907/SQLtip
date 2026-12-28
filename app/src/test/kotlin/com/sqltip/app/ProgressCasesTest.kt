@@ -23,10 +23,15 @@ private data class Expect(
     val unlockedExams: List<String>? = null,
     val badges: List<String>? = null,
     val review: List<String>? = null,
+    val rank: String? = null,
+    val current: Map<String, String?>? = null,
+    val locks: Map<String, String?>? = null,
+    val chapters: Map<String, List<String>>? = null,
+    val quests: List<String>? = null,
 )
 
 @Serializable
-private data class RuleCase(val name: String, val progress: Progress, val today: Long, val expect: Expect)
+private data class RuleCase(val name: String, val progress: Progress, val today: Long, val expect: Expect, val from: Long = 0, val to: Long = 0)
 
 @Serializable
 private data class Step(val op: String, val id: String, val now: Long, val day: Long = 0, val percent: Int = 0)
@@ -61,6 +66,13 @@ class ProgressCasesTest {
         check(e.unlockedExams) { content.exams.filter { Rules.examUnlocked(p, content, it) }.map { it.id } }
         check(e.badges) { Rules.badges(p, content).filter { it.earned }.map { it.id } }
         check(e.review) { Rules.reviewQueue(p, content) }
+        check(e.rank) { Rules.rank(Rules.level(Rules.xp(p))) }
+        e.current?.forEach { (track, id) -> assertEquals(c.name, id, Rules.current(p, content, track)) }
+        e.locks?.forEach { (id, reason) -> assertEquals(c.name, reason, Rules.lockReason(p, content, id)) }
+        e.chapters?.forEach { (track, expected) ->
+            assertEquals(c.name, expected, Rules.chapters(content, track).map { ch -> ch.units.joinToString("+") { it.id } + " " + ch.exam?.id })
+        }
+        check(e.quests) { Rules.quests(p, content, c.from, c.to).map { "${it.title}: ${it.done}/${it.target}" } }
     }
 
     @Test fun actionCases() = cases.actions.forEach { c ->

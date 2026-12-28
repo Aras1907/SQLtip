@@ -2,7 +2,9 @@ import { answerText, assemble, datasetOf, exercise as findExercise, type Exam, t
 import { expired, remainingMs, score, start, type ExamResult, type QuestionResult } from '../progress/exams';
 import * as rules from '../progress/rules';
 import { clearDrafts, now, repository, runner, session, today, type View } from './context';
-import { codeBlock, confirmDialog, fill, h, icon, rich } from './dom';
+import { icon, mascot, svg } from './art';
+import { codeBlock, confirmDialog, fill, h, rich } from './dom';
+import { reducedMotion } from './game';
 import { figures } from './figures';
 import { question, schemaButton } from './question';
 import { answered, computation } from './solution';
@@ -17,18 +19,20 @@ export function examView(exam: Exam, redraw: () => void): View {
 }
 
 function intro(exam: Exam, redraw: () => void): View {
-  const el = h('div', { class: 'stack' },
+  const el = h('div', { class: 'stack fill' },
+    h('div', { class: 'centre' }, mascot('idle', 'large', true)),
     h('p', { class: 'strong' }, `${exam.questions.length} questions. ${exam.minutes} minutes. Pass mark ${exam.passPercent}%.`),
     h('p', {}, 'No hints and no feedback until you submit. The clock keeps running if you close the page. Leaving the exam discards the attempt. You can retry as often as you like.'),
     h('p', {}, `Worth ${exam.xp} XP the first time you pass.`),
-    h('div', { class: 'row' }, h('button', {
+    h('div', { class: 'dock' }, h('button', {
+      class: 'primary-action',
       onclick: () => {
         clearDrafts('exam:');
         repository.examSession = start(exam, now());
         redraw();
       },
     }, 'Start exam')));
-  return { title: exam.title, el };
+  return { title: exam.title, accent: exam.id, el };
 }
 
 /** Grading is shared by every exam screen instance, so that leaving and returning cannot submit twice. */
@@ -114,6 +118,7 @@ function running(exam: Exam): View {
         index < exam.questions.length - 1 ? h('button', { class: 'outline', onclick: () => go(index + 1) }, 'Next') : null,
         schemaButton(q)),
       h('div', { class: 'row' }, h('button', {
+        class: 'primary-action',
         onclick: () => confirmDialog('Submit the exam?', 'You cannot change your answers afterwards.', 'Submit', 'Keep working', () => void submit(false)),
       }, 'Submit exam')));
     if (focusChip) chips.querySelector<HTMLElement>('[aria-current]')?.focus();
@@ -122,7 +127,7 @@ function running(exam: Exam): View {
   draw();
   interval = setInterval(tick, 250);
   queueMicrotask(tick);
-  return { title: exam.title, el, destroy: () => clearInterval(interval) };
+  return { title: exam.title, accent: exam.id, el, destroy: () => clearInterval(interval) };
 }
 
 function verdict(good: boolean, text: string) {
@@ -135,7 +140,7 @@ function review(number: number, exercise: Exercise, result: QuestionResult) {
   const yours = exercise.type === 'choice' ? (exercise.options![a.choice]?.text ?? '')
     : exercise.type === 'blank' ? (a.blanks.every((b) => !b.trim()) ? '' : assemble(exercise, a.blanks))
       : a.text;
-  return h('section', { class: 'card', 'aria-label': `Question ${number}` },
+  return h('section', { class: 'panel', 'aria-label': `Question ${number}` },
     verdict(good, `${number}. ${good ? 'Correct' : 'Wrong'}`),
     h('p', {}, rich(exercise.prompt)),
     figures(exercise),
@@ -149,8 +154,24 @@ function review(number: number, exercise: Exercise, result: QuestionResult) {
     h('p', {}, rich(exercise.explain ?? '')));
 }
 
+/** The boss's health after the attempt: it drains by the score, and the mark shows what defeats it. */
+function health(percent: number, passPercent: number) {
+  const left = 100 - percent;
+  const fill = svg('rect', { class: 'health-left', x: 0, y: 3, width: `${left}%`, height: 18, rx: 9 });
+  // SMIL, as the CSP allows no inline style; skipped with reduced motion, showing the end state.
+  if (!reducedMotion()) fill.append(svg('animate', { attributeName: 'width', from: '100%', to: `${left}%`, dur: '0.9s' }));
+  return svg('svg', { class: 'health', role: 'img', 'aria-label': `Boss health ${left}%` },
+    svg('rect', { class: 'health-back', x: 0, y: 3, width: '100%', height: 18, rx: 9 }),
+    fill,
+    svg('rect', { class: 'health-mark', x: `${100 - passPercent}%`, y: 0, width: 3, height: 24 }));
+}
+
 export function resultView(exam: Exam, result: ExamResult): View {
+  const right = result.questions.filter((q) => q.code === 'CORRECT').length;
   const el = h('div', { class: 'stack' },
+    h('div', { class: 'centre' }, mascot(result.passed ? 'defeated' : 'idle', 'large', true)),
+    health(result.percent, exam.passPercent),
+    h('p', { class: 'strong centre' }, result.passed ? 'Boss defeated!' : `The boss still stands: ${rules.needed(exam) - right} more right answer(s) would beat it.`),
     verdict(result.passed, result.passed ? `Passed with ${result.percent}%` : `Not passed: ${result.percent}%`),
     result.timedOut ? h('p', {}, 'Time ran out, so your answers were submitted as they were.') : null,
     h('p', {}, result.passed ? `You earned the ${exam.title.replace(/ exam$/, '')} medal.` : `You need ${exam.passPercent}%. Read the review, then try again.`),
@@ -161,5 +182,5 @@ export function resultView(exam: Exam, result: ExamResult): View {
       const exercise = findExercise(q.id);
       return exercise ? review(i + 1, exercise, q) : null;
     }));
-  return { title: `${exam.title} results`, el };
+  return { title: `${exam.title} results`, accent: exam.id, el };
 }

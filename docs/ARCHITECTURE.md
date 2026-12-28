@@ -11,6 +11,12 @@ One Gradle module, one Activity. The UI is Compose; everything that decides some
 | `data` | SharedPreferences store, asset reader, Firebase implementations | yes |
 | `ui`, `AppViewModel` | screens and state | yes |
 
+## Screens
+
+Four tabs: Learn (the map), Practice (review, quests, sandbox), Trophies and Profile. Lessons, exams, the sandbox and the privacy page are full screen with a close button. On Android the back stack is `["home"]`, plus the open tab, plus full-screen routes, so Back from a tab returns to Learn. Wide landscape screens have a side rail instead of the bottom bar. On the web the tabs are links (`#/`, `#/practice`, `#/trophies`, `#/profile`).
+
+The map, the chapter colours, quests, ranks and the reason a level is locked come from pure functions in `Rules`. The combo count and the XP pop are display state and are not stored.
+
 ## Data flow
 
 Screens read state from `AppViewModel` and call it. The view model grades on `Dispatchers.Default`, records the outcome through `ProgressRepository`, and publishes the `Grade` back to the screen. Navigation is a list of route strings kept in `SavedStateHandle`, so it survives process death, as do editor drafts.
@@ -70,7 +76,7 @@ Known limits: reset and merge compare device clocks, so a badly wrong clock can 
 
 ## Web app
 
-`web/src` mirrors the Kotlin packages and reads `content/` at build time. SQLite is the official WASM build in a Web Worker, in memory, with the same row, value, page and heap limits; a request running over 2.5 s terminates the worker and starts a new one. Routes are in the URL hash, so back and reload work without server rewrites. All text is inserted as text nodes.
+`web/src` mirrors the Kotlin packages and reads `content/` at build time. SQLite is the official WASM build in a Web Worker, in memory, with the same row, value, page and heap limits; a request running over 2.5 s terminates the worker and starts a new one. Routes are in the URL hash, so back and reload work without server rewrites. All text is inserted as text nodes. Drawings are inline SVG and layout uses classes, because the policy allows no inline style.
 
 ## Exam timer
 

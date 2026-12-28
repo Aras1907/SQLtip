@@ -82,6 +82,14 @@ export const today = () => {
 export interface View {
   title: string;
   el: HTMLElement;
+  /** Which of the four tabs this is; other screens are full screen with a close button. */
+  tab?: 'learn' | 'practice' | 'trophies' | 'profile';
+  /** Shown beside the title. */
+  header?: HTMLElement;
+  /** The chapter colour of the screen (an exam id). */
+  accent?: string;
+  /** Called once the screen is on the page. */
+  ready?(): void;
   /** Progress or account state changed. */
   update?(): void;
   destroy?(): void;

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0
+
+- New game-like interface on Android and the web: four tabs (Learn, Practice, Trophies, Profile), a winding level map in chapters with their own colours, and a mascot.
+- Lessons start with a briefing, show progress in segments and answer each check in a panel with the full explanation, XP earned and a combo count. A finished unit gets its own screen with stars and level-ups.
+- Exams are boss fights: the boss's health drains by your score. Pass marks, grading and XP are unchanged.
+- Three daily quests, derived from today's progress. Rank titles by level.
+- Short animations and haptic feedback, both following the system settings.
+- New app icon. Progress, sync and content are unchanged.
+
 ## 1.1.0
 
 - Data analyst track: 12 units and three exams on a new product analytics dataset, chosen with a switch on the home screen. It unlocks on its own; XP, level, streak and daily review are shared.

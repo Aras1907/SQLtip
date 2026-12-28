@@ -8,6 +8,7 @@
 
 | Class | Covers |
 |---|---|
+| `PaletteTest` | contrast of every chapter colour, light and dark |
 | `ContentTest` | every exercise and exam question on every dataset variant: solutions pass, broken starters fail, ordered results are stable, multiple-choice and number answers match the database, traps do not overlap answers, charts and data tables have sane data, ids are unique |
 | `GradingCasesTest` | `content/grading-cases.json`, with every feedback code covered, and chart layout and descriptions |
 | `EngineTest` | splitting and tokenizing, runaway and memory guards, error explanations |
@@ -30,7 +31,7 @@ npm run test:e2e      # builds the site and drives it in headless Chromium
 
 The last two need the Firebase CLI on `PATH` with the Java version it requires, and `npx playwright install --only-shell chromium`.
 
-`test:e2e` serves the build through the hosting emulator with the headers from `firebase.json` (the policy additionally allows the local emulators) and fails on any console or policy error. It covers lessons and feedback, the sandbox timeout, the data analyst track, exams, accounts and sync between two browser contexts, and takes screenshots at 360 px and desktop width in light and dark into `web/e2e/output/screenshots/`.
+`test:e2e` serves the build through the hosting emulator with the headers from `firebase.json` (the policy additionally allows the local emulators) and fails on any console or policy error. It covers lessons and feedback, the tabs and the map, keyboard-only play, combo, level complete and level-up, quests, boss results, reduced motion, colour contrast, the sandbox timeout, the data analyst track, exams, accounts and sync between two browser contexts, and takes screenshots at 320 px, 390 px and desktop width in light and dark into `web/e2e/output/screenshots/`.
 
 ## Device tests
 
@@ -38,7 +39,7 @@ The last two need the Firebase CLI on `PATH` with the Java version it requires, 
 ANDROID_SERIAL=<serial> ./gradlew connectedDebugAndroidTest -Psqltip.emulator=true
 ```
 
-`MainFlowTest` covers a wrong then right answer, a runaway query in the sandbox, activity recreation, the reset dialog, a number exercise and a chart of the analyst track. It runs on the debug app (`com.sqltip.app.debug`), resets its progress and uninstalls it afterwards; an installed release is not touched.
+`MainFlowTest` covers a wrong then right answer, combo, level complete and level-up, tabs, Back and close, a locked node, quests, a failed and a passed boss fight, reduced motion, a runaway query in the sandbox, activity recreation, the reset dialog, a number exercise and a chart of the analyst track. It runs on the debug app (`com.sqltip.app.debug`), resets its progress and uninstalls it afterwards; an installed release is not touched.
 
 ## Debug shortcuts
 
@@ -55,13 +56,13 @@ adb shell am start -n com.sqltip.app.debug/com.sqltip.app.MainActivity --ei debu
 
 ## Manual checklist
 
-1. First launch: unit 1 open, everything else locked.
+1. First launch: the map shows level 1 as START, everything else locked; a locked node says what opens it.
 2. A correct answer, a wrong one and a typo (`FORM`) each give the right feedback.
 3. A hint costs 5 XP; after 3 failures the solution is offered.
-4. Finish a unit: stars appear and the next unit opens.
+4. Finish a unit: the level-complete screen appears, stars land and the next node opens.
 5. Sandbox: run an endless recursive `count(*)`, then a normal query.
 6. With the keyboard open: the quick-insert row and run button are reachable, in portrait and landscape.
-7. Rotate, use a large font, switch dark and light.
+7. Rotate, use a large font (up to 2x), switch dark and light, turn animations off.
 8. Force-stop and relaunch: progress is kept. With the app in the background, `adb shell am kill com.sqltip.app.debug`, reopen: screen and draft are restored.
 9. Exam: pass, fail and retry, let the timer expire, leave midway, restart the app during an attempt.
 10. Profile: reset asks first and clears everything.

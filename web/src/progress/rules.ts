@@ -1,5 +1,5 @@
 /** XP, levels, streaks, stars, unlocking and badges: all pure functions of Progress. */
-import { examsOf, exercise, trackOf, unit, units, unitsOf, type Exam, type Exercise, type ExerciseType, type Unit } from '../content';
+import { exam, examsOf, exercise, trackOf, unit, units, unitsOf, type Exam, type Exercise, type ExerciseType, type Track, type Unit } from '../content';
 import { emptyExam, emptyMistaken, emptyTries, get, has, type Progress } from './progress';
 
 export const HINT_COST = 5;
@@ -166,4 +166,93 @@ export function badges(p: Progress): Badge[] {
     badge('analyst', 'Analyst', 'Pass the Analyst I exam', passed(p, 'analyst-1')),
     badge('analyst_pro', 'Analyst Pro', 'Pass the Analyst Pro exam', passed(p, 'analyst-pro')),
   ];
+}
+
+/** A small goal for today, derived from Progress; it stores nothing and earns no XP. */
+export interface Quest { id: string; title: string; done: number; target: number }
+
+/** Levels of the map that end in one exam. */
+export interface Chapter { units: Unit[]; exam: Exam | null }
+
+/** A track as the map shows it: runs of units, each closed by the exam that follows them. */
+export function chapters(track: Track): Chapter[] {
+  const exams = examsOf(track);
+  const out: Chapter[] = [];
+  let list: Unit[] = [];
+  for (const u of unitsOf(track)) {
+    list.push(u);
+    for (const e of exams.filter((x) => x.units.at(-1) === u.id)) {
+      out.push({ units: list, exam: e });
+      list = [];
+    }
+  }
+  if (list.length) out.push({ units: list, exam: null });
+  return out;
+}
+
+/** The unit or exam to play next on a track, or null when the track is done. */
+export function current(p: Progress, track: Track): string | null {
+  for (const chapter of chapters(track)) {
+    const open = chapter.units.find((u) => !complete(p, u) && unitUnlocked(p, u.id));
+    if (open) return open.id;
+    if (chapter.exam && !passed(p, chapter.exam.id) && examUnlocked(p, chapter.exam)) return chapter.exam.id;
+  }
+  return null;
+}
+
+const boss = (e: Exam) => `Beat the ${e.title.replace(/ exam$/, '')} boss to unlock.`;
+
+/** Why a unit or exam is locked, or null if it is open. */
+export function lockReason(p: Progress, id: string): string | null {
+  const u = unit(id);
+  if (u) {
+    if (unitUnlocked(p, id)) return null;
+    const list = unitsOf(trackOf(u));
+    const previous = list[list.indexOf(u) - 1];
+    if (!complete(p, previous)) return `Finish ${previous.title} to unlock.`;
+    return boss(examsOf(trackOf(u)).find((e) => e.units.at(-1) === previous.id && !passed(p, e.id))!);
+  }
+  const e = exam(id);
+  if (!e || examUnlocked(p, e)) return null;
+  const list = examsOf(trackOf(e));
+  const earlier = list.slice(0, list.indexOf(e)).find((x) => !passed(p, x.id));
+  if (earlier) return boss(earlier);
+  const open = e.units.map((x) => unit(x)!).find((x) => !complete(p, x))!;
+  return `Finish ${open.title} to unlock.`;
+}
+
+/** XP earned by the solved exercises of a unit. */
+export const unitXp = (p: Progress, u: Unit) => sum(u.exercises.map((e) => get(p.solved, e.id)?.xp ?? 0));
+
+/** The smallest number of right answers that reaches the pass mark. */
+export const needed = (e: Exam) => Math.floor((e.passPercent * e.questions.length + 99) / 100);
+
+export function rank(n: number): string {
+  if (n >= 12) return 'Grandmaster';
+  if (n >= 10) return 'Data Sage';
+  if (n >= 7) return 'Join Ranger';
+  if (n >= 5) return 'Query Crafter';
+  if (n >= 3) return 'Row Scout';
+  return 'Rookie';
+}
+
+/** Today's quests. [from] (inclusive) and [to] (exclusive) are the bounds of the local day in epoch ms. */
+export function quests(p: Progress, from: number, to: number): Quest[] {
+  const today = (at: number) => at >= from && at < to;
+  const solved = Object.values(p.solved).filter((s) => today(s.at));
+  const flawless = solved.filter((s) => s.penalty === 0).length;
+  const left = sum(units.map((u) => u.exercises.length - solvedCount(p, u)));
+  const fixed = Object.values(p.mistakes).filter((m) => today(m.clearedAt)).length;
+  const earned = sum(solved.map((s) => s.xp)) + sum(Object.values(p.exams).filter((e) => today(e.passedAt)).map((e) => e.xp))
+    + Object.values(p.reviewed).filter(today).length * REVIEW_XP;
+  const solve = Math.min(5, left + solved.length);
+  const clean = Math.min(3, left + flawless);
+  const list: Quest[] = [
+    { id: 'solve', title: `Solve ${solve} ${solve === 1 ? 'exercise' : 'exercises'}`, done: Math.min(solved.length, solve), target: solve },
+    { id: 'clean', title: `Solve ${clean} without a mistake or hint`, done: Math.min(flawless, clean), target: clean },
+  ];
+  if (fixed > 0 || (earned < 50 && reviewQueue(p).length > 0)) {
+    list.push({ id: 'fix', title: 'Fix a past mistake in daily review', done: Math.min(fixed, 1), target: 1 });
+  } else if (left > 0 || earned >= 50) list.push({ id: 'xp', title: 'Earn 50 XP', done: Math.min(earned, 50), target: 50 });
+  return list.filter((q) => q.target > 0);
 }

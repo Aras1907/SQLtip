@@ -20,7 +20,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -89,39 +89,56 @@ fun cramped(): Boolean =
 
 val mono = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp)
 
-/** Common page frame: title, optional back arrow, scrolling body and a bar that stays above the keyboard. */
+/**
+ * Common page frame: a title bar with an optional close button, a body and a bar that stays above the keyboard.
+ * [header] replaces the title bar; [rail] sits at the left edge. With [scroll] off the body places itself.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Page(
     title: String,
-    onBack: (() -> Unit)? = null,
+    onClose: (() -> Unit)? = null,
     actions: @Composable () -> Unit = {},
     bottom: @Composable () -> Unit = {},
     scrollKey: Any? = title,
+    header: (@Composable () -> Unit)? = null,
+    rail: (@Composable () -> Unit)? = null,
+    scroll: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val cramped = cramped()
-    Scaffold(
-        modifier = Modifier.imePadding(),
-        topBar = {
-            if (cramped) Spacer(Modifier.statusBarsPadding()) else TopAppBar(
-                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = {
-                    if (onBack != null) IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = { actions() },
+    Row {
+        rail?.invoke()
+        Scaffold(
+            modifier = Modifier.weight(1f).imePadding(),
+            topBar = {
+                when {
+                    cramped -> Spacer(Modifier.statusBarsPadding())
+                    header != null -> header()
+                    else -> TopAppBar(
+                        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium) },
+                        navigationIcon = {
+                            if (onClose != null) IconButton(onClick = onClose) {
+                                Icon(Icons.Filled.Close, contentDescription = "Close")
+                            }
+                        },
+                        actions = { actions() },
+                    )
+                }
+            },
+            bottomBar = { Column(if (cramped) Modifier else Modifier.navigationBarsPadding()) { bottom() } },
+        ) { padding ->
+            val state = remember(scrollKey) { androidx.compose.foundation.ScrollState(0) }
+            Column(
+                Modifier.fillMaxSize().padding(padding)
+                    .then(
+                        if (scroll) Modifier.verticalScroll(state).padding(horizontal = 20.dp, vertical = if (cramped) 0.dp else 12.dp)
+                        else Modifier
+                    ).testTag("page"),
+                verticalArrangement = if (scroll) Arrangement.spacedBy(16.dp) else Arrangement.Top,
+                content = content,
             )
-        },
-        bottomBar = { Column(if (cramped) Modifier else Modifier.navigationBarsPadding()) { bottom() } },
-    ) { padding ->
-        val scroll = remember(scrollKey) { androidx.compose.foundation.ScrollState(0) }
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(scroll).padding(horizontal = 20.dp, vertical = if (cramped) 0.dp else 12.dp).testTag("page"),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            content = content,
-        )
+        }
     }
 }
 

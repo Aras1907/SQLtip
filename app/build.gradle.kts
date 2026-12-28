@@ -34,8 +34,8 @@ android {
         applicationId = "com.sqltip.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.1.0"
+        versionCode = 4
+        versionName = "1.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // Signing is opt-in: SQLTIP_KEYSTORE_PROPERTIES names a properties file kept outside the repository.

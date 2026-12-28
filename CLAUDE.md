@@ -14,7 +14,7 @@ Gamified SQL and data analyst course: an Android app (Kotlin, Jetpack Compose, o
   - `ui/` Compose screens
 - `app/src/debug/`, `app/src/release/` test shortcuts and the emulator switch (debug) and their no-ops
 - `app/src/test/` JVM tests; `app/src/androidTest/` device tests
-- `web/src/` `engine/`, `progress/`, `sync/` mirror the Kotlin packages; `ui/` screens. `web/test/` unit and rules tests, `web/e2e/` browser tests
+- `web/src/` `engine/`, `progress/`, `sync/` mirror the Kotlin packages; `ui/` screens and `style.css`. `web/test/` unit and rules tests, `web/e2e/` browser tests
 - `firestore.rules`, `firebase.json`, `.firebaserc`
 - `docs/` [architecture](docs/ARCHITECTURE.md), [content format](docs/CONTENT.md), [testing](docs/TESTING.md), [Firebase](docs/FIREBASE.md); [PRIVACY.md](PRIVACY.md), [CHANGELOG.md](CHANGELOG.md)
 
@@ -50,6 +50,9 @@ npm run test:e2e                 # same, plus: npx playwright install --only-she
 - A change to the stored progress format bumps `VERSION` on both platforms; older clients must never overwrite newer data.
 - Accounts stay optional. One account's data must never reach another account.
 - Web: no `innerHTML` with dynamic data (build nodes with `h()`); the CSP in `firebase.json` allows no inline script or style.
+- The look is shared: colours in `ui/Theme.kt` and `style.css`, icons and the mascot in `ui/Art.kt` and `ui/art.ts`. Change both. Text must meet WCAG AA on every chapter colour (tested).
+- Animations are short, never delay input and are skipped when the system asks for reduced motion. State is never shown by colour alone.
+- Quests, ranks, chapters and lock reasons are pure functions in `Rules` (both platforms); they store nothing.
 - No analytics, no secrets or keystores in the repository. The Firebase client config ships inside the builds, so it is not a secret there, but it is still never committed (see above); the rules protect the data.
 - Never test against the live Firebase project; use the emulators with a `demo-` project id.
 
@@ -72,4 +75,5 @@ npm run test:e2e                 # same, plus: npx playwright install --only-she
 - Each dataset variant adds rows. Data-changing tasks must use ids the variants do not use (50 and up is safe).
 - kotlinx.serialization leaves default values out of the stored JSON; the TypeScript parser fills them in.
 - `buildToolsVersion` is pinned; without it the Android Gradle plugin downloads an older one.
-- On short screens with the keyboard open, `Page` drops the top bar (`cramped()`), or the editor is hidden.
+- On short screens with the keyboard open, `Page` drops the top bar (`cramped()`), or the editor is hidden. With the keyboard open in an SQL field the Check bar is hidden too: the quick-insert row has the run button.
+- The web feedback panel closes when the answer changes. Text fields also fire `change` when focus moves to the panel, so only radios are listened to for it.

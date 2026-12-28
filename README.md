@@ -8,7 +8,7 @@ A gamified SQL course, from `SELECT` to window functions and query plans, follow
 - Queries run on a real SQLite database in memory and are graded on their result, not on their text.
 - Feedback on mistakes: what the database error means, likely typos, and how your result differs from the expected one.
 - Seven timed exams (Bronze, Silver, Gold, Pro; Analyst I, II and Pro) with an 80% pass mark and a review afterwards.
-- XP, levels, daily streak, stars, badges and a daily review of past mistakes.
+- A game-like course map: levels in colour-coded chapters, each ending in a timed boss exam; XP, levels and ranks, daily streak and quests, stars, badges and a daily review of past mistakes.
 - A sandbox for free queries and a schema viewer.
 - Optional account (email and password) that syncs progress between Android and the web. Guests have the full course, offline on Android.
 

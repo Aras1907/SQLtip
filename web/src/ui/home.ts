@@ -1,52 +1,32 @@
-import { examsOf, unitsOf, type Exam, type Track } from '../content';
-import { get, has } from '../progress/progress';
+import { unit as findUnit, type Exam, type Track, type Unit } from '../content';
+import { get } from '../progress/progress';
 import * as rules from '../progress/rules';
-import { account, repository, today, type View } from './context';
-import { fill, h, icon, type Child } from './dom';
+import { icon, mascot, svg } from './art';
+import { account, repository, type View } from './context';
+import { dialog, fill, h } from './dom';
+import { bar, hud, stars } from './game';
 
 export const APK_URL = 'https://github.com/Aras1907/SQLtip/releases/latest';
 
-export function levelCard() {
-  const p = repository.progress;
-  const xp = rules.xp(p);
-  const level = rules.level(xp);
-  const from = rules.levelStart(level);
-  const to = rules.levelStart(level + 1);
-  return h('div', { class: 'level' },
-    h('p', { class: 'strong' }, `Level ${level}  ·  ${xp} XP  ·  ${rules.streak(p, today())}-day streak`),
-    h('progress', { max: to - from, value: xp - from, 'aria-label': `Progress to level ${level + 1}` }),
-    h('p', { class: 'small' }, `${to - xp} XP to level ${level + 1}`));
-}
+/** Sideways offset of each node along the path, repeating. The same as the app (HomeScreen.kt). */
+const wind = [0, 0.6, 1, 0.6, 0, -0.6, -1, -0.6];
+const x = (step: number) => 50 + 18 * wind[step % wind.length];
 
-export function stars(count: number) {
-  return h('span', { class: 'stars', role: 'img', 'aria-label': `${count} of 3 stars` },
-    [0, 1, 2].map((i) => { const s = icon('star'); s.classList.toggle('on', i < count); return s; }));
-}
-
-function pathRow(title: string, status: string, href: string | null, done: boolean, count = 0): Child {
-  const content = [
-    icon(done ? 'check' : href ? 'play' : 'lock'),
-    h('span', { class: 'grow' }, h('span', { class: 'strong' }, title), h('span', { class: 'small' }, status)),
-    count > 0 && stars(count),
-  ];
-  return h('li', {}, href
-    ? h('a', { class: `path${done ? ' done' : ''}`, href }, content)
-    : h('div', { class: 'path locked' }, content));
-}
-
-function landing(track: Track) {
-  return h('section', { class: 'landing', 'aria-label': 'About SQLtip' },
-    h('h2', {}, 'Learn SQL by writing it'),
-    h('p', {}, 'Short lessons, real queries against a real database, and feedback that says what went wrong. 12 SQL units from SELECT to window functions and query plans, then a data analyst track from metrics to experiments, both with timed exams. Free, no account needed.'),
-    h('div', { class: 'row' },
-      h('a', { class: 'button', href: `#/unit/${unitsOf(track)[0].id}` }, 'Start learning'),
-      h('a', { class: 'button outline', href: APK_URL }, 'Download for Android')));
+function welcome(track: Track) {
+  return h('section', { class: 'welcome', 'aria-label': 'About SQLtip' },
+    mascot('happy', 'medium'),
+    h('div', {},
+      h('h2', {}, 'Learn SQL by writing it'),
+      h('p', { class: 'small' }, 'Real queries, feedback on every mistake, boss exams. Free, no account needed.'),
+      h('div', { class: 'row' },
+        h('a', { class: 'button', href: `#/unit/${track === 'sql' ? 'u01' : 'a01'}` }, 'Start learning'),
+        h('a', { class: 'button outline', href: APK_URL }, 'Download for Android'))));
 }
 
 function trackSwitch(current: Track, choose: (track: Track) => void) {
   const button = (track: Track, label: string) => h('button', {
     type: 'button',
-    class: current === track ? '' : 'outline',
+    class: 'segment',
     'aria-pressed': String(current === track),
     'data-track': track,
     onclick: () => choose(track),
@@ -54,48 +34,133 @@ function trackSwitch(current: Track, choose: (track: Track) => void) {
   return h('div', { class: 'switch', role: 'group', 'aria-label': 'Course' }, button('sql', 'SQL'), button('analyst', 'Data analyst'));
 }
 
+interface Step { id: string; accent: string; unit?: Unit; boss?: Exam; index: number; first: boolean; last: boolean }
+
+const road = (cls: string, from: number, to: number) =>
+  svg('svg', { class: `road ${cls}`, viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': 'true' },
+    svg('path', { d: cls === 'above' ? `M${from} 0Q${from} 50 ${to} 100` : `M${from} 0Q${to} 50 ${to} 100`, 'vector-effect': 'non-scaling-stroke' }));
+
+function sheet(step: Step) {
+  const p = repository.progress;
+  const u = step.unit;
+  const reason = rules.lockReason(p, step.id);
+  const solved = u ? rules.solvedCount(p, u) : 0;
+  const { el } = dialog(u?.title ?? step.boss!.title, (close) => [
+    u && !reason ? [
+      h('p', {}, `${solved} of ${u.exercises.length} solved`),
+      bar(solved, u.exercises.length, 'Level progress'),
+      rules.complete(p, u) ? stars(rules.stars(p, u)) : null,
+    ] : null,
+    u?.advice ? h('p', { class: 'small' }, u.advice) : null,
+    reason ? h('p', { class: 'locked-note' }, icon('lock'), reason) : null,
+    h('div', { class: 'row end' },
+      h('button', { class: 'quiet', onclick: close }, 'Close'),
+      !reason && u ? h('a', { class: 'button', href: `#/unit/${u.id}`, autofocus: true },
+        solved === 0 ? 'Start' : solved === u.exercises.length ? 'Practise again' : 'Continue') : null),
+  ]);
+  el.classList.add('sheet', `accent-${step.accent}`);
+  el.addEventListener('click', (e) => { if (e.target === el) el.close(); });
+}
+
+function node(step: Step, track: Track, current: string | null) {
+  const p = repository.progress;
+  const { unit: u, boss } = step;
+  const locked = rules.lockReason(p, step.id) !== null;
+  const done = u ? rules.complete(p, u) : rules.passed(p, step.id);
+  const state = done ? 'done' : step.id === current ? 'current' : locked ? 'locked' : 'open';
+  const title = u ? `${rules.chapters(track).flatMap((c) => c.units).indexOf(u) + 1}. ${u.title}` : boss!.title;
+  const earned = u ? rules.stars(p, u) : 0;
+  const record = boss ? get(p.exams, boss.id) : undefined;
+  const here = x(step.index);
+  const label = [
+    title,
+    state === 'done' ? (u ? `completed, ${earned} of 3 stars` : 'passed') : state === 'current' ? 'current level' : state,
+    record ? `best ${record.best}%` : '',
+  ].filter(Boolean).join(', ');
+
+  const face = h('span', { class: 'face' },
+    boss
+      ? locked && !done ? icon('lock') : [mascot(done ? 'defeated' : 'idle', 'medium', true), done ? h('span', { class: 'prize' }, icon('trophy')) : null]
+      : icon(state === 'done' ? 'check' : state === 'locked' ? 'lock' : 'play'));
+  const content = [
+    h('span', { class: 'spot' },
+      state === 'current' ? [
+        h('span', { class: 'bubble' }, boss ? 'BOSS' : rules.solvedCount(p, u!) === 0 ? 'START' : 'CONTINUE'),
+        h('span', { class: 'pulse' }),
+      ] : null,
+      face),
+    earned ? stars(earned) : null,
+    h('span', { class: 'name' }, title),
+    record ? h('span', { class: 'name small' }, `Best ${record.best}%`) : null,
+  ];
+  // An open exam has its own intro screen, so it needs no sheet.
+  const control = boss && !locked
+    ? h('a', { class: 'node', href: `#/exam/${boss.id}`, 'aria-label': label }, content)
+    : h('button', { type: 'button', class: 'node', 'aria-label': label, 'aria-haspopup': 'dialog', onclick: () => sheet(step) }, content);
+  return h('li', {
+    class: `level pos-${step.index % wind.length} ${state}${boss ? ' boss-level' : ''} accent-${step.accent}`,
+    'data-id': step.id,
+  },
+    !step.first && road('above', (x(step.index - 1) + here) / 2, here),
+    !step.last && road('below', here, (x(step.index + 1) + here) / 2),
+    control,
+    state === 'current' ? h('span', { class: `guide ${here > 50 ? 'left' : 'right'}` }, mascot('idle', 'small')) : null);
+}
+
+function map(track: Track) {
+  const p = repository.progress;
+  const current = rules.current(p, track);
+  let index = 0;
+  return h('ol', { class: 'map' }, rules.chapters(track).map((chapter, c) => {
+    const accent = chapter.exam?.id ?? 'bronze';
+    const total = chapter.units.reduce((n, u) => n + u.exercises.length, 0);
+    const done = chapter.units.reduce((n, u) => n + rules.solvedCount(p, u), 0);
+    const count = chapter.units.length + (chapter.exam ? 1 : 0);
+    const steps: Step[] = [
+      ...chapter.units.map((u, i) => ({ id: u.id, accent, unit: u, index: index++, first: i === 0, last: i === count - 1 })),
+      ...(chapter.exam ? [{ id: chapter.exam.id, accent, boss: chapter.exam, index: index++, first: count === 1, last: true }] : []),
+    ];
+    return [
+      h('li', { class: `banner accent-${accent}` },
+        h('h2', {}, h('span', {}, `Chapter ${c + 1} · ${chapter.exam?.title.replace(/ exam$/, '') ?? 'Extra'}`), h('span', {}, `${done}/${total}`)),
+        bar(done, total, 'Chapter progress')),
+      steps.map((s) => node(s, track, current)),
+    ];
+  }));
+}
+
 export function home(): View {
   const el = h('div', { class: 'stack' });
+  const top = h('div', { class: 'top' });
   const draw = () => {
     const active = el.contains(document.activeElement) ? document.activeElement : null;
-    const focused = active instanceof HTMLAnchorElement ? active.getAttribute('href') : null;
+    const focused = active?.closest('[data-id]')?.getAttribute('data-id');
     const focusedTrack = active?.getAttribute('data-track');
     const track = repository.track;
-    const p = repository.progress;
-    const review = rules.reviewQueue(p);
-    const newcomer = !Object.keys(p.solved).length && !repository.owner && !account().user;
-    const examRow = (exam: Exam) => {
-      const open = rules.examUnlocked(p, exam);
-      const record = get(p.exams, exam.id);
-      const passed = rules.passed(p, exam.id);
-      const state = passed ? `Medal earned · best ${record!.best}%`
-        : record ? `Best ${record.best}% · pass mark ${exam.passPercent}%`
-          : open ? `${exam.questions.length} questions · ${exam.minutes} minutes` : 'Locked';
-      return pathRow(exam.title, state, open ? `#/exam/${exam.id}` : null, passed);
-    };
+    const newcomer = !Object.keys(repository.progress.solved).length && !repository.owner && !account().user;
+    fill(top, hud());
     fill(el,
-      newcomer && landing(track),
-      levelCard(),
       trackSwitch(track, (next) => {
         repository.track = next;
         draw();
         el.querySelector<HTMLElement>(`[data-track="${next}"]`)?.focus();
       }),
-      h('ol', { class: 'paths' },
-        review.length > 0 && pathRow('Daily review', `${review.length} to revisit from past mistakes`, `#/review/${review.join(',')}`, false),
-        unitsOf(track).map((unit, i) => {
-          const unlocked = rules.unitUnlocked(p, unit.id);
-          const complete = rules.complete(p, unit);
-          const solved = unit.exercises.filter((e) => has(p.solved, e.id)).length;
-          const status = complete ? 'Completed' : unlocked ? `${solved} of ${unit.exercises.length} solved` : 'Locked';
-          return [
-            pathRow(`${i + 1}. ${unit.title}`, status, unlocked ? `#/unit/${unit.id}` : null, complete, rules.stars(p, unit)),
-            examsOf(track).filter((e) => e.units.at(-1) === unit.id).map(examRow),
-          ];
-        })));
-    if (focused) el.querySelector<HTMLElement>(`a[href="${CSS.escape(focused)}"]`)?.focus();
+      newcomer && welcome(track),
+      map(track));
+    if (focused) el.querySelector<HTMLElement>(`[data-id="${focused}"] .node`)?.focus();
     if (focusedTrack) el.querySelector<HTMLElement>(`[data-track="${focusedTrack}"]`)?.focus();
   };
   draw();
-  return { title: 'SQLtip', el, update: draw };
+  return {
+    title: 'SQLtip',
+    tab: 'learn',
+    el,
+    header: top,
+    update: draw,
+    // The map opens at the current level; a new learner starts at the top.
+    ready: () => {
+      const id = rules.current(repository.progress, repository.track);
+      if (id && findUnit(id) !== rules.chapters(repository.track)[0].units[0]) el.querySelector(`[data-id="${id}"]`)?.scrollIntoView({ block: 'center' });
+    },
+  };
 }

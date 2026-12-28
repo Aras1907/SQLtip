@@ -1,35 +1,30 @@
-import { exams, units } from '../content';
-import { get } from '../progress/progress';
+import { units } from '../content';
 import * as rules from '../progress/rules';
 import { accountSection } from './account';
 import { account, forgetLocalState, now, repository, type View } from './context';
-import { confirmDialog, fill, h, icon } from './dom';
-import { levelCard } from './home';
-
-function achievement(title: string, description: string, earned: boolean) {
-  return h('li', { class: `achievement${earned ? ' earned' : ''}` },
-    icon(earned ? 'check' : 'lock', earned ? 'Earned' : 'Not yet earned'),
-    h('span', {}, h('span', { class: 'strong' }, title), h('span', { class: 'small' }, description)));
-}
+import { confirmDialog, fill, h } from './dom';
+import { bar, levelFigures, levelRing } from './game';
+import { APK_URL } from './home';
 
 export function profile(): View {
   const stats = h('div', { class: 'stack' });
   const section = accountSection();
   const draw = () => {
     const p = repository.progress;
+    const f = levelFigures();
     const total = units.reduce((n, u) => n + u.exercises.length, 0);
     const solved = units.reduce((n, u) => n + rules.solvedCount(p, u), 0);
     fill(stats,
-      levelCard(),
+      h('section', { class: 'panel rank', 'aria-label': 'Level' },
+        levelRing(),
+        h('div', { class: 'grow' },
+          h('h2', {}, rules.rank(f.level)),
+          h('p', { class: 'strong' }, `Level ${f.level}  ·  ${f.xp} XP`),
+          bar(f.done, f.span, `Progress to level ${f.level + 1}`),
+          h('p', { class: 'small' }, `${f.left} XP to level ${f.level + 1}`))),
       h('p', {}, `Exercises solved: ${solved} of ${total}`),
-      h('p', {}, `Longest streak: ${rules.longestStreak(p)} day(s)`),
-      h('h2', {}, 'Exam medals'),
-      h('ul', { class: 'plain' }, exams.map((e) => {
-        const record = get(p.exams, e.id);
-        return achievement(`${e.title.replace(/ exam$/, '')} medal`, record ? `Best score ${record.best}%` : 'Not attempted', rules.passed(p, e.id));
-      })),
-      h('h2', {}, 'Badges'),
-      h('ul', { class: 'plain' }, rules.badges(p).map((b) => achievement(b.title, b.description, b.earned))));
+      h('p', {}, `Current streak: ${f.streak} day(s)`),
+      h('p', {}, `Longest streak: ${rules.longestStreak(p)} day(s)`));
   };
   const reset = h('div', { class: 'row' }, h('button', {
     class: 'outline',
@@ -43,6 +38,9 @@ export function profile(): View {
         location.hash = '#/';
       }),
   }, 'Reset progress'));
+  const links = h('p', { class: 'links' },
+    h('a', { href: '#/privacy' }, 'Privacy'), h('a', { href: APK_URL }, 'Android app'), h('a', { href: 'https://github.com/Aras1907/SQLtip' }, 'Source'));
+  section.el.classList.add('panel');
   draw();
-  return { title: 'Profile', el: h('div', { class: 'stack' }, stats, section.el, reset), update: () => { draw(); section.update(); } };
+  return { title: 'Profile', tab: 'profile', el: h('div', { class: 'stack' }, stats, section.el, reset, links), update: () => { draw(); section.update(); } };
 }

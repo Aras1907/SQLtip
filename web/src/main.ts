@@ -1,10 +1,13 @@
 import './style.css';
 import { exam, exercise, unit, type Exercise } from './content';
 import { account, app, clearDrafts, failures, feedback, forgetLocalState, repository, result, revealedInReview, runner, session, shown, type View } from './ui/context';
+import { icon } from './ui/art';
 import { confirmDialog, fill, h } from './ui/dom';
 import { SyncEngine } from './sync/engine';
 import { discardExam, examView, resultView } from './ui/exam';
-import { APK_URL, home } from './ui/home';
+import { home } from './ui/home';
+import { practice } from './ui/practice';
+import { trophies } from './ui/trophies';
 import { reviewView, unitView } from './ui/lesson';
 import { privacy } from './ui/privacy';
 import { profile } from './ui/profile';
@@ -12,14 +15,16 @@ import { sandbox } from './ui/sandbox';
 import * as rules from './progress/rules';
 
 const title = h('h1', { id: 'title', tabindex: -1 });
-const back = h('a', { class: 'back', href: '#/', 'aria-label': 'Back' }, '←');
-const links = h('nav', { 'aria-label': 'Main' }, h('a', { href: '#/sandbox' }, 'Sandbox'), h('a', { href: '#/profile' }, 'Profile'));
+const back = h('a', { class: 'back', href: '#/', 'aria-label': 'Close' }, icon('close'));
+const header = h('header', {}, back, title);
 const main = h('main', { id: 'main' });
-fill(document.querySelector('#app')!,
+const tabs = ([['learn', '', 'Learn'], ['practice', 'practice', 'Practice'], ['trophies', 'trophies', 'Trophies'], ['profile', 'profile', 'Profile']] as const)
+  .map(([id, path, label]) => ({ id, el: h('a', { href: `#/${path}` }, h('span', { class: 'pill' }, icon(id === 'profile' ? 'person' : id === 'trophies' ? 'trophy' : id)), label) }));
+const nav = h('nav', { class: 'tabs', 'aria-label': 'Main' }, tabs.map((t) => t.el));
+const app_ = document.querySelector('#app')!;
+fill(app_,
   h('a', { class: 'skip', href: '#main', onclick: (e: Event) => { e.preventDefault(); title.focus(); } }, 'Skip to content'),
-  h('header', {}, back, title, links),
-  main,
-  h('footer', {}, h('a', { href: '#/privacy' }, 'Privacy'), h('a', { href: APK_URL }, 'Android app'), h('a', { href: 'https://github.com/Aras1907/SQLtip' }, 'Source')));
+  nav, header, main);
 
 let view: View | null = null;
 let route = '';
@@ -58,11 +63,16 @@ function build(path: string): View {
     const e = r && exam(r.examId);
     if (r && e) return resultView(e, r);
   }
+  if (name === 'practice') return practice();
+  if (name === 'trophies') return trophies();
   if (name === 'profile') return profile();
   if (name === 'sandbox') return sandbox();
   if (name === 'privacy') return privacy();
   return home();
 }
+
+/** Where the close button leads when there is no earlier page. */
+const parent = (path: string) => (path === 'sandbox' ? '#/practice' : path === 'privacy' ? '#/profile' : '#/');
 
 function render() {
   view?.destroy?.();
@@ -70,9 +80,16 @@ function render() {
   view = build(route);
   title.textContent = view.title;
   document.title = view.title === 'SQLtip' ? 'SQLtip - learn SQL' : `${view.title} - SQLtip`;
-  const atHome = view.title === 'SQLtip';
-  back.hidden = atHome;
-  links.hidden = route.startsWith('exam/') && !!session();
+  back.hidden = !!view.tab;
+  back.setAttribute('href', parent(route));
+  nav.hidden = !view.tab;
+  for (const t of tabs) {
+    if (t.id === view.tab) t.el.setAttribute('aria-current', 'page');
+    else t.el.removeAttribute('aria-current');
+  }
+  app_.className = `accent-${view.accent ?? 'bronze'}${view.tab ? ' tabbed' : ''}${view.tab === 'learn' ? ' learn' : ''}`;
+  header.querySelector('.top')?.remove();
+  if (view.header) header.append(view.header);
   fill(main, view.el);
 }
 
@@ -96,9 +113,12 @@ function navigate() {
   document.querySelectorAll('dialog').forEach((d) => d.close());
   render();
   window.scrollTo(0, 0);
-  title.focus();
+  title.focus({ preventScroll: true });
+  view?.ready?.();
 }
 
+// The map places itself at the current level, so the browser's own scroll memory must not.
+history.scrollRestoration = 'manual';
 window.addEventListener('hashchange', navigate);
 repository.subscribe(() => view?.update?.());
 // Another tab changed the stored progress.
@@ -109,6 +129,7 @@ const resumed = session();
 if (resumed && current() !== `exam/${resumed.examId}`) location.replace(`#/exam/${resumed.examId}`);
 history.replaceState({ depth }, '');
 render();
+view!.ready?.();
 void runner.start();
 
 async function startAccount() {

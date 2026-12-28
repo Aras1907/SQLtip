@@ -1,8 +1,11 @@
 package com.sqltip.app
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -10,10 +13,17 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.ViewModelProvider
+import androidx.test.espresso.Espresso
+import com.sqltip.app.content.Exercise
+import com.sqltip.app.content.ExerciseType
 import com.sqltip.app.content.Track
+import com.sqltip.app.progress.Answer
 import com.sqltip.app.progress.Rules
+import com.sqltip.app.ui.motionOverride
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -24,35 +34,218 @@ class MainFlowTest {
 
     @Before fun startClean() {
         rule.runOnUiThread {
+            motionOverride = null
             model().resetProgress()
             model().chooseTrack(Track.SQL)
         }
         rule.waitForIdle()
     }
 
+    @After fun restoreMotion() {
+        motionOverride = null
+    }
+
     private fun model() = ViewModelProvider(rule.activity)[AppViewModel::class.java]
 
-    private fun waitFor(text: String) = rule.waitUntil(15_000) {
-        rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
-    }
+    private fun exists(text: String) = rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
+    private fun tagged(tag: String) = rule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes()
+
+    private fun waitFor(text: String) = rule.waitUntil(15_000) { exists(text) }
 
     private fun click(text: String) = rule.onNodeWithText(text).performScrollTo().performClick()
 
+    /** For buttons in a bar or a panel, which do not scroll. */
+    private fun press(text: String) = rule.onNodeWithText(text).performClick()
+
+    private fun tab(route: String) = rule.onNodeWithTag("tab-$route").performClick()
+
+    private fun tapNode(id: String) {
+        rule.onNodeWithTag("map").performScrollToNode(hasTestTag("node-$id"))
+        rule.onNodeWithTag("node-$id").performClick()
+    }
+
+    private fun openUnit(id: String) {
+        tapNode(id)
+        rule.onNodeWithTag("sheet-start").performClick()
+        rule.waitForIdle()
+        if (tagged("begin").isNotEmpty()) rule.onNodeWithTag("begin").performClick()
+    }
+
+    /** With the keyboard open the run button of the quick-insert row stands in for Check. */
+    private fun check() {
+        rule.waitForIdle()
+        if (exists("Check")) press("Check") else rule.onNodeWithContentDescription("Run check").performClick()
+    }
+
     private fun submit(sql: String) {
         rule.onNode(hasSetTextAction()).performScrollTo().performTextReplacement(sql)
-        click("Check")
+        check()
+    }
+
+    private fun answerRight(e: Exercise) {
+        when (e.type) {
+            ExerciseType.choice -> rule.onNodeWithTag("option${e.options.indexOfFirst { it.correct }}").performScrollTo().performClick()
+            ExerciseType.blank -> e.blanks.forEachIndexed { i, b -> rule.onNodeWithTag("gap${i + 1}").performScrollTo().performTextReplacement(b) }
+            else -> rule.onNode(hasSetTextAction()).performScrollTo().performTextReplacement(e.solution)
+        }
+        check()
+    }
+
+    private fun solve(ids: List<String>) = rule.runOnUiThread {
+        val model = model()
+        model.repository.update { start ->
+            ids.fold(start) { p, id -> Rules.recordSolved(p, model.content.exercise(id)!!, System.currentTimeMillis(), model.today()) }
+        }
     }
 
     @Test fun wrongThenRightAnswer() {
-        click("1. Select, alias, distinct")
+        openUnit("u01")
         submit("SELECT name, price FORM products")
         waitFor("typo for FROM")
+        rule.onNodeWithText("Not quite").assertIsDisplayed()
+        press("Try again")
+        assert(tagged("feedback").isEmpty())
+        press("Show feedback")
+        waitFor("typo for FROM")
+        press("Try again")
         submit("SELECT name, price FROM products")
         waitFor("Correct")
+        rule.onNodeWithText("+20 XP").assertIsDisplayed()
+        press("Continue")
+        waitFor("2/6")
+    }
+
+    @Test fun comboThenLevelCompleteAndLevelUp() {
+        val unit = model().content.unit("u01")!!
+        solve(unit.exercises.take(4).map { it.id })
+        // Just under level 3 (150 XP), so that finishing the unit crosses it.
+        rule.runOnUiThread {
+            val model = model()
+            model.repository.update { p -> p.copy(reviewed = (1..(145 - Rules.xp(p)) / 5).associate { "x$it" to 1L }) }
+        }
+        openUnit("u01")
+        waitFor("5/6")
+        answerRight(unit.exercises[4])
+        waitFor("Correct")
+        assert(tagged("combo").isEmpty())
+        press("Continue")
+        waitFor("6/6")
+        answerRight(unit.exercises[5])
+        rule.waitUntil(15_000) { tagged("combo").isNotEmpty() }
+        rule.onNodeWithText("combo x2").assertIsDisplayed()
+        press("Continue")
+        waitFor("Level complete")
+        waitFor("XP in this level")
+        rule.onNodeWithTag("level-up").assertExists()
+        press("Back to map")
+        rule.onNodeWithTag("node-u02").assertIsDisplayed()
+    }
+
+    @Test fun tabsAndBackReturnToTheMap() {
+        tab("practice")
+        rule.onNodeWithText("Daily review").assertIsDisplayed()
+        tab("trophies")
+        rule.onNodeWithText("Boss trophies").assertIsDisplayed()
+        tab("profile")
+        rule.onNodeWithText("Rookie").assertIsDisplayed()
+        rule.onNodeWithTag("tab-profile").assertIsSelected()
+        rule.activityRule.scenario.recreate()
+        rule.onNodeWithTag("tab-profile").assertIsSelected()
+        Espresso.pressBack()
+        rule.onNodeWithTag("tab-home").assertIsSelected()
+        rule.onNodeWithTag("map").assertIsDisplayed()
+    }
+
+    @Test fun aLockedNodeSaysWhatOpensIt() {
+        tapNode("u02")
+        waitFor("Finish Select, alias, distinct to unlock.")
+        assert(tagged("sheet-start").isEmpty())
+    }
+
+    @Test fun closeAndBackLeaveALesson() {
+        openUnit("u01")
+        rule.onNodeWithContentDescription("Close").performClick()
+        rule.onNodeWithTag("map").assertIsDisplayed()
+        openUnit("u01")
+        Espresso.closeSoftKeyboard()
+        Espresso.pressBack()
+        rule.onNodeWithTag("map").assertIsDisplayed()
+    }
+
+    @Test fun bossFightFailAndPassAndLeaving() {
+        val exam = model().content.exam("bronze")!!
+        solve(exam.units.flatMap { id -> model().content.unit(id)!!.exercises.map { it.id } })
+        tapNode("bronze")
+        press("Start exam")
+        Espresso.pressBack()
+        waitFor("Leave the exam?")
+        press("Stay")
+        rule.onNodeWithTag("timer").assertExists()
+        rule.onNodeWithContentDescription("Close").performClick()
+        waitFor("Leave the exam?")
+        press("Leave")
+        rule.onNodeWithTag("map").assertIsDisplayed()
+
+        tapNode("bronze")
+        press("Start exam")
+        click("Submit exam")
+        press("Submit")
+        waitFor("Not passed: 0%")
+        waitFor("5 more right answer(s)")
+        rule.onNodeWithContentDescription("Boss health 100%").assertExists()
+        click("Retry")
+        press("Start exam")
+        rule.runOnUiThread {
+            exam.questions.forEach { q ->
+                model().answer(q.id, Answer(q.solution, q.blanks, q.options.indexOfFirst { it.correct }))
+            }
+            model().submitExam(timedOut = false)
+        }
+        waitFor("Boss defeated!")
+        rule.onNodeWithContentDescription("Boss health 0%").assertExists()
+    }
+
+    @Test fun questsFollowTodaysWork() {
+        tab("practice")
+        rule.onNodeWithText("0/5").assertExists()
+        solve(listOf("u01-1"))
+        rule.waitForIdle()
+        rule.onNodeWithText("1/5").assertExists()
+        rule.onNodeWithText("20/50").assertExists()
+    }
+
+    private fun landed() = rule.onAllNodes(hasTestTag("star-landed"), useUnmergedTree = true)
+
+    /** Opens the level-complete screen with the animation clock stopped. */
+    private fun finishUnitWithTheClockStopped(reduced: Boolean) {
+        rule.runOnUiThread { motionOverride = reduced }
+        val unit = model().content.unit("u01")!!
+        solve(unit.exercises.dropLast(1).map { it.id })
+        openUnit("u01")
+        answerRight(unit.exercises.last())
+        waitFor("Continue")
+        rule.mainClock.autoAdvance = false
+        press("Continue")
+        repeat(3) { rule.mainClock.advanceTimeByFrame() }
+    }
+
+    @Test fun reducedMotionShowsTheEndStateAtOnce() {
+        finishUnitWithTheClockStopped(reduced = true)
+        landed().assertCountEquals(3)
+        rule.mainClock.autoAdvance = true
+    }
+
+    @Test fun starsOtherwiseLandOneByOne() {
+        finishUnitWithTheClockStopped(reduced = false)
+        landed().assertCountEquals(0)
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        landed().assertCountEquals(3)
     }
 
     @Test fun sandboxSurvivesARunawayQuery() {
-        rule.onNodeWithText("Sandbox").performClick()
+        tab("practice")
+        click("Open sandbox")
         rule.onNode(hasSetTextAction()).performTextReplacement(
             "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n) SELECT count(*) FROM n"
         )
@@ -64,19 +257,21 @@ class MainFlowTest {
     }
 
     @Test fun textSurvivesRecreation() {
-        rule.onNodeWithText("Sandbox").performClick()
+        tab("practice")
+        click("Open sandbox")
         rule.onNode(hasSetTextAction()).performTextReplacement("SELECT 'kept'")
         rule.activityRule.scenario.recreate()
         waitFor("SELECT 'kept'")
     }
 
     @Test fun analystNumberExerciseAndTrackSurviveRecreation() {
-        click("Data analyst")
-        click("1. Questions and metrics")
+        press("Data analyst")
+        openUnit("a01")
         click("Skip")
         click("Skip")
         submit("84")
         waitFor("orders per 100 users")
+        press("Try again")
         submit("31,0 %")
         waitFor("Correct")
         rule.runOnUiThread { model().home() }
@@ -85,23 +280,17 @@ class MainFlowTest {
     }
 
     @Test fun analystChartIsDrawnWithATextAlternative() {
-        rule.runOnUiThread {
-            val model = model()
-            model.repository.update { start ->
-                model.content.units(Track.ANALYST).take(3).flatMap { it.exercises }
-                    .fold(start) { p, e -> Rules.recordSolved(p, e, 1, model.today()) }
-            }
-            model.chooseTrack(Track.ANALYST)
-        }
-        click("4. Charts")
+        solve(model().content.units(Track.ANALYST).take(3).flatMap { u -> u.exercises.map { it.id } })
+        rule.runOnUiThread { model().chooseTrack(Track.ANALYST) }
+        openUnit("a04")
         rule.waitUntil(15_000) { rule.onAllNodes(hasContentDescription("Bar chart: Revenue in 2025.", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("chart").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun profileAsksBeforeReset() {
-        rule.onNodeWithContentDescription("Profile").performClick()
+        tab("profile")
         click("Reset progress")
         waitFor("cannot be undone")
-        rule.onNodeWithText("Cancel").performClick()
+        press("Cancel")
     }
 }

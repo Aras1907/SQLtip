@@ -2,6 +2,7 @@ package com.sqltip.app
 
 import android.app.Application
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -38,6 +39,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.time.ZoneId
 
 data class SandboxOutput(val message: String, val result: QueryResult? = null, val failed: Boolean = false)
 
@@ -71,6 +73,11 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         private set
     /** Wrong checks per exercise screen, to decide when to offer the solution. */
     val failures = mutableStateMapOf<String, Int>()
+    /** XP earned by the last check of each exercise screen, and right answers in a row in this lesson. Shown, never stored. */
+    val gained = mutableStateMapOf<String, Int>()
+    var combo by mutableIntStateOf(0)
+        private set
+    private val combed = mutableSetOf<String>()
     private val revealedInReview = mutableSetOf<String>()
 
     init {
@@ -94,9 +101,25 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             feedback.keys.removeAll { it.startsWith("review:") }
             failures.keys.removeAll { it.startsWith("review:") }
         }
+        resetCombo()
         navigate(stack + route)
     }
-    fun replace(route: String) = navigate(stack.dropLast(1) + route)
+    fun replace(route: String) {
+        resetCombo()
+        feedback.clear()
+        navigate(stack.dropLast(1) + route)
+    }
+
+    /** Learn is the root; the other tabs sit on top of it, so Back returns to Learn. */
+    fun tab(route: String) {
+        feedback.clear()
+        navigate(if (route == "home") listOf("home") else listOf("home", route))
+    }
+
+    private fun resetCombo() {
+        combo = 0
+        combed.clear()
+    }
     fun back() {
         if (stack.size > 1) {
             feedback.clear()
@@ -117,6 +140,13 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun today(): Long = LocalDate.now().toEpochDay()
     private fun now() = System.currentTimeMillis()
 
+    /** The bounds of the local day in epoch milliseconds: start included, end not. */
+    fun dayBounds(): Pair<Long, Long> {
+        val zone = ZoneId.systemDefault()
+        val day = LocalDate.now()
+        return day.atStartOfDay(zone).toInstant().toEpochMilli() to day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+    }
+
     fun draft(key: String): String? = saved["draft:$key"]
     fun setDraft(key: String, value: String) {
         saved["draft:$key"] = value
@@ -126,7 +156,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         saved.keys().filter { it.startsWith("draft:$prefix") }.forEach { saved.remove<String>(it) }
     }
 
-    fun submit(key: String, exercise: Exercise, answer: Answer, review: Boolean) {
+    fun submit(key: String, exercise: Exercise, answer: Answer, review: Boolean, graded: (Grade) -> Unit = {}) {
         if (busy) return
         busy = true
         viewModelScope.launch {
@@ -140,7 +170,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 }
             }
             feedback[key] = grade
+            val before = Rules.xp(repository.progress.value)
             if (!grade.unanswered) {
+                if (!grade.correct) resetCombo() else if (combed.add(key)) combo++
                 if (!grade.correct) failures[key] = (failures[key] ?: 0) + 1
                 repository.update { p ->
                     when {
@@ -151,6 +183,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                     }
                 }
             }
+            gained[key] = Rules.xp(repository.progress.value) - before
+            graded(grade)
             busy = false
         }
     }
@@ -318,6 +352,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         result = null
         sandbox = null
         failures.clear()
+        gained.clear()
+        resetCombo()
         feedback.clear()
         revealedInReview.clear()
         clearDrafts("")
@@ -331,6 +367,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         result = null
         sandbox = null
         failures.clear()
+        gained.clear()
+        resetCombo()
         clearDrafts("")
         home()
     }

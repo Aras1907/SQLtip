@@ -61,7 +61,7 @@ export function question(
   let number: HTMLInputElement | undefined;
   const answer = (): Answer => ({ text: edit?.area.value ?? number?.value ?? '', blanks: gaps.map((g) => g.value), choice });
   const notify = () => changed?.(answer());
-  const el = h('div', { class: 'question' }, h(options.heading ?? 'h2', { class: 'prompt' }, rich(exercise.prompt)));
+  const el = h('div', { class: 'question' }, h(options.heading ?? 'h2', { class: 'prompt', tabindex: -1 }, rich(exercise.prompt)));
   add(el, figures(exercise));
 
   if (exercise.type === 'number') {
