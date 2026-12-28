@@ -4,7 +4,9 @@ import * as rules from '../progress/rules';
 import { icon, mascot, svg } from './art';
 import { account, repository, type View } from './context';
 import { dialog, fill, h } from './dom';
+import { accountCard } from './account';
 import { bar, hud, stars } from './game';
+import { questCard, reviewCard } from './practice';
 
 export const APK_URL = 'https://github.com/Aras1907/SQLtip/releases/latest';
 
@@ -34,11 +36,12 @@ function trackSwitch(current: Track, choose: (track: Track) => void) {
   return h('div', { class: 'switch', role: 'group', 'aria-label': 'Course' }, button('sql', 'SQL'), button('analyst', 'Data analyst'));
 }
 
-interface Step { id: string; accent: string; unit?: Unit; boss?: Exam; index: number; first: boolean; last: boolean }
+interface Step { id: string; accent: string; unit?: Unit; boss?: Exam; index: number; first: boolean }
 
-const road = (cls: string, from: number, to: number) =>
-  svg('svg', { class: `road ${cls}`, viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': 'true' },
-    svg('path', { d: cls === 'above' ? `M${from} 0Q${from} 50 ${to} 100` : `M${from} 0Q${to} 50 ${to} 100`, 'vector-effect': 'non-scaling-stroke' }));
+/** Three whole dots in the space between the node above and this one, so they never run behind a label or bubble. */
+const road = (from: number, to: number, done: boolean) =>
+  svg('svg', { class: `road${done ? ' done' : ''}`, 'aria-hidden': 'true' },
+    ...[1, 2, 3].map((i) => svg('circle', { cx: `${from + ((to - from) * i) / 4}%`, cy: `${i * 25}%`, r: 5 })));
 
 function sheet(step: Step) {
   const p = repository.progress;
@@ -62,7 +65,7 @@ function sheet(step: Step) {
   el.addEventListener('click', (e) => { if (e.target === el) el.close(); });
 }
 
-function node(step: Step, track: Track, current: string | null) {
+function node(step: Step, track: Track, current: string | null, before: boolean) {
   const p = repository.progress;
   const { unit: u, boss } = step;
   const locked = rules.lockReason(p, step.id) !== null;
@@ -98,11 +101,10 @@ function node(step: Step, track: Track, current: string | null) {
     ? h('a', { class: 'node', href: `#/exam/${boss.id}`, 'aria-label': label }, content)
     : h('button', { type: 'button', class: 'node', 'aria-label': label, 'aria-haspopup': 'dialog', onclick: () => sheet(step) }, content);
   return h('li', {
-    class: `level pos-${step.index % wind.length} ${state}${boss ? ' boss-level' : ''} accent-${step.accent}`,
+    class: `level pos-${step.index % wind.length} ${state}${step.first ? '' : ' linked'}${boss ? ' boss-level' : ''} accent-${step.accent}`,
     'data-id': step.id,
   },
-    !step.first && road('above', (x(step.index - 1) + here) / 2, here),
-    !step.last && road('below', here, (x(step.index + 1) + here) / 2),
+    !step.first && road(x(step.index - 1), here, before),
     control,
     state === 'current' ? h('span', { class: `guide ${here > 50 ? 'left' : 'right'}` }, mascot('idle', 'small')) : null);
 }
@@ -115,22 +117,24 @@ function map(track: Track) {
     const accent = chapter.exam?.id ?? 'bronze';
     const total = chapter.units.reduce((n, u) => n + u.exercises.length, 0);
     const done = chapter.units.reduce((n, u) => n + rules.solvedCount(p, u), 0);
-    const count = chapter.units.length + (chapter.exam ? 1 : 0);
     const steps: Step[] = [
-      ...chapter.units.map((u, i) => ({ id: u.id, accent, unit: u, index: index++, first: i === 0, last: i === count - 1 })),
-      ...(chapter.exam ? [{ id: chapter.exam.id, accent, boss: chapter.exam, index: index++, first: count === 1, last: true }] : []),
+      ...chapter.units.map((u, i) => ({ id: u.id, accent, unit: u, index: index++, first: i === 0 })),
+      ...(chapter.exam ? [{ id: chapter.exam.id, accent, boss: chapter.exam, index: index++, first: !chapter.units.length }] : []),
     ];
     return [
       h('li', { class: `banner accent-${accent}` },
         h('h2', {}, h('span', {}, `Chapter ${c + 1} · ${chapter.exam?.title.replace(/ exam$/, '') ?? 'Extra'}`), h('span', {}, `${done}/${total}`)),
         bar(done, total, 'Chapter progress')),
-      steps.map((s) => node(s, track, current)),
+      steps.map((s, i) => node(s, track, current, i > 0 && (steps[i - 1].unit ? rules.complete(p, steps[i - 1].unit!) : rules.passed(p, steps[i - 1].id)))),
     ];
   }));
 }
 
 export function home(): View {
-  const el = h('div', { class: 'stack' });
+  const main = h('div', { class: 'stack' });
+  // Shown beside the map on wide screens only.
+  const side = h('aside', { class: 'side', 'aria-label': 'Today' });
+  const el = h('div', { class: 'home' }, main, side);
   const top = h('div', { class: 'top' });
   const draw = () => {
     const active = el.contains(document.activeElement) ? document.activeElement : null;
@@ -139,7 +143,7 @@ export function home(): View {
     const track = repository.track;
     const newcomer = !Object.keys(repository.progress.solved).length && !repository.owner && !account().user;
     fill(top, hud());
-    fill(el,
+    fill(main,
       trackSwitch(track, (next) => {
         repository.track = next;
         draw();
@@ -147,6 +151,11 @@ export function home(): View {
       }),
       newcomer && welcome(track),
       map(track));
+    fill(side,
+      h('section', { class: 'panel', 'aria-label': 'Level and streak' }, hud()),
+      accountCard(),
+      questCard('side-quests'),
+      reviewCard('side-review'));
     if (focused) el.querySelector<HTMLElement>(`[data-id="${focused}"] .node`)?.focus();
     if (focusedTrack) el.querySelector<HTMLElement>(`[data-track="${focusedTrack}"]`)?.focus();
   };

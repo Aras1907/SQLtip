@@ -8,7 +8,7 @@ object FirebaseConfig {
     const val APP_ID = BuildConfig.FIREBASE_APP_ID
     const val API_KEY = BuildConfig.FIREBASE_API_KEY
 
-    /** See docs/FIREBASE.md before turning this on. */
-    const val GOOGLE_SIGN_IN = false
-    const val GOOGLE_WEB_CLIENT_ID = ""
+    /** "Continue with Google" is shown only when firebase.properties names the web client id; see docs/FIREBASE.md. */
+    const val GOOGLE_WEB_CLIENT_ID: String = BuildConfig.GOOGLE_WEB_CLIENT_ID
+    val GOOGLE_SIGN_IN: Boolean get() = GOOGLE_WEB_CLIENT_ID.isNotEmpty()
 }

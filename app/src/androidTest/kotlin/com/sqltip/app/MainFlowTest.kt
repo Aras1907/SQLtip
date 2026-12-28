@@ -287,6 +287,23 @@ class MainFlowTest {
         rule.onNodeWithTag("chart").performScrollTo().assertIsDisplayed()
     }
 
+    @Test fun everyTabOffersLogInAndTheScreenCanBeLeftAsAGuest() {
+        for (tab in listOf("home", "practice", "trophies", "profile")) {
+            tab(tab)
+            rule.onNodeWithTag("header-login").assertIsDisplayed()
+        }
+        rule.onNodeWithTag("header-login").performClick()
+        rule.onNodeWithTag("submit-login").performScrollTo().performClick()
+        waitFor("Enter your email and password.")
+        rule.onNodeWithTag("mode-create").performScrollTo().performClick().assertIsSelected()
+        assert(!exists("Forgot password?"))
+        rule.onNodeWithTag("password").performScrollTo().performTextReplacement("abc123")
+        rule.onNodeWithContentDescription("Show password", useUnmergedTree = true).performClick()
+        rule.onNodeWithContentDescription("Hide password", useUnmergedTree = true).assertIsDisplayed()
+        click("Continue as guest")
+        rule.onNodeWithTag("account").assertIsDisplayed()
+    }
+
     @Test fun profileAsksBeforeReset() {
         tab("profile")
         click("Reset progress")

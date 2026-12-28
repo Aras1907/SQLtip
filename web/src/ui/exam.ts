@@ -3,10 +3,10 @@ import { expired, remainingMs, score, start, type ExamResult, type QuestionResul
 import * as rules from '../progress/rules';
 import { clearDrafts, now, repository, runner, session, today, type View } from './context';
 import { icon, mascot, svg } from './art';
-import { codeBlock, confirmDialog, fill, h, rich } from './dom';
-import { reducedMotion } from './game';
+import { codeBlock, confirmDialog, fill, h, placeDock, rich } from './dom';
+import { reducedMotion, twoPanes } from './game';
 import { figures } from './figures';
-import { question, schemaButton } from './question';
+import { question, schemaButton, schemaPane } from './question';
 import { answered, computation } from './solution';
 
 export function discardExam() {
@@ -19,7 +19,7 @@ export function examView(exam: Exam, redraw: () => void): View {
 }
 
 function intro(exam: Exam, redraw: () => void): View {
-  const el = h('div', { class: 'stack fill' },
+  const el = h('div', { class: 'stack fill narrow' },
     h('div', { class: 'centre' }, mascot('idle', 'large', true)),
     h('p', { class: 'strong' }, `${exam.questions.length} questions. ${exam.minutes} minutes. Pass mark ${exam.passPercent}%.`),
     h('p', {}, 'No hints and no feedback until you submit. The clock keeps running if you close the page. Leaving the exam discards the attempt. You can retry as often as you like.'),
@@ -40,8 +40,13 @@ let grading = false;
 
 function running(exam: Exam): View {
   const timer = h('p', { class: 'timer', role: 'timer' });
-  const body = h('div', { class: 'stack' });
-  const el = h('div', { class: 'stack' }, timer, body);
+  const body = h('div', { class: 'task stack' });
+  const side = h('div', { class: 'side stack' });
+  const el = h('div', { class: 'panes' }, timer, body, side);
+  const wide = twoPanes();
+  let pane: ReturnType<typeof schemaPane> | undefined;
+  const showSchema = () => { if (wide.matches) pane?.load(); };
+  wide.addEventListener('change', showSchema);
   let interval: ReturnType<typeof setInterval> | undefined;
 
   const update = (change: (s: NonNullable<ReturnType<typeof session>>) => void) => {
@@ -109,6 +114,9 @@ function running(exam: Exam): View {
       changed: (a) => { update((x) => { x.answers[q.id] = a; }); drawChips(); },
     });
     drawChips();
+    pane = schemaPane(q);
+    fill(side, pane.el);
+    showSchema();
     fill(body,
       chips,
       h('p', { class: 'small strong' }, `Question ${index + 1} of ${exam.questions.length}`),
@@ -127,7 +135,15 @@ function running(exam: Exam): View {
   draw();
   interval = setInterval(tick, 250);
   queueMicrotask(tick);
-  return { title: exam.title, accent: exam.id, el, destroy: () => clearInterval(interval) };
+  return {
+    title: exam.title,
+    accent: exam.id,
+    el,
+    destroy: () => {
+      clearInterval(interval);
+      wide.removeEventListener('change', showSchema);
+    },
+  };
 }
 
 function verdict(good: boolean, text: string) {
@@ -168,7 +184,7 @@ function health(percent: number, passPercent: number) {
 
 export function resultView(exam: Exam, result: ExamResult): View {
   const right = result.questions.filter((q) => q.code === 'CORRECT').length;
-  const el = h('div', { class: 'stack' },
+  const el = h('div', { class: 'stack narrow' },
     h('div', { class: 'centre' }, mascot(result.passed ? 'defeated' : 'idle', 'large', true)),
     health(result.percent, exam.passPercent),
     h('p', { class: 'strong centre' }, result.passed ? 'Boss defeated!' : `The boss still stands: ${rules.needed(exam) - right} more right answer(s) would beat it.`),

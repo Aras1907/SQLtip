@@ -72,6 +72,17 @@ export function dialog(title: string, body: (close: () => void) => Child[]) {
   return { el, close };
 }
 
+/** Keeps [dock] under the task on wide screens and at the end of the page on narrow ones, so reading order matches the layout. */
+export function placeDock(wide: MediaQueryList, dock: HTMLElement, task: HTMLElement, page: HTMLElement, shown?: () => void) {
+  const place = () => {
+    (wide.matches ? task : page).append(dock);
+    if (wide.matches) shown?.();
+  };
+  wide.addEventListener('change', place);
+  place();
+  return () => wide.removeEventListener('change', place);
+}
+
 export function confirmDialog(title: string, text: string, yes: string, no: string, onYes: () => void) {
   dialog(title, (close) => [
     h('p', {}, text),

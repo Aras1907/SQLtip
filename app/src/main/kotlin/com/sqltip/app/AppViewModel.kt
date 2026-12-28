@@ -43,6 +43,8 @@ import java.time.ZoneId
 
 data class SandboxOutput(val message: String, val result: QueryResult? = null, val failed: Boolean = false)
 
+private const val RESET_SENT = "If an account exists for that address, a reset email is on its way."
+
 class AppViewModel(application: Application, private val saved: SavedStateHandle) : AndroidViewModel(application) {
     val content = loadContent(application)
     val repository: ProgressRepository = StoredProgressRepository(PreferencesStore(application))
@@ -54,6 +56,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     var accountBusy by mutableStateOf(false)
         private set
     var accountMessage by mutableStateOf<String?>(null)
+    /** Whether [accountMessage] is good news, so that it is not shown as an error. */
+    val accountSucceeded get() = accountMessage == RESET_SENT
 
     /** Back stack of routes such as "home", "unit/u01" or "exam/bronze". */
     var stack by mutableStateOf(saved.get<ArrayList<String>>("stack")?.toList() ?: listOf("home"))
@@ -329,7 +333,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             accountMessage = "Enter your email address first."
             return
         }
-        account("If an account exists for that address, a reset email is on its way.") { a, _ -> a.sendPasswordReset(email.trim()) }
+        account(RESET_SENT) { a, _ -> a.sendPasswordReset(email.trim()) }
     }
 
     fun syncNow() = account { _, engine -> engine.sync() }
@@ -357,8 +361,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         feedback.clear()
         revealedInReview.clear()
         clearDrafts("")
-        // Stay on the profile screen, where the account is managed, but forget everything behind it.
-        navigate(if (route == "profile") listOf("home", "profile") else listOf("home"))
+        // Stay where the account is managed, but forget everything else behind it.
+        val kept = stack.filter { it == "profile" || it.startsWith("login") }
+        navigate(listOf("home") + if (route == kept.lastOrNull()) kept else emptyList())
     }
 
     fun resetProgress() {

@@ -1,3 +1,5 @@
 # Copy to firebase.properties (ignored by git). Values: Firebase console, Project settings, Android app.
 apiKey=
 appId=
+# Optional: the web client id of the project (ends in .apps.googleusercontent.com). Set it to show "Continue with Google".
+googleWebClientId=

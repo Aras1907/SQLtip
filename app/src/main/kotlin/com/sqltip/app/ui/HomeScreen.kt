@@ -1,5 +1,8 @@
 package com.sqltip.app.ui
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -47,10 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -79,9 +79,9 @@ private sealed interface MapItem {
         override val key get() = "chapter$number"
     }
 
-    /** [step] counts nodes along the track and picks the sideways offset; [first] and [last] end the path. */
+    /** [step] counts nodes along the track and picks the sideways offset; [previous] is the node the path comes from. */
     data class Node(
-        val id: String, val exam: String?, val unit: CourseUnit?, val boss: Exam?, val step: Int, val first: Boolean, val last: Boolean,
+        val id: String, val exam: String?, val unit: CourseUnit?, val boss: Exam?, val step: Int, val previous: String?,
     ) : MapItem {
         override val key get() = id
     }
@@ -98,39 +98,46 @@ private fun mapItems(progress: Progress, content: Content, track: String): List<
         val total = chapter.units.sumOf { it.exercises.size }
         val done = chapter.units.sumOf { Rules.solvedCount(progress, it) }
         out += MapItem.Banner(c + 1, exam?.id, exam?.title?.removeSuffix(" exam") ?: "Extra", done, total)
-        val count = chapter.units.size + if (exam != null) 1 else 0
         chapter.units.forEachIndexed { i, unit ->
             number++
-            out += MapItem.Node(unit.id, exam?.id, unit, null, step++, i == 0, i == count - 1)
+            out += MapItem.Node(unit.id, exam?.id, unit, null, step++, chapter.units.getOrNull(i - 1)?.id)
         }
-        if (exam != null) out += MapItem.Node(exam.id, exam.id, null, exam, step++, count == 1, true)
+        if (exam != null) out += MapItem.Node(exam.id, exam.id, null, exam, step++, chapter.units.lastOrNull()?.id)
     }
     return out
 }
 
 @Composable
-private fun Hud(progress: Progress, today: Long, modifier: Modifier = Modifier) {
+private fun Hud(progress: Progress, today: Long, modifier: Modifier = Modifier, account: @Composable () -> Unit) {
     val xp = Rules.xp(progress)
     val level = Rules.level(xp)
     val from = Rules.levelStart(level)
     val to = Rules.levelStart(level + 1)
     val streak = Rules.streak(progress.activeDays.keys, today)
     val colors = MaterialTheme.colorScheme
-    Row(
-        modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp)
-            .semantics(mergeDescendants = true) { contentDescription = "Level $level, $xp XP, ${to - xp} XP to level ${level + 1}, $streak-day streak" },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    // With large text the account button moves to its own line instead of squeezing the figures.
+    FlowRow(
+        modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        LevelRing(level, (xp - from).toFloat() / (to - from), 48.dp)
-        Column(Modifier.weight(1f).clearAndSetSemantics {}) {
-            Text("$xp XP", style = MaterialTheme.typography.titleMedium)
-            Text("${to - xp} to level ${level + 1}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        Row(
+            Modifier.semantics(mergeDescendants = true) { contentDescription = "Level $level, $xp XP, ${to - xp} XP to level ${level + 1}, $streak-day streak" },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            LevelRing(level, (xp - from).toFloat() / (to - from), 48.dp)
+            Column(Modifier.clearAndSetSemantics {}) {
+                Text("$xp XP", style = MaterialTheme.typography.titleMedium)
+                Text("${to - xp} to level ${level + 1}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+            Row(Modifier.clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Glyph(Glyphs.FLAME, if (streak > 0) accentOf("analyst-pro").fill else colors.outline, 28.dp)
+                Text("$streak", style = MaterialTheme.typography.titleLarge)
+            }
         }
-        Row(Modifier.clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Glyph(Glyphs.FLAME, if (streak > 0) accentOf("analyst-pro").fill else colors.outline, 28.dp)
-            Text("$streak", style = MaterialTheme.typography.titleLarge)
-        }
+        account()
     }
 }
 
@@ -143,7 +150,8 @@ fun LevelRing(level: Int, progress: Float, size: Dp) {
             val inset = Offset(width / 2, width / 2)
             val arc = androidx.compose.ui.geometry.Size(this.size.width - width, this.size.height - width)
             drawArc(colors.surfaceContainerHighest, 0f, 360f, false, inset, arc, style = Stroke(width))
-            drawArc(colors.primary, -90f, 360f * progress, false, inset, arc, style = Stroke(width, cap = StrokeCap.Round))
+            // A round cap would draw a dot for an empty arc.
+            if (progress > 0f) drawArc(colors.primary, -90f, 360f * progress, false, inset, arc, style = Stroke(width, cap = StrokeCap.Round))
         }
         Text("$level", style = MaterialTheme.typography.titleMedium, maxLines = 1)
     }
@@ -190,6 +198,8 @@ private fun Banner(item: MapItem.Banner) {
     }
 }
 
+private val EDGE = 6.dp
+
 private enum class NodeState { DONE, CURRENT, OPEN, LOCKED }
 
 @Composable
@@ -211,7 +221,8 @@ private fun MapNode(item: MapItem.Node, progress: Progress, content: Content, cu
         state == NodeState.CURRENT -> 84.dp
         else -> 68.dp
     }
-    val top = if (state == NodeState.CURRENT) 48.dp else 14.dp
+    // The bubble above the current node grows with the text size.
+    val top = if (state == NodeState.CURRENT) with(LocalDensity.current) { 20.sp.toDp() } + 28.dp else 4.dp
     val title = if (unit != null) "${content.units(unit.track).indexOf(unit) + 1}. ${unit.title}" else boss!!.title
     val stars = if (unit != null) Rules.stars(progress, unit) else 0
     val record = progress.exams[item.id]
@@ -220,29 +231,20 @@ private fun MapNode(item: MapItem.Node, progress: Progress, content: Content, cu
         val amp = ((maxWidth - label) / 2 - 4.dp).coerceIn(0.dp, 110.dp)
         fun x(step: Int) = amp * wind[step.mod(wind.size)]
         val here = x(item.step)
-        val before = if (item.first) here else (x(item.step - 1) + here) / 2
-        val after = if (item.last) here else (x(item.step + 1) + here) / 2
-        val line = if (done) accent.fill else colors.outlineVariant
-        val dashed = !done
-        Box(
-            Modifier.fillMaxWidth().drawBehind {
-                val middle = size.width / 2
-                val y = (top + node / 2).toPx()
-                val stroke = Stroke(
-                    10.dp.toPx(), cap = StrokeCap.Round,
-                    pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 18.dp.toPx())) else null,
-                )
-                if (!item.first) drawPath(Path().apply {
-                    moveTo(middle + before.toPx(), 0f)
-                    quadraticTo(middle + before.toPx(), y * .5f, middle + here.toPx(), y)
-                }, line, style = stroke)
-                if (!item.last) drawPath(Path().apply {
-                    moveTo(middle + here.toPx(), y)
-                    quadraticTo(middle + after.toPx(), (y + size.height) / 2, middle + after.toPx(), size.height)
-                }, line, style = stroke)
-            },
-            contentAlignment = Alignment.TopCenter,
-        ) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (item.previous != null) {
+            val walked = content.unit(item.previous)?.let { Rules.complete(progress, it) } ?: Rules.passed(progress, item.previous)
+            val from = x(item.step - 1)
+            val dot = if (walked) accent.fill else colors.outlineVariant
+            // Three whole dots between the node above and this one, so they never run behind a label or bubble.
+            Canvas(Modifier.fillMaxWidth().height(44.dp)) {
+                for (i in 1..3) {
+                    val at = from + (here - from) * (i / 4f)
+                    drawCircle(dot, 5.dp.toPx(), Offset(size.width / 2 + at.toPx(), size.height * i / 4f))
+                }
+            }
+        }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier.offset(x = here).width(label)
                     .clickable(onClickLabel = "Open", role = Role.Button, onClick = onClick)
@@ -258,13 +260,13 @@ private fun MapNode(item: MapItem.Node, progress: Progress, content: Content, cu
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Box(Modifier.height(top + node), contentAlignment = Alignment.BottomCenter) {
+                Box(Modifier.height(top + node + EDGE), contentAlignment = Alignment.BottomCenter) {
                     if (state == NodeState.CURRENT) {
                         Bubble(
                             if (boss != null) "BOSS" else if (Rules.solvedCount(progress, unit!!) == 0) "START" else "CONTINUE",
                             accent, Modifier.align(Alignment.TopCenter),
                         )
-                        Pulse(node, accent, if (boss != null) RoundedCornerShape(32.dp) else CircleShape)
+                        Box(Modifier.padding(bottom = EDGE)) { Pulse(node, accent, if (boss != null) RoundedCornerShape(32.dp) else CircleShape) }
                     }
                     NodeFace(state, boss, node, accent)
                 }
@@ -281,13 +283,14 @@ private fun MapNode(item: MapItem.Node, progress: Progress, content: Content, cu
                     "Best ${record.best}%", style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.background(colors.background.copy(alpha = .9f), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp),
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(2.dp))
             }
             if (state == NodeState.CURRENT) {
                 // Beside the node, on the side with more room.
                 val side = if (here > 0.dp) -1 else 1
                 Mascot(Mood.IDLE, 56.dp, Modifier.offset(x = here + (node / 2 + 36.dp) * side, y = top + node - 56.dp))
             }
+        }
         }
     }
 }
@@ -329,7 +332,10 @@ private fun NodeFace(state: NodeState, boss: Exam?, size: Dp, accent: Accent) {
     }
     val edge = if (locked) colors.outlineVariant else accent.edge
     val shape = if (boss != null) RoundedCornerShape(32.dp) else CircleShape
-    Box(Modifier.size(size).background(edge, shape).padding(bottom = 6.dp).background(face, shape), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size, size + EDGE)) {
+    // The edge is the same shape lying a little lower, so a round node stays round.
+    Box(Modifier.offset(y = EDGE).size(size).background(edge, shape))
+    Box(Modifier.size(size).background(face, shape), contentAlignment = Alignment.Center) {
         if (boss != null) {
             if (locked) {
                 Glyph(Glyphs.LOCK, colors.onSurfaceVariant, 40.dp)
@@ -349,6 +355,7 @@ private fun NodeFace(state: NodeState, boss: Exam?, size: Dp, accent: Accent) {
                 if (locked) colors.onSurfaceVariant else accent.on, size * .42f,
             )
         }
+    }
     }
 }
 
@@ -417,9 +424,10 @@ fun HomeScreen(model: AppViewModel) {
     val wide = wide()
     val header: @Composable () -> Unit = {
         if (wide) Row(verticalAlignment = Alignment.Bottom) {
-            Hud(progress, model.today(), Modifier.weight(1f))
-            TrackSwitch(track, model::chooseTrack, Modifier.width(280.dp).padding(bottom = 4.dp))
-        } else Hud(progress, model.today())
+            Hud(progress, model.today(), Modifier.weight(1f)) {}
+            TrackSwitch(track, model::chooseTrack, Modifier.width(232.dp).padding(bottom = 4.dp))
+            Box(Modifier.padding(end = 8.dp, bottom = 8.dp)) { AccountButton(model) }
+        } else Hud(progress, model.today()) { AccountButton(model) }
     }
     TabPage(model, "SQLtip", header = header, scroll = false) {
         if (!wide) TrackSwitch(track, model::chooseTrack, Modifier.fillMaxWidth())

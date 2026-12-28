@@ -6,14 +6,18 @@ data class AccountUser(val uid: String, val email: String, val google: Boolean =
 /** Messages never say whether an email address is registered. */
 enum class AuthError(val message: String) {
     BAD_CREDENTIALS("Email or password is incorrect."),
-    CANNOT_CREATE("Could not create an account with these details. If you already have one, sign in or reset your password."),
+    CANNOT_CREATE("Could not create an account with these details. If you already have one, log in or reset your password."),
     WEAK_PASSWORD("Choose a longer password (at least 6 characters)."),
     BAD_EMAIL("That does not look like an email address."),
     NETWORK("No connection. Check your network and try again."),
     TOO_MANY("Too many attempts. Wait a little and try again."),
-    RECENT_LOGIN("Sign in again, then retry."),
-    EXPIRED("Your session has ended. Sign in again."),
-    CANCELLED("Sign-in was cancelled."),
+    RECENT_LOGIN("Log in again, then retry."),
+    EXPIRED("Your session has ended. Log in again."),
+    CANCELLED("Log in was cancelled."),
+    POPUP_BLOCKED("Your browser blocked the Google window. Allow pop-ups for this site, then try again."),
+    NO_GOOGLE_ACCOUNT("No Google account on this device. Add one in Android settings, or use email."),
+    OTHER_METHOD("This email already has a password account. Log in with your password instead."),
+    USER_MISMATCH("That is a different Google account. Choose the one you are logged in with."),
     UNKNOWN("Something went wrong. Please try again."),
 }
 

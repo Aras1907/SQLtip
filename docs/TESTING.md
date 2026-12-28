@@ -14,6 +14,7 @@
 | `EngineTest` | splitting and tokenizing, runaway and memory guards, error explanations |
 | `ProgressTest` | XP, levels, streaks, stars, unlocking, exam scoring and deadline, persistence, merge and reset |
 | `ProgressCasesTest` | `content/progress-cases.json` |
+| `GoogleSignInTest` | messages for Credential Manager failures; account messages identical to the web |
 | `SyncEngineTest` | sync with fake auth and cloud: guest merge, account switching, offline, expiry, newer data, reset, deletion |
 
 The report is in `app/build/reports/tests/`.
@@ -31,7 +32,7 @@ npm run test:e2e      # builds the site and drives it in headless Chromium
 
 The last two need the Firebase CLI on `PATH` with the Java version it requires, and `npx playwright install --only-shell chromium`.
 
-`test:e2e` serves the build through the hosting emulator with the headers from `firebase.json` (the policy additionally allows the local emulators) and fails on any console or policy error. It covers lessons and feedback, the tabs and the map, keyboard-only play, combo, level complete and level-up, quests, boss results, reduced motion, colour contrast, the sandbox timeout, the data analyst track, exams, accounts and sync between two browser contexts, and takes screenshots at 320 px, 390 px and desktop width in light and dark into `web/e2e/output/screenshots/`.
+`test:e2e` serves the build through the hosting emulator with the headers from `firebase.json` (the policy additionally allows the local emulators) and fails on any console or policy error. It covers lessons and feedback, the tabs and the map, keyboard-only play, combo, level complete and level-up, quests, boss results, reduced motion, colour contrast, the sandbox timeout, the data analyst track, exams, accounts and sync between two browser contexts, the login screen and header button, Google login against the Auth emulator's popup (cancelled, blocked, success, deletion), the layout from 320 to 2560 px, and takes screenshots at 320 px, 390 px and desktop width in light and dark into `web/e2e/output/screenshots/`.
 
 ## Device tests
 
@@ -39,7 +40,7 @@ The last two need the Firebase CLI on `PATH` with the Java version it requires, 
 ANDROID_SERIAL=<serial> ./gradlew connectedDebugAndroidTest -Psqltip.emulator=true
 ```
 
-`MainFlowTest` covers a wrong then right answer, combo, level complete and level-up, tabs, Back and close, a locked node, quests, a failed and a passed boss fight, reduced motion, a runaway query in the sandbox, activity recreation, the reset dialog, a number exercise and a chart of the analyst track. It runs on the debug app (`com.sqltip.app.debug`), resets its progress and uninstalls it afterwards; an installed release is not touched.
+`MainFlowTest` covers a wrong then right answer, combo, level complete and level-up, tabs, Back and close, a locked node, quests, a failed and a passed boss fight, reduced motion, a runaway query in the sandbox, activity recreation, the reset dialog, a number exercise and a chart of the analyst track, the login screen and the header button. It runs on the debug app (`com.sqltip.app.debug`), resets its progress and uninstalls it afterwards; an installed release is not touched.
 
 ## Debug shortcuts
 
@@ -66,7 +67,8 @@ adb shell am start -n com.sqltip.app.debug/com.sqltip.app.MainActivity --ei debu
 8. Force-stop and relaunch: progress is kept. With the app in the background, `adb shell am kill com.sqltip.app.debug`, reopen: screen and draft are restored.
 9. Exam: pass, fail and retry, let the timer expire, leave midway, restart the app during an attempt.
 10. Profile: reset asks first and clears everything.
-11. Accounts, on a debug build made with `-Psqltip.emulator=true` and `firebase emulators:start --project demo-sqltip --only auth,firestore` running: create an account with guest progress, see it in the web client and back, sign out, use it offline as a guest, airplane mode then reconnect, delete the account.
+11. Accounts, on a debug build made with `-Psqltip.emulator=true` and `firebase emulators:start --project demo-sqltip --only auth,firestore` running: create an account with guest progress, see it in the web client and back, log out, use it offline as a guest, airplane mode then reconnect, delete the account.
 12. Analyst track: switch tracks and restart the app; each chart kind in light, dark and a large font; a number question with the keyboard open.
+13. Google login, where configured, against the real project (the Auth emulator does not test Credential Manager): log in, cancel, a device without a Google account, log out, delete the account.
 
 When scripting with `adb`, note that Back (`keyevent 4`) leaves the screen if the keyboard is already hidden.

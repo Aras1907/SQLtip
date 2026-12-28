@@ -99,24 +99,41 @@ export function question(
   return { el, editor: edit, answer };
 }
 
+const schemaTables = (dataset: ReturnType<typeof datasetOf>) => {
+  const tables = h('div', { class: 'stack', role: 'status' }, h('p', {}, 'Loading...'));
+  runner.run({ kind: 'schema', dataset }).then(
+    (list) => fill(tables, list.map((t) => h('section', {},
+      h('h3', {}, t.name),
+      h('p', { class: 'mono small' }, t.columns.join(', ')),
+      resultTable(t.sample, `Sample rows of ${t.name}`, 50, false)))),
+    (e: Error) => fill(tables, h('p', {}, e.message)),
+  );
+  return tables;
+};
+
+/** The schema as a part of the page, for the second pane of wide screens. [load] is called only when it shows. */
+export function schemaPane(exercise: Pick<Exercise, 'dataset'>) {
+  const dataset = datasetOf(exercise as Exercise);
+  const el = h('section', { class: 'panel schema-pane', 'aria-label': 'Schema' });
+  let loaded = false;
+  return {
+    el,
+    load() {
+      if (loaded) return;
+      loaded = true;
+      fill(el, h('h2', {}, 'Schema'), h('p', {}, dataset.description), schemaTables(dataset));
+    },
+  };
+}
+
 export function schemaButton(exercise: Pick<Exercise, 'dataset'>) {
   const dataset = datasetOf(exercise as Exercise);
   return h('button', {
     type: 'button',
-    class: 'quiet',
-    onclick: () => {
-      const tables = h('div', { class: 'stack', role: 'status' }, h('p', {}, 'Loading...'));
-      dialog('Schema', (close) => [
-        h('p', {}, dataset.description), tables,
-        h('div', { class: 'row end' }, h('button', { onclick: close }, 'Close')),
-      ]);
-      runner.run({ kind: 'schema', dataset }).then(
-        (list) => fill(tables, list.map((t) => h('section', {},
-          h('h3', {}, t.name),
-          h('p', { class: 'mono small' }, t.columns.join(', ')),
-          resultTable(t.sample, `Sample rows of ${t.name}`, 50, false)))),
-        (e: Error) => fill(tables, h('p', {}, e.message)),
-      );
-    },
+    class: 'quiet schema-open',
+    onclick: () => dialog('Schema', (close) => [
+      h('p', {}, dataset.description), schemaTables(dataset),
+      h('div', { class: 'row end' }, h('button', { onclick: close }, 'Close')),
+    ]),
   }, 'Schema');
 }

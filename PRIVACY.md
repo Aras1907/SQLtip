@@ -10,7 +10,7 @@ Your progress, and the text you type into exercises, stay on your device or in y
 
 An account is optional. If you create one, two things are stored:
 
-- your login: email address and password, handled by Firebase Authentication (the project never sees your password);
+- your login, handled by Firebase Authentication: your email address and password (the project never sees your password), or, if you continue with Google, your email address and the name, profile picture and account id that Google sends. SQLtip shows only the email address;
 - your progress: solved exercises, mistakes, exam scores and the days you practised, in Cloud Firestore in the eur3 (Europe) location, readable and writable only by your account.
 
 Your SQL answers are not uploaded.
@@ -19,7 +19,7 @@ Your SQL answers are not uploaded.
 
 Google, through Firebase (authentication, database and website hosting), under Google's own privacy terms. Like any web host and login service, Google processes technical data such as your IP address and keeps security logs. Authentication data may be processed outside Europe.
 
-There are no ads, no analytics, no tracking cookies and no third-party fonts or scripts. The sign-in state is kept in your browser's storage or in the app's private storage. The Android app does not include its data in cloud backups.
+There are no ads, no analytics, no tracking cookies and no third-party fonts or scripts. The login state is kept in your browser's storage or in the app's private storage. Where "Continue with Google" is offered, the website may load Google's sign-in script, mainly on phones and in Safari. The Android app does not include its data in cloud backups.
 
 ## Deleting it
 

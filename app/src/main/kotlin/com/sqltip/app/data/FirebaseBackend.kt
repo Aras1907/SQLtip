@@ -59,6 +59,8 @@ private suspend fun <T> translated(creating: Boolean = false, block: suspend () 
     throw AccountException(
         when (e.errorCode) {
             "ERROR_INVALID_EMAIL" -> AuthError.BAD_EMAIL
+            "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL" -> AuthError.OTHER_METHOD
+            "ERROR_USER_MISMATCH" -> AuthError.USER_MISMATCH
             "ERROR_WEAK_PASSWORD" -> AuthError.WEAK_PASSWORD
             "ERROR_REQUIRES_RECENT_LOGIN" -> AuthError.RECENT_LOGIN
             "ERROR_USER_TOKEN_EXPIRED", "ERROR_INVALID_USER_TOKEN", "ERROR_USER_DISABLED" -> AuthError.EXPIRED

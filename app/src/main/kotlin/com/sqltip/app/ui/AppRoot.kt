@@ -37,6 +37,7 @@ fun AppRoot(model: AppViewModel) = SqlTipTheme {
                     "trophies" -> TrophiesScreen(model)
                     "profile" -> ProfileScreen(model)
                     "sandbox" -> SandboxScreen(model)
+                    "login" -> LoginScreen(model, create = argument == "create")
                     else -> HomeScreen(model)
                 }
             }

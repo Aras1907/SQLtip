@@ -1,7 +1,6 @@
 /** Optional account: guests keep full use of the app. */
-import { GOOGLE_SIGN_IN } from '../sync/config';
 import { AccountError, authMessages, type SyncStatus } from '../sync/engine';
-import { account, app } from './context';
+import { account, app, repository } from './context';
 import { confirmDialog, dialog, fill, h } from './dom';
 
 const statusText: Record<SyncStatus, string> = {
@@ -12,12 +11,12 @@ const statusText: Record<SyncStatus, string> = {
   idle: 'Waiting to sync.',
 };
 
-const message = (e: unknown) => (e instanceof AccountError ? e.message : authMessages.UNKNOWN);
+export const message = (e: unknown) => (e instanceof AccountError ? e.message : authMessages.UNKNOWN);
 let notice = '';
-let draw = () => {};
+export const clearNotice = () => { notice = ''; };
 
-/** Runs an account action with its buttons disabled and its error shown in [out]. */
-async function act(button: HTMLButtonElement, out: HTMLElement, work: () => Promise<void>) {
+/** Runs an account action with its button disabled and its error shown in [out]. */
+export async function act(button: HTMLButtonElement, out: HTMLElement, work: () => Promise<void>) {
   button.disabled = true;
   out.textContent = '';
   try {
@@ -29,78 +28,74 @@ async function act(button: HTMLButtonElement, out: HTMLElement, work: () => Prom
   }
 }
 
-function field(label: string, type: string, autocomplete: string) {
-  const input = h('input', { type, autocomplete, required: true, autocapitalize: 'off' });
-  return { input, el: h('label', {}, h('span', {}, label), input) };
+async function logOut() {
+  notice = '';
+  if (!(await app.sync!.signOut(false))) {
+    confirmDialog('Not synced yet', 'Some progress has not reached your account. If you log out now, it is lost.',
+      'Log out anyway', 'Stay logged in', () => void app.sync!.signOut(true));
+  }
 }
 
-function credentials(create: boolean) {
-  const email = field('Email', 'email', 'username');
-  const password = field('Password', 'password', create ? 'new-password' : 'current-password');
-  const out = h('p', { role: 'alert' });
-  dialog(create ? 'Create account' : 'Sign in', (close) => {
-    const submit = h('button', { type: 'submit' }, create ? 'Create' : 'Sign in');
-    const form = h('form', { novalidate: true, class: 'stack' },
-      email.el, password.el,
-      create ? h('p', { class: 'small' }, 'Your email is used only to sign in. ', h('a', { href: '#/privacy', onclick: close }, 'Privacy')) : null,
-      !create ? h('button', {
-        type: 'button', class: 'quiet',
-        onclick: (e: Event) => {
-          if (!email.input.value.trim()) { out.textContent = 'Enter your email address first.'; return; }
-          void act(e.target as HTMLButtonElement, out, async () => {
-            await app.auth!.sendPasswordReset(email.input.value.trim());
-            out.textContent = 'If an account exists for that address, a reset email is on its way.';
-          });
-        },
-      }, 'Forgot password?') : null,
-      GOOGLE_SIGN_IN ? h('button', {
-        type: 'button', class: 'outline',
-        onclick: (e: Event) => void act(e.target as HTMLButtonElement, out, async () => { await app.auth!.signInWithGoogle(); close(); }),
-      }, 'Continue with Google') : null,
-      out,
-      h('div', { class: 'row end' }, h('button', { type: 'button', class: 'quiet', onclick: close }, 'Cancel'), submit));
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const address = email.input.value.trim();
-      if (!address || !password.input.value) { out.textContent = 'Enter your email and password.'; return; }
-      void act(submit, out, async () => {
-        await (create ? app.auth!.signUp(address, password.input.value) : app.auth!.signIn(address, password.input.value));
-        notice = '';
-        close();
-        draw();
-      });
-    });
-    return [form];
-  });
+const initial = (email: string) => (email.trim()[0] ?? '?').toUpperCase();
+
+function accountMenu(email: string) {
+  dialog('Account', (close) => [
+    h('p', { class: 'address' }, `Logged in as ${email}`),
+    h('button', { class: 'outline', onclick: () => { close(); void logOut(); } }, 'Log out'),
+    h('div', { class: 'row end' },
+      h('button', { class: 'quiet', onclick: close }, 'Close'),
+      h('a', { class: 'button', href: '#/profile', onclick: close }, 'Profile')),
+  ]);
+}
+
+/** "Log in" while logged out, an avatar with the initial while logged in. Used in the header and in the side navigation. */
+export function accountEntry() {
+  const el = h('div', { class: 'account-entry' });
+  let shown = '';
+  const draw = () => {
+    const user = account().user;
+    // Someone who was logged in is not offered "Log in" while the account is still loading.
+    const next = user ? `in ${user.email}` : repository.owner !== null && !app.sync && !app.accountUnavailable ? 'loading' : 'out';
+    if (next === shown) return;
+    shown = next;
+    fill(el,
+      user ? h('button', { type: 'button', class: 'avatar', 'aria-label': `Account: ${user.email}`, 'aria-haspopup': 'dialog', onclick: () => accountMenu(user.email) },
+        h('span', { class: 'initial', 'aria-hidden': 'true' }, initial(user.email)))
+        : next === 'out' ? h('a', { class: 'button outline login', href: '#/login' }, 'Log in') : null);
+  };
+  draw();
+  return { el, update: draw };
 }
 
 function deleteAccount(google: boolean) {
-  const password = field('Password', 'password', 'current-password');
-  const out = h('p', { role: 'alert' });
+  const password = h('input', { type: 'password', autocomplete: 'current-password', required: true });
+  const out = h('p', { role: 'alert', class: 'error' });
   dialog('Delete account?', (close) => {
     const submit = h('button', { type: 'submit' }, 'Delete');
     const form = h('form', { novalidate: true, class: 'stack' },
       h('p', {}, 'This deletes your login, your progress in the cloud and the copy on this device. It cannot be undone.'),
-      google ? null : password.el,
+      google ? h('p', {}, 'Google asks you to confirm.') : h('label', {}, h('span', {}, 'Password'), password),
       out,
       h('div', { class: 'row end' }, h('button', { type: 'button', class: 'quiet', onclick: close }, 'Keep account'), submit));
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      if (!google && !password.input.value) { out.textContent = 'Enter your password.'; return; }
+      if (!google && !password.value) { out.textContent = 'Enter your password.'; return; }
       void act(submit, out, async () => {
-        await app.sync!.deleteAccount(google ? null : password.input.value);
+        await app.sync!.deleteAccount(google ? null : password.value);
         notice = 'Your account and its cloud data were deleted.';
         close();
-        draw();
+        // The screen may have been redrawn while the notice was still empty.
+        repository.notify();
       });
     });
     return [form];
   });
 }
 
+/** The account card of the profile. */
 export function accountSection() {
-  const el = h('section', { class: 'stack', 'aria-labelledby': 'account-title' });
-  draw = () => {
+  const el = h('section', { class: 'panel account', 'aria-labelledby': 'account-title' });
+  const draw = () => {
     const state = account();
     const user = state.user;
     const focused = el.contains(document.activeElement) ? document.activeElement!.textContent : null;
@@ -111,36 +106,36 @@ export function accountSection() {
     }
     const out = h('p', { role: 'status' }, notice);
     fill(el, title, user ? [
-      h('p', {}, `Signed in as ${user.email}`),
+      h('p', { class: 'address' }, `Logged in as ${user.email}`),
       h('p', { class: 'small', id: 'sync-status', role: 'status', 'data-status': state.status }, statusText[state.status]),
       h('div', { class: 'row' },
+        h('button', { onclick: (e: Event) => void act(e.currentTarget as HTMLButtonElement, out, logOut) }, 'Log out'),
         h('button', { class: 'outline', onclick: () => void app.sync!.sync() }, 'Sync now'),
-        h('button', {
-          class: 'outline',
-          onclick: (e: Event) => void act(e.target as HTMLButtonElement, out, async () => {
-            notice = '';
-            if (!(await app.sync!.signOut(false))) {
-              confirmDialog('Not synced yet', 'Some progress has not reached your account. If you sign out now, it is lost.',
-                'Sign out anyway', 'Stay signed in', () => void app.sync!.signOut(true));
-            }
-          }),
-        }, 'Sign out'),
         h('button', { class: 'quiet', onclick: () => deleteAccount(user.google) }, 'Delete account')),
     ] : [
       h('p', {}, state.expired
-        ? 'Your session ended. Sign in again to keep syncing. Progress on this device is kept; signing in with a different account removes it.'
-        : 'Optional: sign in to keep your progress across devices.'),
+        ? 'Your session ended. Log in again to keep syncing. Progress on this device is kept; logging in with a different account removes it.'
+        : 'Optional: log in to keep your progress across devices.'),
       h('div', { class: 'row' },
-        h('button', { onclick: () => credentials(false) }, 'Sign in'),
-        h('button', { class: 'outline', onclick: () => credentials(true) }, 'Create account'),
+        h('a', { class: 'button', href: '#/login' }, 'Log in'),
+        h('a', { class: 'button outline', href: '#/login/create' }, 'Create account'),
         state.expired ? h('button', {
           class: 'quiet',
           onclick: () => confirmDialog('Remove from this device?', 'Progress that was not synced is lost. The account itself is not changed.',
             'Remove', 'Cancel', () => void app.sync!.removeLocal()),
         }, 'Remove from this device') : null),
     ], out);
-    if (focused) [...el.querySelectorAll('button')].find((b) => b.textContent === focused)?.focus();
+    if (focused) [...el.querySelectorAll<HTMLElement>('button, a')].find((b) => b.textContent === focused)?.focus();
   };
   draw();
-  return { el, update: () => draw() };
+  return { el, update: draw };
+}
+
+/** The short card beside the map on wide screens. */
+export function accountCard() {
+  const user = account().user;
+  return h('section', { class: 'panel', 'aria-labelledby': 'side-account' },
+    h('h2', { id: 'side-account' }, 'Account'),
+    user ? [h('p', { class: 'address' }, `Logged in as ${user.email}`), h('a', { class: 'button outline', href: '#/profile' }, 'Manage account')]
+      : [h('p', {}, 'Keep your progress on every device.'), h('a', { class: 'button', href: '#/login' }, 'Log in')]);
 }

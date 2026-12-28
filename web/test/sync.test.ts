@@ -199,4 +199,20 @@ describe('account sync', () => {
     await wait(DEBOUNCE_MS + 10);
     expect([cloud.docs.has('a'), auth.current, repo.progress, engine.state.expired]).toEqual([false, null, empty(), false]);
   });
+
+  it('asks for the confirmation at once, even while a sync is stuck', async () => {
+    await signIn('a');
+    let release = () => {};
+    cloud.update = () => new Promise<void>((resolve) => (release = resolve));
+    void engine.sync();
+    await wait();
+    const asked = vi.spyOn(auth, 'reauthenticate');
+    const done = engine.deleteAccount('right');
+    // Not queued behind the sync: a browser only allows the Google popup right after the click.
+    expect(asked).toHaveBeenCalledTimes(1);
+    release();
+    await wait();
+    await done;
+    expect(auth.current).toBeNull();
+  });
 });

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0
+
+- Log in is easy to find: a button in the header of every tab while logged out, an avatar with an account menu and "Log out" while logged in. The account card is at the top of the profile.
+- A full login screen with "Log in" and "Create account", a show-password button and "Continue as guest". "Sign in" is now called "Log in".
+- "Continue with Google", shown only in builds that configure it.
+- The web app uses the whole monitor: side navigation, a column for level, quests and review beside the map, and lessons, exams and the sandbox in two panes.
+- Fixed: stray and cut-off dots on the level map, squashed round nodes on Android, a dot on the empty level ring, "Skip" alone on its own line, and the feedback panel covering the lesson on large screens.
+
 ## 1.2.0
 
 - New game-like interface on Android and the web: four tabs (Learn, Practice, Trophies, Profile), a winding level map in chapters with their own colours, and a mascot.

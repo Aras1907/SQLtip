@@ -8,8 +8,8 @@ const live = {
   storageBucket: 'sqltip.firebasestorage.app',
 };
 
-/** See docs/FIREBASE.md before turning this on. */
-export const GOOGLE_SIGN_IN: boolean = false;
+/** "Continue with Google" is shown only when web/.env.local turns it on; see docs/FIREBASE.md. */
+export const GOOGLE_SIGN_IN = import.meta.env.VITE_GOOGLE_SIGN_IN === 'true';
 
 /** Set only in the e2e build; the production bundle contains neither the hosts nor the demo project. */
 export const emulators = import.meta.env.VITE_EMULATORS === '1' ? { host: '127.0.0.1', auth: 9099, firestore: 8080 } : null;

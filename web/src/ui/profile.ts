@@ -7,21 +7,23 @@ import { bar, levelFigures, levelRing } from './game';
 import { APK_URL } from './home';
 
 export function profile(): View {
-  const stats = h('div', { class: 'stack' });
+  const rank = h('section', { class: 'panel rank', 'aria-label': 'Level' });
+  const stats = h('section', { class: 'panel stats', 'aria-label': 'Statistics' });
   const section = accountSection();
   const draw = () => {
     const p = repository.progress;
     const f = levelFigures();
     const total = units.reduce((n, u) => n + u.exercises.length, 0);
     const solved = units.reduce((n, u) => n + rules.solvedCount(p, u), 0);
-    fill(stats,
-      h('section', { class: 'panel rank', 'aria-label': 'Level' },
+    fill(rank,
         levelRing(),
         h('div', { class: 'grow' },
           h('h2', {}, rules.rank(f.level)),
           h('p', { class: 'strong' }, `Level ${f.level}  ·  ${f.xp} XP`),
           bar(f.done, f.span, `Progress to level ${f.level + 1}`),
-          h('p', { class: 'small' }, `${f.left} XP to level ${f.level + 1}`))),
+          h('p', { class: 'small' }, `${f.left} XP to level ${f.level + 1}`)));
+    fill(stats,
+      h('h2', {}, 'Statistics'),
       h('p', {}, `Exercises solved: ${solved} of ${total}`),
       h('p', {}, `Current streak: ${f.streak} day(s)`),
       h('p', {}, `Longest streak: ${rules.longestStreak(p)} day(s)`));
@@ -40,7 +42,6 @@ export function profile(): View {
   }, 'Reset progress'));
   const links = h('p', { class: 'links' },
     h('a', { href: '#/privacy' }, 'Privacy'), h('a', { href: APK_URL }, 'Android app'), h('a', { href: 'https://github.com/Aras1907/SQLtip' }, 'Source'));
-  section.el.classList.add('panel');
   draw();
-  return { title: 'Profile', tab: 'profile', el: h('div', { class: 'stack' }, stats, section.el, reset, links), update: () => { draw(); section.update(); } };
+  return { title: 'Profile', tab: 'profile', el: h('div', { class: 'cards' }, rank, section.el, stats, h('div', { class: 'stack' }, reset, links)), update: () => { draw(); section.update(); } };
 }

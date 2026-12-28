@@ -53,11 +53,13 @@ Optional hardening in Google Cloud console, Credentials. It has not been tried w
 - Android key: Android apps, package `com.sqltip.app` with the SHA-1 of the release certificate (for debug builds, add `com.sqltip.app.debug` with the debug certificate). A debug build made without the emulators cannot sign in until that package is allowed.
 - Both: restrict to Identity Toolkit API, Token Service API and Cloud Firestore API.
 
-## Google sign-in (off, untested)
+## Google login (optional)
 
-The code is there behind a flag; it has not been run on Android or on the web.
+"Continue with Google" appears only when it is configured. The client id is not committed.
 
 1. Enable the Google provider in Authentication.
-2. Android: add the SHA-1 and SHA-256 of the signing certificates to the Android app in project settings. In `FirebaseConfig.kt` set `GOOGLE_WEB_CLIENT_ID` to the web client id that Firebase created and `GOOGLE_SIGN_IN = true`.
-3. Web: set `GOOGLE_SIGN_IN = true` in `web/src/sync/config.ts`, and in `firebase.json` extend the policy with `https://apis.google.com` in `script-src` and `frame-src https://sqltip.firebaseapp.com`.
-4. Test sign-in, account deletion (it asks for Google again) and the policy on both platforms.
+2. Android: add the SHA-1 and SHA-256 of the signing certificates (debug and release) to the Android apps in project settings. In `firebase.properties` set `googleWebClientId=` to the web client id that Firebase created for the provider.
+3. Web: in `web/.env.local` set `VITE_GOOGLE_SIGN_IN=true`. The content security policy in `firebase.json` already allows what the popup needs: `https://apis.google.com` in `script-src` and `frame-src https://sqltip.firebaseapp.com`.
+4. Test login, log out and account deletion (it asks Google again) on both platforms.
+
+The web flow is tested against the Auth emulator only, and the Android flow has not been run against Google. With the real service, a Google login for a Gmail address whose password account never verified its email can replace the password login; the account and its progress stay the same.

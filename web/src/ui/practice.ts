@@ -10,27 +10,35 @@ export function dayBounds(): [number, number] {
   return [new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime()];
 }
 
+/** [id] keeps the labels apart where the card appears a second time, beside the map. */
+export function reviewCard(id = 'review-title') {
+  const review = rules.reviewQueue(repository.progress);
+  return h('section', { class: 'panel', 'aria-labelledby': id },
+    h('h2', { id }, 'Daily review'),
+    review.length
+      ? [h('p', {}, `${review.length} to revisit from past mistakes`), h('a', { class: 'button', href: `#/review/${review.join(',')}` }, 'Start review')]
+      : emptyState('Nothing to review. Mistakes come back here.'));
+}
+
+export function questCard(id = 'quests-title') {
+  const quests = rules.quests(repository.progress, ...dayBounds());
+  return quests.length > 0 && h('section', { class: 'panel', 'aria-labelledby': id },
+    h('h2', { id }, "Today's quests"),
+    h('ul', { class: 'plain' }, quests.map((q) => {
+      const done = q.done >= q.target;
+      return h('li', { class: `quest${done ? ' done' : ''}`, 'data-quest': q.id },
+        h('span', { class: 'dot' }, icon(done ? 'check' : 'star', done ? 'Done' : undefined)),
+        h('span', { class: 'grow' }, h('span', { class: 'strong' }, q.title), bar(q.done, q.target, q.title)),
+        h('span', { class: 'count' }, `${q.done}/${q.target}`));
+    })));
+}
+
 export function practice(): View {
-  const el = h('div', { class: 'stack' });
+  const el = h('div', { class: 'cards' });
   const draw = () => {
-    const p = repository.progress;
-    const review = rules.reviewQueue(p);
-    const quests = rules.quests(p, ...dayBounds());
     fill(el,
-      h('section', { class: 'panel', 'aria-labelledby': 'review-title' },
-        h('h2', { id: 'review-title' }, 'Daily review'),
-        review.length
-          ? [h('p', {}, `${review.length} to revisit from past mistakes`), h('a', { class: 'button', href: `#/review/${review.join(',')}` }, 'Start review')]
-          : emptyState('Nothing to review. Mistakes come back here.')),
-      quests.length > 0 && h('section', { class: 'panel', 'aria-labelledby': 'quests-title' },
-        h('h2', { id: 'quests-title' }, "Today's quests"),
-        h('ul', { class: 'plain' }, quests.map((q) => {
-          const done = q.done >= q.target;
-          return h('li', { class: `quest${done ? ' done' : ''}`, 'data-quest': q.id },
-            h('span', { class: 'dot' }, icon(done ? 'check' : 'star', done ? 'Done' : undefined)),
-            h('span', { class: 'grow' }, h('span', { class: 'strong' }, q.title), bar(q.done, q.target, q.title)),
-            h('span', { class: 'count' }, `${q.done}/${q.target}`));
-        }))),
+      reviewCard(),
+      questCard(),
       h('section', { class: 'panel', 'aria-labelledby': 'sandbox-title' },
         h('h2', { id: 'sandbox-title' }, 'Sandbox'),
         h('p', {}, 'Try any query on the shop database.'),

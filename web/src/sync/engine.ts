@@ -7,14 +7,18 @@ export interface AccountUser { uid: string; email: string; google: boolean }
 /** Messages never say whether an email address is registered. */
 export const authMessages = {
   BAD_CREDENTIALS: 'Email or password is incorrect.',
-  CANNOT_CREATE: 'Could not create an account with these details. If you already have one, sign in or reset your password.',
+  CANNOT_CREATE: 'Could not create an account with these details. If you already have one, log in or reset your password.',
   WEAK_PASSWORD: 'Choose a longer password (at least 6 characters).',
   BAD_EMAIL: 'That does not look like an email address.',
   NETWORK: 'No connection. Check your network and try again.',
   TOO_MANY: 'Too many attempts. Wait a little and try again.',
-  RECENT_LOGIN: 'Sign in again, then retry.',
-  EXPIRED: 'Your session has ended. Sign in again.',
-  CANCELLED: 'Sign-in was cancelled.',
+  RECENT_LOGIN: 'Log in again, then retry.',
+  EXPIRED: 'Your session has ended. Log in again.',
+  CANCELLED: 'Log in was cancelled.',
+  POPUP_BLOCKED: 'Your browser blocked the Google window. Allow pop-ups for this site, then try again.',
+  NO_GOOGLE_ACCOUNT: 'No Google account on this device. Add one in Android settings, or use email.',
+  OTHER_METHOD: 'This email already has a password account. Log in with your password instead.',
+  USER_MISMATCH: 'That is a different Google account. Choose the one you are logged in with.',
   UNKNOWN: 'Something went wrong. Please try again.',
 } as const;
 export type AuthError = keyof typeof authMessages;
@@ -218,10 +222,14 @@ export class SyncEngine {
 
   /** Deletes the cloud document and then the login. Needs a fresh password (or Google popup). */
   deleteAccount(password: string | null): Promise<void> {
+    const user = this.state.user;
+    if (!user) return Promise.reject(new AccountError('EXPIRED'));
+    // Before the lock: a browser only allows the Google popup shortly after the click, so a running sync must not delay it.
+    const confirmed = this.auth.reauthenticate(password);
+    confirmed.catch(() => {}); // reported by the await below
     return this.lock(async () => {
-      const user = this.state.user;
-      if (!user) throw new AccountError('EXPIRED');
-      await this.auth.reauthenticate(password);
+      await confirmed;
+      if (this.state.user?.uid !== user.uid) throw new AccountError('EXPIRED');
       try {
         await withTimeout(this.cloud.delete(user.uid));
       } catch (e) {

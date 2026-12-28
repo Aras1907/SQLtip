@@ -135,6 +135,9 @@ test('a runaway query is stopped and the page stays usable', async ({ page }) =>
   await page.locator('textarea').press('Control+Enter');
   await expect(page.getByText('1 row(s).')).toBeVisible();
   await expect(page.getByRole('cell', { name: '42' })).toBeVisible();
+  // The schema stands beside the editor on a wide window and opens as a dialog on a narrow one.
+  await expect(page.locator('.schema-pane').getByRole('heading', { name: 'products' })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 780 });
   await page.getByRole('button', { name: 'Schema' }).click();
   await expect(page.getByRole('dialog').getByRole('heading', { name: 'products' })).toBeVisible();
   await page.keyboard.press('Escape');
@@ -232,7 +235,7 @@ test('analyst track: switch, number exercise with trap feedback, chart, exam, re
   await mapNode(page, 'a01').click();
   await page.getByRole('dialog').getByRole('link', { name: 'Start' }).click();
   const [first, , third] = analyst(1).exercises;
-  await expect(page.getByText(analyst(1).advice)).toBeVisible();
+  await expect(page.locator('main').getByText(analyst(1).advice)).toBeVisible();
   await begin(page);
   await answer(page, first);
   await check(page);
@@ -298,7 +301,7 @@ async function seedAllButLast(page: Page, extraReviews = 0) {
 test('tabs, the node sheet and the close button', async ({ page }) => {
   await page.goto('/');
   const tabs = page.getByRole('navigation', { name: 'Main' });
-  await expect(tabs.getByRole('link')).toHaveText(['Learn', 'Practice', 'Trophies', 'Profile']);
+  await expect(tabs.locator(':scope > a')).toHaveText(['Learn', 'Practice', 'Trophies', 'Profile']);
   for (const [name, heading] of [['Practice', "Today's quests"], ['Trophies', 'Boss trophies'], ['Profile', 'Account']]) {
     await tabs.getByRole('link', { name }).click();
     await expect(tabs.getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
@@ -460,17 +463,20 @@ test('text stays readable on every chapter colour', async ({ browser }) => {
 const password = 'correct horse 42';
 const synced = (page: Page) => expect(page.locator('#sync-status')).toHaveAttribute('data-status', 'synced', { timeout: 15_000 });
 
-async function credentials(page: Page, button: string, email: string, secret = password) {
+const main = (page: Page) => page.locator('main');
+/** Log in or create an account from the profile; success returns there. */
+async function credentials(page: Page, mode: 'Log in' | 'Create account', email: string, secret = password) {
   await page.goto('/#/profile');
-  await page.getByRole('button', { name: button }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Email').fill(email);
-  await dialog.getByLabel('Password').fill(secret);
-  await dialog.getByRole('button', { name: button === 'Sign in' ? 'Sign in' : 'Create', exact: true }).click();
+  await main(page).getByRole('link', { name: mode }).click();
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(secret);
+  await page.locator('form button[type=submit]').click();
 }
+const loginError = (page: Page) => page.locator('form [role=alert]');
 const signOut = async (page: Page) => {
-  await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await page.goto('/#/profile');
+  await main(page).getByRole('button', { name: 'Log out' }).click();
+  await expect(main(page).getByRole('link', { name: 'Log in' })).toBeVisible();
 };
 const documents = async (page: Page) => {
   const response = await page.request.get('http://127.0.0.1:8080/v1/projects/demo-sqltip/databases/(default)/documents/users', { headers: { authorization: 'Bearer owner' } });
@@ -493,7 +499,7 @@ test('accounts: guest progress, no leakage, two devices, reset, password reset, 
   await solveOne(page, 0);
   await credentials(page, 'Create account', 'ann@example.com');
   await synced(page);
-  await expect(page.getByText('Signed in as ann@example.com')).toBeVisible();
+  await expect(main(page).getByText('Logged in as ann@example.com')).toBeVisible();
   expect(await solvedIds(page)).toEqual([id(0)]);
   expect(await documents(page)).toHaveLength(1);
 
@@ -506,31 +512,30 @@ test('accounts: guest progress, no leakage, two devices, reset, password reset, 
   await signOut(page);
 
   await credentials(page, 'Create account', 'ann@example.com');
-  await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(/Could not create an account with these details/);
-  await page.keyboard.press('Escape');
-  await credentials(page, 'Sign in', 'ann@example.com', 'wrong password');
-  await expect(page.getByRole('dialog').getByRole('alert')).toHaveText('Email or password is incorrect.');
-  await page.keyboard.press('Escape');
-  await credentials(page, 'Sign in', 'nobody@example.com', 'wrong password');
-  await expect(page.getByRole('dialog').getByRole('alert')).toHaveText('Email or password is incorrect.');
+  await expect(loginError(page)).toHaveText(/Could not create an account with these details/);
+  await credentials(page, 'Log in', 'ann@example.com', 'wrong password');
+  await expect(loginError(page)).toHaveText('Email or password is incorrect.');
+  await credentials(page, 'Log in', 'nobody@example.com', 'wrong password');
+  await expect(loginError(page)).toHaveText('Email or password is incorrect.');
   await page.getByRole('button', { name: 'Forgot password?' }).click();
-  await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(/If an account exists/);
-  await page.getByRole('dialog').getByLabel('Email').fill('ann@example.com');
+  await expect(loginError(page)).toHaveText(/If an account exists/);
+  await expect(loginError(page)).not.toHaveClass(/error/);
+  await page.getByLabel('Email').fill('ann@example.com');
   await page.getByRole('button', { name: 'Forgot password?' }).click();
-  await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(/If an account exists/);
+  await expect(loginError(page)).toHaveText(/If an account exists/);
   await expect.poll(async () => (await (await page.request.get('http://127.0.0.1:9099/emulator/v1/projects/demo-sqltip/oobCodes')).json()).oobCodes.map((c: any) => c.email))
     .toEqual(['ann@example.com']);
-  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: 'Close' }).click();
 
   // A second device.
   const other = await newContext(browser);
   const phone = await other.newPage();
-  await credentials(phone, 'Sign in', 'ann@example.com');
+  await credentials(phone, 'Log in', 'ann@example.com');
   await synced(phone);
   expect(await solvedIds(phone)).toEqual([id(0)]);
   await solveOne(phone, 1);
   await expect.poll(async () => (await documents(page)).some((d) => d.fields.progress.stringValue.includes(id(1)))).toBe(true);
-  await credentials(page, 'Sign in', 'ann@example.com');
+  await credentials(page, 'Log in', 'ann@example.com');
   await synced(page);
   await expect.poll(() => solvedIds(page)).toEqual([id(0), id(1)]);
 
@@ -539,9 +544,9 @@ test('accounts: guest progress, no leakage, two devices, reset, password reset, 
   await solveOne(phone, 2);
   await phone.goto('/#/profile');
   await expect(phone.locator('#sync-status')).toHaveAttribute('data-status', 'offline', { timeout: 20_000 });
-  await phone.getByRole('button', { name: 'Sign out' }).click();
+  await main(phone).getByRole('button', { name: 'Log out' }).click();
   await expect(phone.getByRole('dialog')).toContainText('has not reached your account');
-  await phone.getByRole('button', { name: 'Stay signed in' }).click();
+  await phone.getByRole('button', { name: 'Stay logged in' }).click();
   problems.splice(0, problems.length, ...problems.filter((p) => !p.includes('ERR_INTERNET_DISCONNECTED')));
   await other.setOffline(false);
   await synced(phone);
@@ -572,12 +577,218 @@ test('accounts: guest progress, no leakage, two devices, reset, password reset, 
   expect(await documents(page)).toHaveLength(1);
   // The other device notices and does not recreate the data.
   await phone.getByRole('button', { name: 'Sync now' }).click().catch(() => {});
-  await expect(phone.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await expect(main(phone).getByRole('link', { name: 'Log in' })).toBeVisible();
   expect(await documents(page)).toHaveLength(1);
-  await credentials(page, 'Sign in', 'ann@example.com');
-  await expect(page.getByRole('dialog').getByRole('alert')).toHaveText('Email or password is incorrect.');
+  await credentials(page, 'Log in', 'ann@example.com');
+  await expect(loginError(page)).toHaveText('Email or password is incorrect.');
   await other.close();
 });
+
+/** The Auth emulator's own "Google" popup: pick a listed account or make one. */
+async function googlePopup(page: Page, start: () => Promise<unknown>) {
+  const [popup] = await Promise.all([page.waitForEvent('popup'), start()]);
+  await popup.waitForLoadState();
+  return popup;
+}
+async function newGoogleAccount(popup: Page, email: string) {
+  await popup.getByRole('button', { name: /add new account/i }).click();
+  await popup.locator('#email-input').fill(email);
+  await popup.locator('#display-name-input').fill('Test Person');
+  await popup.locator('#sign-in').click();
+}
+const pickGoogleAccount = (popup: Page, email: string) => popup.locator('li', { hasText: email }).click();
+const clearAccounts = async (page: Page) => {
+  await page.request.delete('http://127.0.0.1:9099/emulator/v1/projects/demo-sqltip/accounts');
+  await page.request.delete('http://127.0.0.1:8080/emulator/v1/projects/demo-sqltip/databases/(default)/documents');
+};
+
+test('login screen: header button, create, account menu, log out, log in from a lesson', async ({ page }) => {
+  await clearAccounts(page);
+  await page.setViewportSize({ width: 390, height: 780 });
+  const headerLogin = page.locator('header').getByRole('link', { name: 'Log in' });
+  for (const tab of ['', 'practice', 'trophies', 'profile']) {
+    await page.goto(`/#/${tab}`);
+    await expect(headerLogin, tab).toBeVisible();
+  }
+  // The account card comes directly after the rank card.
+  await expect(page.locator('.cards > .rank + .account')).toBeVisible();
+
+  await page.goto('/#/practice');
+  await headerLogin.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Log in' })).toBeVisible();
+  const email = page.getByLabel('Email');
+  const secret = page.getByLabel('Password', { exact: true });
+  await expect(email).toHaveAttribute('autocomplete', 'username');
+  await expect(secret).toHaveAttribute('autocomplete', 'current-password');
+  await page.locator('form').getByRole('group').getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Create account' })).toBeVisible();
+  await expect(secret).toHaveAttribute('autocomplete', 'new-password');
+  await expect(page.getByRole('button', { name: 'Forgot password?' })).toBeHidden();
+
+  await secret.press('Enter');
+  await expect(loginError(page)).toHaveText('Enter your email and password.');
+  await email.fill('cara@example.com');
+  await secret.fill('123');
+  await secret.press('Enter');
+  await expect(loginError(page)).toHaveText(/at least 6 characters/);
+  await expect(secret).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Show password' }).click();
+  await expect(secret).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: 'Hide password' }).click();
+  await secret.fill(password);
+  await secret.press('Enter');
+
+  // Back where we were, now with the initial in the header.
+  await expect(page.getByRole('heading', { level: 1, name: 'Practice' })).toBeVisible();
+  const avatar = page.locator('header').getByRole('button', { name: 'Account: cara@example.com' });
+  await expect(avatar).toHaveText('C');
+  await expect(headerLogin).toHaveCount(0);
+  expect(await page.evaluate((p) => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]).includes(p), password)).toBe(false);
+  await avatar.click();
+  await expect(page.getByRole('dialog')).toContainText('Logged in as cara@example.com');
+  await page.getByRole('dialog').getByRole('button', { name: 'Log out' }).click();
+  await expect(headerLogin).toBeVisible();
+
+  // Guests can leave the login screen, and logging in returns to the lesson it came from.
+  await headerLogin.click();
+  await page.getByRole('button', { name: 'Continue as guest' }).click();
+  await expect(headerLogin).toBeVisible();
+  await page.goto('/#/sandbox');
+  await page.goto('/#/login');
+  await page.getByLabel('Email').fill('cara@example.com');
+  await page.getByLabel('Password', { exact: true }).fill('wrong password');
+  await page.locator('form button[type=submit]').click();
+  await expect(loginError(page)).toHaveText('Email or password is incorrect.');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.locator('form button[type=submit]').click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Sandbox' })).toBeVisible();
+  // A logged-in visitor of the login address gets the profile.
+  await page.goto('/#/login');
+  await expect(main(page).getByText('Logged in as cara@example.com')).toBeVisible();
+});
+
+test('google: cancel, blocked popup, success, an email with a password, delete', async ({ page }) => {
+  test.setTimeout(150_000);
+  await clearAccounts(page);
+  await page.goto('/#/login');
+  const google = page.getByRole('button', { name: 'Continue with Google' });
+
+  const closed = await googlePopup(page, () => google.click());
+  await closed.close();
+  await expect(loginError(page)).toHaveText('Log in was cancelled.', { timeout: 20_000 });
+  await expect(google).toBeEnabled();
+
+  await page.evaluate(() => { (window as any).realOpen = window.open; window.open = () => null; });
+  await google.click();
+  await expect(loginError(page)).toHaveText(/blocked the Google window/);
+  await page.evaluate(() => { window.open = (window as any).realOpen; });
+
+  const popup = await googlePopup(page, () => google.click());
+  await newGoogleAccount(popup, 'gina@example.com');
+  await expect(page.getByRole('heading', { level: 1, name: 'SQLtip' })).toBeAttached();
+  await page.goto('/#/profile');
+  await synced(page);
+  await expect(main(page).getByText('Logged in as gina@example.com')).toBeVisible();
+  expect(await documents(page)).toHaveLength(1);
+
+  // Deleting asks Google again; closing that window keeps the account.
+  await page.getByRole('button', { name: 'Delete account' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Password')).toHaveCount(0);
+  const refused = await googlePopup(page, () => dialog.getByRole('button', { name: 'Delete' }).click());
+  await refused.close();
+  await expect(dialog.getByRole('alert')).toHaveText('Log in was cancelled.', { timeout: 20_000 });
+  expect(await documents(page)).toHaveLength(1);
+  const again = await googlePopup(page, () => dialog.getByRole('button', { name: 'Delete' }).click());
+  await pickGoogleAccount(again, 'gina@example.com');
+  await expect(page.getByText('Your account and its cloud data were deleted.')).toBeVisible();
+  expect(await documents(page)).toHaveLength(0);
+
+  // Google with the address of a password account: either the same account or a clear refusal, never a second one.
+  await credentials(page, 'Create account', 'pat@example.com');
+  await synced(page);
+  await signOut(page);
+  await page.goto('/#/login');
+  const same = await googlePopup(page, () => google.click());
+  await newGoogleAccount(same, 'pat@example.com');
+  // Google vouches for the address, so the emulator hands the same account to Google: still one account, one document.
+  await expect(page.locator('header .avatar')).toBeVisible({ timeout: 20_000 });
+  expect(await documents(page)).toHaveLength(1);
+});
+
+for (const [width, height] of [[320, 640], [390, 780], [820, 1180], [1366, 768], [1920, 1080], [2560, 1440]] as const) {
+  test(`layout at ${width}x${height}`, async ({ browser }) => {
+    const context = await newContext(browser, { viewport: { width, height } });
+    const page = await context.newPage();
+    const wide = width >= 1100;
+    const fits = async (where: string) =>
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), where).toBeLessThanOrEqual(0);
+    const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
+
+    // An empty level ring draws no arc (a round cap would leave a dot).
+    await page.goto('/');
+    await expect(page.locator('.ring-fill')).toHaveCount(0);
+    for (const tab of ['', 'practice', 'trophies', 'profile', 'login']) {
+      await page.goto(`/#/${tab}`);
+      await fits(tab);
+    }
+    await seed(page, 3, ['bronze']);
+    await page.goto('/#/');
+    await mapNode(page, 'u04').waitFor();
+    await fits('map');
+    await expect(page.locator('.home > .side')).toBeVisible({ visible: wide });
+    if (wide) expect((await box('.home > .side')).x).toBeGreaterThan((await box('.home > .stack')).x + (await box('.home > .stack')).width);
+    if (width >= 700) await expect(page.locator('nav.tabs')).toHaveCSS('flex-direction', 'column');
+    // The path: whole dots that touch no node, label, bubble or star.
+    const clashes = await page.evaluate(() => {
+      const rects = (s: string) => [...document.querySelectorAll(s)].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+      const others = rects('.map .face, .map .name, .map .bubble, .map .node .stars, .map .guide svg, .banner');
+      return rects('.road circle').filter((d) => others.some((r) => d.left < r.right && d.right > r.left && d.top < r.bottom && d.bottom > r.top)).length;
+    });
+    expect(clashes).toBe(0);
+    await expect(page.locator('.road circle')).not.toHaveCount(0);
+    for (const face of await page.locator('li:not(.boss-level) .face').all()) {
+      const r = (await face.boundingBox())!;
+      expect(Math.abs(r.width - r.height)).toBeLessThan(1);
+    }
+
+    await page.goto('/#/unit/u04');
+    await begin(page);
+    await answer(page, unit(4).exercises[0], 'SELECT 1');
+    // Skip stands with other controls, not alone on a row.
+    const skip = await box('.actions button:text-is("Skip")');
+    const hint = await box('.actions button:has-text("Hint")');
+    expect(Math.abs(skip.y - hint.y) < 8 || width < 420).toBe(true);
+    await check(page);
+    await expect(feedback(page)).toBeVisible();
+    await page.waitForTimeout(600);
+    await fits('feedback');
+    const task = await box('.panes > .task');
+    const panel = await box('.feedback');
+    const actions = await box('.actions');
+    const editor = await box('.panes textarea, .panes .question input, .panes .question .options');
+    if (wide) {
+      expect(panel.x).toBeGreaterThanOrEqual(task.x + task.width);
+      await expect(page.locator('.schema-pane h2')).toBeVisible();
+      await expect(page.locator('.schema-open')).toBeHidden();
+    } else {
+      // Below the task, never over it, and no wider than the column (phones bleed to the screen edges).
+      expect(panel.y).toBeGreaterThanOrEqual(actions.y + actions.height - 1);
+      expect(panel.y).toBeGreaterThanOrEqual(editor.y + editor.height);
+      if (width >= 700) expect(panel.width).toBeLessThanOrEqual(task.width + 1);
+      await expect(page.locator('.schema-pane')).toBeHidden();
+    }
+    for (const route of ['sandbox', 'exam/bronze', 'privacy']) {
+      await page.goto(`/#/${route}`);
+      await fits(route);
+    }
+    await page.getByRole('link', { name: 'Close' }).waitFor();
+    // Bounded line length on large screens.
+    await page.goto('/#/exam/bronze');
+    expect((await box('main > *')).width).toBeLessThanOrEqual(wide ? width * 0.6 : width);
+    await context.close();
+  });
+}
 
 for (const scheme of ['light', 'dark'] as const) {
   for (const [size, viewport] of [['320', { width: 320, height: 640 }], ['390', { width: 390, height: 780 }], ['desktop', { width: 1280, height: 860 }]] as const) {
@@ -618,11 +829,10 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.waitForTimeout(1200); // past the entrance animations
       await shot('5-result');
       await page.goto('/#/profile');
-      await page.getByRole('button', { name: 'Sign in' }).waitFor();
+      await main(page).getByRole('link', { name: 'Log in' }).waitFor();
       await shot('6-profile');
-      await page.getByRole('button', { name: 'Create account' }).click();
-      await shot('7-dialog');
-      await page.keyboard.press('Escape');
+      await page.goto('/#/login');
+      await shot('7-login');
       await page.goto('/#/sandbox');
       await page.getByRole('button', { name: 'Run', exact: true }).click();
       await page.getByText('row(s).').waitFor();

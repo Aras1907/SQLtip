@@ -162,12 +162,13 @@ fun ProfileScreen(model: AppViewModel) {
                 }
             }
         }
+        // Directly under the rank, so that logging in is easy to find.
+        if (model.sync != null) GameCard(Modifier.testTag("account")) { AccountSection(model, model.sync) }
         val total = model.content.units.sumOf { it.exercises.size }
         val solved = model.content.units.sumOf { Rules.solvedCount(progress, it) }
         Text("Exercises solved: $solved of $total")
         Text("Current streak: ${Rules.streak(progress.activeDays.keys, model.today())} day(s)")
         Text("Longest streak: ${Rules.longestStreak(progress.activeDays.keys)} day(s)")
-        if (model.sync != null) GameCard { AccountSection(model, model.sync) }
         GameButton("Reset progress", { confirmReset = true }, secondary = true)
     }
     val signedIn = model.sync?.account?.collectAsState()?.value?.user != null

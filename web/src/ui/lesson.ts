@@ -4,9 +4,9 @@ import { get, has } from '../progress/progress';
 import * as rules from '../progress/rules';
 import { mascot } from './art';
 import { failures, feedback, now, repository, revealedInReview, runner, shown, today, type View } from './context';
-import { codeBlock, fill, h, resultTable, rich } from './dom';
-import { confetti, levelFigures, stars } from './game';
-import { question, schemaButton } from './question';
+import { codeBlock, fill, h, placeDock, resultTable, rich } from './dom';
+import { confetti, levelFigures, stars, twoPanes } from './game';
+import { question, schemaButton, schemaPane } from './question';
 import { answered, computation } from './solution';
 
 /** The panel that rises after a check: the outcome, the whole explanation (it scrolls) and one button. */
@@ -44,7 +44,7 @@ export const reviewView = (ids: Exercise[]): View => lesson(null, ids, 0, true);
 
 function lesson(unit: Unit | null, list: Exercise[], start: number, review: boolean): View {
   let index = start;
-  let page: { el: HTMLElement; refresh(): void } | null = null;
+  let page: { el: HTMLElement; refresh(): void; destroy(): void } | null = null;
   // As the lesson was entered, to know what happened during it.
   const startLevel = levelFigures().level;
   const wasComplete = !!unit && rules.complete(repository.progress, unit);
@@ -56,7 +56,7 @@ function lesson(unit: Unit | null, list: Exercise[], start: number, review: bool
     return combo;
   };
   const el = h('div', { class: 'lesson' });
-  const view: View = { title: '', el, accent: unit ? chapterOf(unit) : undefined, update: () => page?.refresh() };
+  const view: View = { title: '', el, accent: unit ? chapterOf(unit) : undefined, update: () => page?.refresh(), destroy: () => page?.destroy() };
 
   const show = (title: string, content: HTMLElement) => {
     view.title = title;
@@ -64,11 +64,16 @@ function lesson(unit: Unit | null, list: Exercise[], start: number, review: bool
     setTitle(title);
   };
 
-  function briefing(reopened: boolean) {
+  const leavePage = () => {
+    page?.destroy();
     page = null;
+  };
+
+  function briefing(reopened: boolean) {
+    leavePage();
     const card = unit!.card;
     const go = () => { open(); el.querySelector<HTMLElement>('.prompt')?.focus(); };
-    show('Briefing', h('div', { class: 'stack fill' },
+    show('Briefing', h('div', { class: 'stack fill narrow' },
       h('div', { class: 'centre' }, mascot('idle', 'large')),
       h('h2', {}, unit!.title),
       h('div', { class: 'panel' }, h('p', {}, rich(card.text)), codeBlock(card.example), card.note ? h('p', { class: 'small' }, rich(card.note)) : null),
@@ -77,13 +82,13 @@ function lesson(unit: Unit | null, list: Exercise[], start: number, review: bool
   }
 
   function complete() {
-    page = null;
+    leavePage();
     const p = repository.progress;
     const f = levelFigures();
     const next = rules.current(p, unit!.track ?? 'sql');
     const boss = next !== null && rules.chapters(unit!.track ?? 'sql').some((c) => c.exam?.id === next);
     const heading = h('h2', { tabindex: -1 }, unit!.title);
-    show('Level complete', h('div', { class: 'stack fill complete' },
+    show('Level complete', h('div', { class: 'stack fill complete narrow' },
       h('div', { class: 'centre stack' },
         mascot('celebrating', 'large'),
         heading,
@@ -121,6 +126,7 @@ function lesson(unit: Unit | null, list: Exercise[], start: number, review: bool
 
   function open() {
     const exercise = list[index];
+    leavePage();
     page = exercisePage({
       unit, exercise, review, index, list, go, onward, count,
       briefing: () => { briefing(true); el.querySelector<HTMLElement>('.begin')?.focus(); },
@@ -152,11 +158,12 @@ function exercisePage(o: {
   const solvedNote = h('p', { class: 'small strong' }, 'Solved. Practising again earns no XP.');
   const actions = h('div', { class: 'row' });
   const help = h('div', { class: 'stack' });
-  const nav = h('div', { class: 'row' });
+  const nav = h('div', { class: 'row end nav' });
   const live = h('div', { role: 'status' });
   const checkButton = h('button', { id: 'check', class: 'primary-action', onclick: () => void check() }, 'Check');
-  const checkBar = h('div', { class: 'check-bar' }, checkButton);
-  const dock = h('div', { class: 'dock' }, live, checkBar);
+  const dock = h('div', { class: 'dock check-bar' }, checkButton);
+  const schema = schemaPane(exercise);
+  const wide = twoPanes();
 
   const dismiss = () => {
     const grade = feedback.get(key);
@@ -227,7 +234,7 @@ function exercisePage(o: {
         right ? o.onward : () => { dismiss(); focusAnswer(); }));
     } else if (!panel) fill(live);
     drawn = panel ? grade : null;
-    checkBar.hidden = panel;
+    dock.hidden = panel;
     checkButton.disabled = busy;
     checkButton.textContent = busy ? 'Checking...' : 'Check';
   }
@@ -260,10 +267,15 @@ function exercisePage(o: {
     gained = levelFigures().xp - before;
     drawn = null;
     refresh();
+    // In one column the panel sits below the task, never over it, so bring it into sight.
+    if (!wide.matches) live.scrollIntoView({ block: 'nearest' });
     live.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
   }
 
   refresh();
-  const el = h('div', { class: 'stack fill' }, top, solvedNote, input.el, actions, help, nav, dock);
-  return { el, refresh };
+  // The row with the hints also holds Previous and Skip, so neither stands alone.
+  const task = h('div', { class: 'task stack' }, solvedNote, input.el, h('div', { class: 'row actions' }, actions, nav));
+  const side = h('div', { class: 'side stack' }, live, help, schema.el);
+  const el = h('div', { class: 'panes fill' }, top, task, side);
+  return { el, refresh, destroy: placeDock(wide, dock, task, el, schema.load) };
 }

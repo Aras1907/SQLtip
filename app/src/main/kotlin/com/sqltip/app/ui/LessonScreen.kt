@@ -237,6 +237,11 @@ private fun ExercisePage(
             }
             SchemaButton(model.content.dataset(exercise.dataset))
             if (grade != null && !open) TextButton(onClick = { focus.clearFocus(); dismissed = null }) { Text("Show feedback") }
+            // In the same row as the hints, so that Skip never stands alone.
+            if (onPrevious != null) TextButton(onClick = onPrevious) { Text("Previous") }
+            if (onNext != null) TextButton(onClick = onNext) { Text(if (solved && !review) "Next" else "Skip") }
+            // The way on when the feedback panel is gone, as after a restart.
+            else if (solved && !review && !open) TextButton(onClick = onContinue) { Text("Finish") }
         }
         if (hintShown) Text(rich("Hint: ${exercise.hint}"))
         if (solutionShown) {
@@ -245,13 +250,6 @@ private fun ExercisePage(
             if (exercise.type == ExerciseType.number) Computation(exercise)
             Text(rich(exercise.explain))
             input.editor?.let { editor -> TextButton(onClick = { editor.set(exercise.solution) }) { Text("Copy into editor") } }
-        }
-
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (onPrevious != null) TextButton(onClick = onPrevious) { Text("Previous") }
-            if (onNext != null) TextButton(onClick = onNext) { Text(if (solved && !review) "Next" else "Skip") }
-            // The way on when the feedback panel is gone, as after a restart.
-            else if (solved && !review && !open) TextButton(onClick = onContinue) { Text("Finish") }
         }
     }
 }

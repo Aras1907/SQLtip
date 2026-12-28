@@ -4,6 +4,9 @@ import { icon, mascot, svg } from './art';
 import { repository, today } from './context';
 import { h } from './dom';
 
+/** Room for two panes; the same condition as in style.css. */
+export const twoPanes = () => matchMedia('(min-width: 68.75rem) and (min-height: 30rem)');
+
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function levelFigures() {
@@ -21,7 +24,8 @@ export function levelRing() {
   return h('span', { class: 'ring' },
     svg('svg', { viewBox: '0 0 48 48', 'aria-hidden': 'true' },
       svg('circle', { cx: 24, cy: 24, r: 21, class: 'ring-back' }),
-      svg('circle', { cx: 24, cy: 24, r: 21, class: 'ring-fill', 'stroke-dasharray': `${(f.done / f.span) * length} ${length}`, transform: 'rotate(-90 24 24)' })),
+      // A round line cap would draw a dot for an empty arc.
+      ...(f.done === 0 ? [] : [svg('circle', { cx: 24, cy: 24, r: 21, class: 'ring-fill', 'stroke-dasharray': `${(f.done / f.span) * length} ${length}`, transform: 'rotate(-90 24 24)' })])),
     h('span', { 'aria-hidden': 'true' }, f.level));
 }
 

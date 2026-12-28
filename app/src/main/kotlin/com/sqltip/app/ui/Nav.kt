@@ -101,6 +101,7 @@ fun TabPage(
     Page(
         title,
         header = header,
+        actions = { AccountButton(model) },
         rail = if (wide) ({ SideRail(model) }) else null,
         bottom = { if (!wide) BottomTabs(model) },
         scroll = scroll,

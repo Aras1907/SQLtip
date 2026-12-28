@@ -49,6 +49,7 @@ npm run test:e2e                 # same, plus: npx playwright install --only-she
 - `merge(a, b)` must stay idempotent and commutative. Store facts; derive XP, stars, streaks and badges.
 - A change to the stored progress format bumps `VERSION` on both platforms; older clients must never overwrite newer data.
 - Accounts stay optional. One account's data must never reach another account.
+- Say "Log in", "Log out" and "Create account", not "Sign in". Google login is off unless configured (`googleWebClientId`, `VITE_GOOGLE_SIGN_IN`).
 - Web: no `innerHTML` with dynamic data (build nodes with `h()`); the CSP in `firebase.json` allows no inline script or style.
 - The look is shared: colours in `ui/Theme.kt` and `style.css`, icons and the mascot in `ui/Art.kt` and `ui/art.ts`. Change both. Text must meet WCAG AA on every chapter colour (tested).
 - Animations are short, never delay input and are skipped when the system asks for reduced motion. State is never shown by colour alone.
@@ -76,4 +77,5 @@ npm run test:e2e                 # same, plus: npx playwright install --only-she
 - kotlinx.serialization leaves default values out of the stored JSON; the TypeScript parser fills them in.
 - `buildToolsVersion` is pinned; without it the Android Gradle plugin downloads an older one.
 - On short screens with the keyboard open, `Page` drops the top bar (`cramped()`), or the editor is hidden. With the keyboard open in an SQL field the Check bar is hidden too: the quick-insert row has the run button.
+- Web layouts are CSS only (43.75rem rail, 68.75rem two panes); `ui/game.ts` `twoPanes` must match the CSS breakpoint.
 - The web feedback panel closes when the answer changes. Text fields also fire `change` when focus moves to the panel, so only radios are listened to for it.

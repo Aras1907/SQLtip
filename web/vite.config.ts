@@ -13,6 +13,6 @@ export default defineConfig(({ command, mode }) => {
     worker: { format: 'es' },
     optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'] },
     server: { fs: { allow: ['..'] } },
-    test: { include: ['test/*.test.ts'], maxWorkers: 1, fileParallelism: false },
+    test: { include: ['test/*.test.ts'], maxWorkers: 1, fileParallelism: false, testTimeout: 30_000 },
   };
 });

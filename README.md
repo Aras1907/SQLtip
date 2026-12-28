@@ -10,7 +10,8 @@ A gamified SQL course, from `SELECT` to window functions and query plans, follow
 - Seven timed exams (Bronze, Silver, Gold, Pro; Analyst I, II and Pro) with an 80% pass mark and a review afterwards.
 - A game-like course map: levels in colour-coded chapters, each ending in a timed boss exam; XP, levels and ranks, daily streak and quests, stars, badges and a daily review of past mistakes.
 - A sandbox for free queries and a schema viewer.
-- Optional account (email and password) that syncs progress between Android and the web. Guests have the full course, offline on Android.
+- Optional login (email and password, or Google where configured) that syncs progress between Android and the web. Guests have the full course, offline on Android.
+- On the web the layout follows the screen: bottom tabs on a phone, side navigation and two-pane lessons on a monitor.
 
 Android 8.0 (API 26) or newer.
 

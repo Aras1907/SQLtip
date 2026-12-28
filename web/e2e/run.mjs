@@ -12,7 +12,9 @@ config.hosting.public = 'web/dist-e2e';
 delete config.hosting.predeploy;
 for (const header of config.hosting.headers[0].headers) {
   if (header.key === 'Content-Security-Policy') {
-    header.value = header.value.replace("connect-src 'self'", "connect-src 'self' http://127.0.0.1:9099 http://127.0.0.1:8080");
+    header.value = header.value.replace("connect-src 'self'", "connect-src 'self' http://127.0.0.1:9099 http://127.0.0.1:8080")
+      // The emulator serves the sign-in frame itself.
+      .replace('frame-src ', 'frame-src http://127.0.0.1:9099 ');
   }
 }
 writeFileSync(`${root}/firebase.e2e.json`, JSON.stringify(config, null, 2));

@@ -63,20 +63,21 @@ XP is fixed by the first solve: a hint costs 5, a revealed solution earns 0, and
 The same logic exists in `sync/SyncEngine.kt` and `web/src/sync/engine.ts`.
 
 - Storage is one document, `users/{uid}`: `progress` (the JSON above), `schemaVersion`, `updatedAt`. No email address is stored in it.
-- A sync is a transaction: read, `merge` with the local copy, write if different. It runs on sign-in, app start and resume, and 1.5 s after a change; a failed one retries every 20 s. Local progress is never lost by a failure.
+- A sync is a transaction: read, `merge` with the local copy, write if different. It runs on login, app start and resume, and 1.5 s after a change; a failed one retries every 20 s. Local progress is never lost by a failure.
 - A document with a newer `schemaVersion`, or one that cannot be read, is left alone.
-- The device remembers which account its data belongs to (`owner`). A guest's progress merges into the account that signs in (the guest's own reset marker is dropped, so it cannot wipe the account). Data owned by one account is discarded, never merged, when another signs in.
-- Signing out syncs first, warns if that fails, then empties the device. An expired session keeps the data until the same user returns or removes it.
+- The device remembers which account its data belongs to (`owner`). A guest's progress merges into the account that logs in (the guest's own reset marker is dropped, so it cannot wipe the account). Data owned by one account is discarded, never merged, when another logs in.
+- Logging out syncs first, warns if that fails, then empties the device. An expired session keeps the data until the same user returns or removes it.
 - Before each sync the login is re-checked, so a device does not recreate data of an account deleted elsewhere.
 - A reset is a `resetAt` time that reaches the cloud through the same merge.
-- Deleting an account asks for the password again, deletes the document, then the login, then the local data.
+- Login is optional: email and password, or Google where configured. Email and password are entered on their own screen (`#/login`); the password is never kept in state or storage.
+- Deleting an account asks for the password again (or for Google, before anything else, while the browser still allows the popup), deletes the document, then the login, then the local data.
 - Firestore runs without a disk cache, and Android cloud backup is off, so no second copy can come back under another account.
 
-Known limits: reset and merge compare device clocks, so a badly wrong clock can keep or drop records wrongly; guest work older than a reset made on the account is dropped on sign-in.
+Known limits: reset and merge compare device clocks, so a badly wrong clock can keep or drop records wrongly; guest work older than a reset made on the account is dropped on login.
 
 ## Web app
 
-`web/src` mirrors the Kotlin packages and reads `content/` at build time. SQLite is the official WASM build in a Web Worker, in memory, with the same row, value, page and heap limits; a request running over 2.5 s terminates the worker and starts a new one. Routes are in the URL hash, so back and reload work without server rewrites. All text is inserted as text nodes. Drawings are inline SVG and layout uses classes, because the policy allows no inline style.
+`web/src` mirrors the Kotlin packages and reads `content/` at build time. SQLite is the official WASM build in a Web Worker, in memory, with the same row, value, page and heap limits; a request running over 2.5 s terminates the worker and starts a new one. Routes are in the URL hash, so back and reload work without server rewrites. All text is inserted as text nodes. The layout is one DOM tree arranged by CSS: bottom tabs on phones, a side rail from 700 px, and from 1100 px a labelled side navigation, a side column beside the map and two panes for lessons, exams and the sandbox; large monitors scale the root font size. Drawings are inline SVG and layout uses classes, because the policy allows no inline style.
 
 ## Exam timer
 

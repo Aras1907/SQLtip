@@ -34,8 +34,8 @@ android {
         applicationId = "com.sqltip.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.2.0"
+        versionCode = 5
+        versionName = "1.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // Signing is opt-in: SQLTIP_KEYSTORE_PROPERTIES names a properties file kept outside the repository.
@@ -57,6 +57,8 @@ android {
     defaultConfig {
         buildConfigField("String", "FIREBASE_API_KEY", "\"${firebaseValue("apiKey", "not-configured")}\"")
         buildConfigField("String", "FIREBASE_APP_ID", "\"${firebaseValue("appId", "1:1:android:1")}\"")
+        // Optional: "Continue with Google" is shown only when this is set.
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${firebaseValue("googleWebClientId", "")}\"")
     }
     buildTypes {
         debug {
