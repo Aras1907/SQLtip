@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.sqltip.app.content.Dataset
 import com.sqltip.app.content.Exercise
 import com.sqltip.app.content.ExerciseType
 import com.sqltip.app.engine.Grade
@@ -41,10 +42,12 @@ class AnswerInput(
     val gaps: List<EditorState>,
     private val choiceValue: () -> Int,
     val choose: (Int) -> Unit,
+    /** The field of a number question. It gets no SQL quick-insert row. */
+    val number: EditorState? = null,
 ) {
     val choice: Int get() = choiceValue()
     val focused: EditorState? get() = editor?.takeIf { it.focused } ?: gaps.firstOrNull { it.focused }
-    fun answer() = Answer(editor?.value?.text.orEmpty(), gaps.map { it.value.text }, choice)
+    fun answer() = Answer((editor ?: number)?.value?.text.orEmpty(), gaps.map { it.value.text }, choice)
 }
 
 @Composable
@@ -67,14 +70,22 @@ fun rememberAnswer(
         val gaps = (0 until gapCount).map { i ->
             EditorState(draft("$key:$i") ?: initial?.blanks?.getOrNull(i) ?: "") { save("$key:$i", it); notifyChange() }
         }
-        AnswerInput(editor, gaps, { choice }) { choice = it; save("$key:choice", it.toString()); notifyChange() }.also { input = it }
+        val number = if (exercise.type == ExerciseType.number) {
+            EditorState(draft(key) ?: initial?.text ?: "") { save(key, it); notifyChange() }
+        } else null
+        AnswerInput(editor, gaps, { choice }, { choice = it; save("$key:choice", it.toString()); notifyChange() }, number).also { input = it }
     }
 }
 
 @Composable
-fun Question(exercise: Exercise, input: AnswerInput) {
+fun Question(exercise: Exercise, dataset: Dataset, input: AnswerInput, onDone: () -> Unit = {}) {
     Text(rich(exercise.prompt), style = MaterialTheme.typography.titleMedium)
+    Figures(exercise, dataset)
     when (exercise.type) {
+        ExerciseType.number -> {
+            if (exercise.sql.isNotEmpty()) CodeBlock(exercise.sql)
+            NumberField(input.number!!, exercise.unit, onDone)
+        }
         ExerciseType.write, ExerciseType.fix -> SqlEditor(input.editor!!, label = if (exercise.type == ExerciseType.fix) "Fix this SQL" else "Your SQL")
         ExerciseType.blank -> {
             CodeBlock(exercise.template)

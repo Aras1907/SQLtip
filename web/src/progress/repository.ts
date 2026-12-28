@@ -1,3 +1,4 @@
+import type { Track } from '../content';
 import type { ExamResult, ExamSession } from './exams';
 import { empty, parse, stringify, type Progress } from './progress';
 
@@ -54,6 +55,14 @@ export class Repository {
   }
   set owner(uid: string | null) {
     this.store.put('owner', uid);
+  }
+
+  /** The course shown on the home screen. A choice of this device: never synced, kept on reset. */
+  get track(): Track {
+    return this.store.get('track') === 'analyst' ? 'analyst' : 'sql';
+  }
+  set track(value: Track) {
+    this.store.put('track', value);
   }
 
   /** Returns to an empty guest state. Unlike reset, this is never synced. */

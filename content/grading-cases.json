@@ -354,6 +354,308 @@
    "sql": "SELECT p.name, p.price FROM products p JOIN products q ON q.id = p.id AND p.price > 10",
    "code": "MISSING_ROWS",
    "includes": "INNER JOIN"
+  },
+  {
+   "id": "number-right",
+   "exercise": "a01-3",
+   "text": "31",
+   "code": "CORRECT"
+  },
+  {
+   "id": "number-comma-percent",
+   "exercise": "a01-3",
+   "text": " 31,0 % ",
+   "code": "CORRECT"
+  },
+  {
+   "id": "number-within-tolerance",
+   "exercise": "a01-3",
+   "text": "31.04%",
+   "code": "CORRECT"
+  },
+  {
+   "id": "number-outside-tolerance",
+   "exercise": "a01-3",
+   "text": "31.06",
+   "code": "WRONG_NUMBER"
+  },
+  {
+   "id": "number-trap",
+   "exercise": "a01-3",
+   "text": "84",
+   "code": "TYPICAL_MISTAKE",
+   "includes": "orders per 100"
+  },
+  {
+   "id": "number-trap-comma",
+   "exercise": "a01-3",
+   "text": "36,9",
+   "code": "TYPICAL_MISTAKE",
+   "includes": "divides buyers by orders"
+  },
+  {
+   "id": "number-fraction",
+   "exercise": "a01-3",
+   "text": "0.31",
+   "code": "TYPICAL_MISTAKE",
+   "includes": "multiply by 100"
+  },
+  {
+   "id": "number-wrong",
+   "exercise": "a01-3",
+   "text": "-31",
+   "code": "WRONG_NUMBER"
+  },
+  {
+   "id": "number-words",
+   "exercise": "a01-3",
+   "text": "thirty one",
+   "code": "NOT_A_NUMBER",
+   "includes": "just one number"
+  },
+  {
+   "id": "number-two-separators",
+   "exercise": "a01-3",
+   "text": "1,234.5",
+   "code": "NOT_A_NUMBER"
+  },
+  {
+   "id": "number-inner-space",
+   "exercise": "a01-3",
+   "text": "3 1",
+   "code": "NOT_A_NUMBER"
+  },
+  {
+   "id": "number-two-percent",
+   "exercise": "a01-3",
+   "text": "31%%",
+   "code": "NOT_A_NUMBER"
+  },
+  {
+   "id": "number-fraction-slash",
+   "exercise": "a01-3",
+   "text": "62/200",
+   "code": "NOT_A_NUMBER"
+  },
+  {
+   "id": "number-ambiguous",
+   "exercise": "a01-3",
+   "text": "1,250",
+   "code": "AMBIGUOUS_NUMBER",
+   "includes": "Write 1250 for thousands, or 1.250"
+  },
+  {
+   "id": "number-empty",
+   "exercise": "a01-3",
+   "text": "  ",
+   "code": "EMPTY_INPUT"
+  },
+  {
+   "id": "number-comma-small",
+   "inline": {
+    "id": "x-number-comma-small",
+    "type": "number",
+    "prompt": "p",
+    "answer": 0.125,
+    "explain": "e"
+   },
+   "text": "0,125",
+   "code": "CORRECT"
+  },
+  {
+   "id": "number-bare-fraction",
+   "inline": {
+    "id": "x-number-bare-fraction",
+    "type": "number",
+    "prompt": "p",
+    "answer": 0.5,
+    "explain": "e"
+   },
+   "text": ",5",
+   "code": "CORRECT"
+  },
+  {
+   "id": "number-default-tolerance",
+   "inline": {
+    "id": "x-number-default-tolerance",
+    "type": "number",
+    "prompt": "p",
+    "answer": 3600,
+    "explain": "e"
+   },
+   "text": "3600",
+   "code": "CORRECT"
+  },
+  {
+   "id": "number-default-tolerance-off",
+   "inline": {
+    "id": "x-number-default-tolerance-off",
+    "type": "number",
+    "prompt": "p",
+    "answer": 3600,
+    "explain": "e"
+   },
+   "text": "3601",
+   "code": "WRONG_NUMBER"
+  },
+  {
+   "id": "number-negative",
+   "inline": {
+    "id": "x-number-negative",
+    "type": "number",
+    "prompt": "p",
+    "answer": -12.5,
+    "explain": "e"
+   },
+   "text": "− 12,5",
+   "code": "CORRECT"
+  },
+  {
+   "id": "number-no-fraction-hint-without-percent",
+   "inline": {
+    "id": "x-number-no-fraction-hint-without-percent",
+    "type": "number",
+    "prompt": "p",
+    "answer": 31,
+    "explain": "e"
+   },
+   "text": "0.31",
+   "code": "WRONG_NUMBER"
+  },
+  {
+   "id": "analyst-write",
+   "exercise": "a01-1",
+   "sql": "select channel, count(*) from users group by 1 order by 2 desc, 1",
+   "code": "CORRECT"
+  },
+  {
+   "id": "analyst-group-by-raw-column",
+   "exercise": "a02-1",
+   "sql": "SELECT LOWER(TRIM(country)) AS country, COUNT(*) FROM raw_signups GROUP BY country ORDER BY 1",
+   "code": "EXTRA_ROWS"
+  },
+  {
+   "id": "analyst-state",
+   "exercise": "a02-5",
+   "sql": "UPDATE raw_signups SET email = trim(lower(email))",
+   "code": "CORRECT"
+  },
+  {
+   "id": "analyst-blank",
+   "exercise": "a10-2",
+   "blanks": [
+    "sqrt",
+    "1.0/a.n + 1.0/b.n"
+   ],
+   "code": "CORRECT"
+  },
+  {
+   "id": "analyst-integer-division",
+   "exercise": "a01-5",
+   "sql": "SELECT ROUND(COUNT(*) / COUNT(DISTINCT user_id), 2) FROM orders WHERE status = 'paid'",
+   "code": "WRONG_VALUES"
+  },
+  {
+   "id": "analyst-hardcoded",
+   "exercise": "a03-1",
+   "sql": "SELECT 52",
+   "code": "HARDCODED"
+  }
+ ],
+ "charts": [
+  {
+   "id": "bar-from-zero",
+   "dataset": "product",
+   "chart": {
+    "kind": "bar",
+    "title": "T",
+    "x": "X",
+    "y": "Y",
+    "sql": "SELECT 'a', 10 UNION ALL SELECT 'b', 35"
+   },
+   "yTicks": [
+    0,
+    10,
+    20,
+    30,
+    40
+   ],
+   "description": "Bar chart: T. Horizontal axis: X. Vertical axis: Y, from 0 to 40. Data: a: 10; b: 35."
+  },
+  {
+   "id": "bar-cut-axis",
+   "dataset": "product",
+   "chart": {
+    "kind": "bar",
+    "title": "T",
+    "x": "X",
+    "y": "Y",
+    "sql": "SELECT 'A', 10.0 UNION ALL SELECT 'B', 10.2",
+    "yMin": 9.9
+   },
+   "yTicks": [
+    9.9,
+    10,
+    10.1,
+    10.2
+   ],
+   "description": "Bar chart: T. Horizontal axis: X. Vertical axis: Y, from 9.9 to 10.2. Data: A: 10; B: 10.2."
+  },
+  {
+   "id": "line-decimals",
+   "dataset": "product",
+   "chart": {
+    "kind": "line",
+    "title": "T",
+    "x": "X",
+    "y": "Y",
+    "sql": "SELECT 'Jan', 0.5 UNION ALL SELECT 'Feb', 1.25"
+   },
+   "yTicks": [
+    0,
+    0.5,
+    1,
+    1.5
+   ],
+   "description": "Line chart: T. Horizontal axis: X. Vertical axis: Y, from 0 to 1.5. Data: Jan: 0.5; Feb: 1.25."
+  },
+  {
+   "id": "scatter",
+   "dataset": "product",
+   "chart": {
+    "kind": "scatter",
+    "title": "T",
+    "x": "X",
+    "y": "Y",
+    "sql": "SELECT 3, 12 UNION ALL SELECT 16, 660"
+   },
+   "yTicks": [
+    0,
+    200,
+    400,
+    600,
+    800
+   ],
+   "description": "Scatter chart: T. Horizontal axis: X. Vertical axis: Y, from 0 to 800. Points: (3, 12); (16, 660)."
+  },
+  {
+   "id": "histogram-negative",
+   "dataset": "product",
+   "chart": {
+    "kind": "histogram",
+    "title": "T",
+    "x": "X",
+    "y": "Y",
+    "sql": "SELECT 0, -5 UNION ALL SELECT 10, 5"
+   },
+   "yTicks": [
+    -5,
+    -2.5,
+    0,
+    2.5,
+    5
+   ],
+   "description": "Histogram: T. Horizontal axis: X. Vertical axis: Y, from -5 to 5. Data: 0: -5; 10: 5."
   }
  ]
 }

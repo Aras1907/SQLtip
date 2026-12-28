@@ -1,22 +1,59 @@
 /** Every exercise and exam question in content/ against the browser's SQLite build. */
 import { describe, expect, it } from 'vitest';
-import { datasetOf, datasets, exams, units, type Exercise } from '../src/content';
+import { answerText, datasetOf, datasets, exams, examsOf, units, unitsOf, type Exercise } from '../src/content';
 import { Database } from '../src/engine/database';
-import { gradeChoice, Grader } from '../src/engine/grader';
+import { DEFAULT_TOLERANCE, gradeChoice, Grader } from '../src/engine/grader';
 import { codeOnly, split } from '../src/engine/sql';
 import { sqlite } from './sqlite';
 
 const grader = new Grader(sqlite, datasets);
 const all = [...units.flatMap((u) => u.exercises), ...exams.flatMap((e) => e.questions)];
-const sqlTasks = all.filter((e) => e.type !== 'choice');
+const sqlTasks = all.filter((e) => e.type !== 'choice' && e.type !== 'number');
+const numbers = all.filter((e) => e.type === 'number');
+const query = (e: Exercise, sql: string) => new Database(sqlite, datasetOf(e)).use((db) => db.run(sql)!);
 const variants = (e: Exercise) => [null, ...(datasetOf(e).variants ?? []).map((v) => v.id)];
 const open = (e: Exercise, variant: string | null = null) => new Database(sqlite, datasetOf(e), variant);
 
 describe('content', () => {
   it('loads', () => {
-    expect(units).toHaveLength(12);
+    const ids = (prefix: string) => Array.from({ length: 12 }, (_, i) => `${prefix}${String(i + 1).padStart(2, '0')}`);
+    expect(unitsOf('sql').map((u) => u.id)).toEqual(ids('u'));
+    expect(unitsOf('analyst').map((u) => u.id)).toEqual(ids('a'));
+    expect(units).toHaveLength(24);
     expect(units.every((u) => u.exercises.length >= 5)).toBe(true);
-    expect(exams.map((e) => e.id)).toEqual(['bronze', 'silver', 'gold', 'pro']);
+    expect(examsOf('sql').map((e) => e.id)).toEqual(['bronze', 'silver', 'gold', 'pro']);
+    expect(examsOf('analyst').map((e) => e.id)).toEqual(['analyst-1', 'analyst-2', 'analyst-pro']);
+  });
+
+  it('matches number answers to the database, and no trap overlaps the answer', () => {
+    const failures = numbers.flatMap((e) => {
+      const tolerance = e.tolerance ?? DEFAULT_TOLERANCE;
+      const rows = query(e, e.solution!).rows;
+      if (rows.length !== 1 || rows[0].v.length !== 1) return [`${e.id}: the solution must give one number`];
+      if (Math.abs(Number(rows[0].v[0]) - e.answer!) > tolerance + 1e-9) return [`${e.id}: says ${e.answer}, database says ${rows[0].v[0]}`];
+      const shown = answerText(e).replace(e.unit && e.unit !== '%' ? ` ${e.unit}` : '', '');
+      if (grader.grade(e, shown).code !== 'CORRECT') return [`${e.id}: the shown answer is not accepted`];
+      return (e.traps ?? []).filter((t) => !t.feedback || Math.abs(t.value - e.answer!) <= tolerance + (t.tolerance ?? tolerance)).map((t) => `${e.id}: trap ${t.value}`);
+    });
+    expect(failures).toEqual([]);
+  });
+
+  it('gives every chart and data table something sane to show', () => {
+    const failures = all.flatMap((e) => {
+      if (e.data) {
+        const n = query(e, e.data).rows.length;
+        if (n < 1 || n > 40) return [`${e.id}: data table size ${n}`];
+      }
+      const chart = e.chart;
+      if (!chart) return [];
+      if (e.type !== 'choice' && e.type !== 'number') return [`${e.id}: charts belong to choice and number`];
+      const { columns, rows } = query(e, chart.sql);
+      const limit = chart.kind === 'bar' ? 6 : 80;
+      if (columns.length !== 2 || rows.length < 2 || rows.length > limit) return [`${e.id}: chart shape ${rows.length}`];
+      const bad = rows.some((r) => typeof r.v[1] !== 'number' || (chart.kind === 'scatter' && typeof r.v[0] !== 'number') || (chart.yMin !== undefined && (r.v[1] as number) < chart.yMin));
+      return bad ? [`${e.id}: chart values`] : [];
+    });
+    expect(failures).toEqual([]);
   });
 
   it('accepts every reference solution on every variant', () => {
@@ -26,7 +63,7 @@ describe('content', () => {
       return g.code === 'CORRECT' ? [] : [`${e.id}: ${g.code} ${g.message} ${g.tip ?? ''}`];
     });
     expect(failures).toEqual([]);
-  });
+  }, 30_000);
 
   it('runs every solution on every variant with stable ordered results', () => {
     const failures = sqlTasks.flatMap((e) =>
@@ -63,7 +100,7 @@ describe('content', () => {
   });
 
   it('runs the concept card examples and compiles the patterns', () => {
-    for (const u of units) new Database(sqlite, datasets.get('shop')!).use((db) => split(u.card.example).forEach((s) => db.run(s)));
+    for (const u of units) new Database(sqlite, datasets.get(u.track === 'analyst' ? 'product' : 'shop')!).use((db) => split(u.card.example).forEach((s) => db.run(s)));
     for (const e of all) {
       e.mistakes?.forEach((m) => new RegExp(m.pattern, 'i'));
       if (e.require) new RegExp(e.require.pattern, 'i');

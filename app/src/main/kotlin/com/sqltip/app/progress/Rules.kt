@@ -17,7 +17,7 @@ object Rules {
 
     fun baseXp(type: ExerciseType) = when (type) {
         ExerciseType.write -> 20
-        ExerciseType.fix -> 15
+        ExerciseType.fix, ExerciseType.number -> 15
         ExerciseType.blank -> 10
         ExerciseType.choice -> 5
     }
@@ -133,19 +133,20 @@ object Rules {
 
     fun passed(p: Progress, examId: String) = p.exams[examId]?.passed == true
 
+    /** Each track unlocks on its own: its first unit is always open. */
     fun unitUnlocked(p: Progress, content: Content, unitId: String): Boolean {
-        val index = content.units.indexOfFirst { it.id == unitId }
-        if (index < 0) return false
+        val units = content.units(content.unit(unitId)?.track ?: return false)
+        val index = units.indexOfFirst { it.id == unitId }
         if (index == 0) return true
-        val previous = content.units[index - 1]
+        val previous = units[index - 1]
         if (!complete(p, previous)) return false
         // An exam that ends with the previous unit gates this one.
         return content.exams.filter { it.units.last() == previous.id }.all { passed(p, it.id) }
     }
 
     fun examUnlocked(p: Progress, content: Content, exam: Exam): Boolean {
-        val index = content.exams.indexOf(exam)
-        return content.exams.take(index).all { passed(p, it.id) } &&
+        val exams = content.exams(exam.track)
+        return exams.take(exams.indexOf(exam)).all { passed(p, it.id) } &&
             exam.units.all { id -> content.unit(id)?.let { complete(p, it) } == true }
     }
 
@@ -161,6 +162,8 @@ object Rules {
             Badge("streak7", "Dedicated", "Practise 7 days in a row", streak >= 7),
             Badge("comeback", "Comeback", "Fix a past mistake in daily review", p.reviewed.isNotEmpty()),
             Badge("pro", "SQL Pro", "Pass the Pro exam", passed(p, "pro")),
+            Badge("analyst", "Analyst", "Pass the Analyst I exam", passed(p, "analyst-1")),
+            Badge("analyst_pro", "Analyst Pro", "Pass the Analyst Pro exam", passed(p, "analyst-pro")),
         )
     }
 }

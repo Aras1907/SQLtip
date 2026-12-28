@@ -1,0 +1,143 @@
+{
+ "version": 1,
+ "id": "a02",
+ "track": "analyst",
+ "title": "Cleaning data",
+ "advice": "Uses text functions (SQL unit 8) and UPDATE (SQL unit 9).",
+ "card": {
+  "text": "Look before you fix: count rows, missing values and distinct spellings. Normalise text with TRIM and LOWER, treat impossible values as missing, and decide what makes two rows the same thing.",
+  "example": "SELECT COUNT(*) AS n_rows, COUNT(email) AS emails,\n       COUNT(DISTINCT LOWER(TRIM(email))) AS people\nFROM raw_signups;",
+  "note": "COUNT(column) skips NULL. COUNT(*) does not."
+ },
+ "exercises": [
+  {
+   "type": "write",
+   "prompt": "`raw_signups` spells countries in many ways. Show each country trimmed and in lower case with its number of rows, sorted by country A to Z.",
+   "dataset": "product",
+   "solution": "SELECT LOWER(TRIM(country)), COUNT(*) FROM raw_signups GROUP BY LOWER(TRIM(country)) ORDER BY 1",
+   "ordered": true,
+   "mistakes": [
+    {
+     "pattern": "group by country\\b",
+     "feedback": "This groups by the raw column, even if you gave the cleaned value the same name. Group by LOWER(TRIM(country))."
+    },
+    {
+     "pattern": "^(?!.*trim)",
+     "feedback": "Some values have stray spaces. Use TRIM as well as LOWER."
+    }
+   ],
+   "hint": "Group by the cleaned expression.",
+   "explain": "Cleaning inside the query groups the 13 spellings into 5 countries.",
+   "id": "a02-1"
+  },
+  {
+   "type": "number",
+   "prompt": "A person is identified by their email, ignoring case and surrounding spaces. How many different people can be identified in `raw_signups`? Rows without an email cannot be identified; leave them out. Each repeated email appears exactly twice.",
+   "dataset": "product",
+   "answer": 18,
+   "solution": "SELECT COUNT(DISTINCT LOWER(TRIM(email))) FROM raw_signups",
+   "data": "SELECT COUNT(*) AS n_rows, SUM(email IS NULL) AS without_email, (SELECT COUNT(*) FROM (SELECT 1 FROM raw_signups WHERE email IS NOT NULL GROUP BY LOWER(TRIM(email)) HAVING COUNT(*) = 2)) AS repeated_emails FROM raw_signups",
+   "hint": "Start from all rows, take away what cannot be identified, then the extra copies.",
+   "explain": "24 rows minus 2 without an email is 22, and 4 of those are second copies: 18 people.",
+   "traps": [
+    {
+     "value": 22,
+     "feedback": "That still counts the repeated emails twice."
+    },
+    {
+     "value": 20,
+     "feedback": "Rows without an email were still counted."
+    },
+    {
+     "value": 14,
+     "feedback": "Each repeated email still counts as one person: subtract only the extra copies."
+    }
+   ],
+   "id": "a02-2"
+  },
+  {
+   "type": "choice",
+   "prompt": "Some rows of `raw_signups` have ages that cannot be true, such as -4, 0 and 230. What is the best treatment when reporting the average age?",
+   "dataset": "product",
+   "data": "SELECT id, age FROM raw_signups WHERE age < 13 OR age > 100 ORDER BY id",
+   "hint": "Can these values be true at all?",
+   "explain": "Impossible values become missing; always report how many.",
+   "options": [
+    {
+     "text": "Keep them: removing data biases the result.",
+     "why": "A value that cannot happen is an error, not information. Keeping it distorts the average."
+    },
+    {
+     "text": "Replace them with 0.",
+     "why": "0 is just as impossible and drags the average down."
+    },
+    {
+     "text": "Replace them with the average age and say nothing.",
+     "why": "That invents data, and hiding it makes the result look more certain than it is."
+    },
+    {
+     "text": "Treat them as missing and say how many values were excluded.",
+     "why": "They cannot be true, so they carry no age information, and the reader should know how much was dropped.",
+     "correct": true
+    }
+   ],
+   "id": "a02-3"
+  },
+  {
+   "type": "fix",
+   "prompt": "This should give the average age of plausible users (13 to 100), rounded to 1 decimal. Fix it.",
+   "dataset": "product",
+   "starter": "SELECT ROUND(AVG(COALESCE(age, 0)), 1) FROM raw_signups",
+   "solution": "SELECT ROUND(AVG(age), 1) FROM raw_signups WHERE age BETWEEN 13 AND 100",
+   "mistakes": [
+    {
+     "pattern": "coalesce|ifnull",
+     "feedback": "Turning a missing age into 0 drags the average down. AVG already skips NULL."
+    },
+    {
+     "pattern": "^(?!.*(between|<|>))",
+     "feedback": "Keep only ages from 13 to 100."
+    }
+   ],
+   "hint": "Two problems: missing ages and impossible ones.",
+   "explain": "AVG already skips NULL. Filtering removes the impossible values.",
+   "id": "a02-4"
+  },
+  {
+   "type": "write",
+   "prompt": "Store every email in `raw_signups` trimmed and in lower case. Do not change anything else.",
+   "dataset": "product",
+   "solution": "UPDATE raw_signups SET email = LOWER(TRIM(email))",
+   "mistakes": [
+    {
+     "pattern": "^(?!.*trim)",
+     "feedback": "Lower case alone leaves the stray spaces: TRIM too."
+    },
+    {
+     "pattern": "^(?!.*lower)",
+     "feedback": "Trimming alone leaves the capitals: use LOWER too."
+    }
+   ],
+   "state": [
+    "raw_signups"
+   ],
+   "hint": "UPDATE with an expression that uses the old value.",
+   "explain": "TRIM removes the spaces at both ends and LOWER removes case differences; NULL stays NULL.",
+   "id": "a02-5"
+  },
+  {
+   "type": "blank",
+   "prompt": "Signup dates are written as `2025-03-02` or, from one form, as day/month/year. Fill the gaps so every date becomes year-month-day.",
+   "dataset": "product",
+   "template": "SELECT id, CASE WHEN signup_date LIKE '%/%/%' THEN substr(signup_date, ___, 4) || '-' || substr(signup_date, ___, 2) || '-' || substr(signup_date, 1, 2) ELSE signup_date END AS signup_day FROM raw_signups",
+   "blanks": [
+    "7",
+    "4"
+   ],
+   "solution": "SELECT id, CASE WHEN signup_date LIKE '%/%/%' THEN substr(signup_date, 7, 4) || '-' || substr(signup_date, 4, 2) || '-' || substr(signup_date, 1, 2) ELSE signup_date END AS signup_day FROM raw_signups",
+   "hint": "Count characters from 1.",
+   "explain": "In 02/03/2025 the year starts at character 7 and the month at character 4. A value such as 13/03/2025 shows the day is written first.",
+   "id": "a02-6"
+  }
+ ]
+}

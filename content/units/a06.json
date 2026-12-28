@@ -1,0 +1,155 @@
+{
+ "version": 1,
+ "id": "a06",
+ "track": "analyst",
+ "title": "Segments",
+ "card": {
+  "text": "Split a total to see who drives it: share = part / whole. Measure how much the top few contribute instead of assuming 80/20. A comparison can reverse inside every segment when the groups have different mixes (Simpson’s paradox).",
+  "example": "SELECT u.device,\n       ROUND(100.0 * SUM(o.amount)\n         / SUM(SUM(o.amount)) OVER (), 1) AS share\nFROM orders o JOIN users u ON u.id = o.user_id\nWHERE o.status = 'paid'\nGROUP BY u.device;",
+  "note": "Small segments give noisy rates: show the counts."
+ },
+ "exercises": [
+  {
+   "type": "write",
+   "prompt": "For each channel of the buyer, show the channel and its share of all paid revenue in percent (1 decimal), largest first.",
+   "dataset": "product",
+   "solution": "SELECT u.channel, ROUND(100.0 * SUM(o.amount) / SUM(SUM(o.amount)) OVER (), 1) AS share FROM orders o JOIN users u ON u.id = o.user_id WHERE o.status = 'paid' GROUP BY u.channel ORDER BY share DESC, u.channel",
+   "ordered": true,
+   "mistakes": [
+    {
+     "pattern": "^(?!.*paid)",
+     "feedback": "Refunded orders are still in the table. Keep only the orders with status `paid`."
+    },
+    {
+     "pattern": "^(?!.*round)",
+     "feedback": "Round the result as the task says."
+    },
+    {
+     "pattern": "^(?!.*\\d\\.\\d*)",
+     "feedback": "Whole numbers divided by whole numbers lose the fraction in SQLite. Multiply by 1.0 before dividing."
+    }
+   ],
+   "hint": "Divide each group’s sum by a window over the sums.",
+   "explain": "SUM(SUM(amount)) OVER () is the grand total next to each group.",
+   "id": "a06-1"
+  },
+  {
+   "type": "write",
+   "prompt": "What percentage of paid revenue comes from the 10 buyers who spent the most? Round to 1 decimal.",
+   "dataset": "product",
+   "solution": "SELECT ROUND(100.0 * SUM(spend) / (SELECT SUM(amount) FROM orders WHERE status = 'paid'), 1) FROM (SELECT SUM(amount) AS spend FROM orders WHERE status = 'paid' GROUP BY user_id ORDER BY spend DESC LIMIT 10)",
+   "mistakes": [
+    {
+     "pattern": "^(?!.*paid)",
+     "feedback": "Refunded orders are still in the table. Keep only the orders with status `paid`."
+    },
+    {
+     "pattern": "limit 10(?!.*sum)",
+     "feedback": "Take the top 10 buyers, not the top 10 orders: sum per user first."
+    },
+    {
+     "pattern": "^(?!.*round)",
+     "feedback": "Round the result as the task says."
+    }
+   ],
+   "hint": "Sum per user, keep the 10 largest, divide by the total.",
+   "explain": "10 of 62 buyers is 16% of buyers. Measuring it beats quoting an 80/20 rule.",
+   "id": "a06-2"
+  },
+  {
+   "type": "write",
+   "prompt": "For every channel and device show: channel, device, users, users with a paid order and that share in percent (1 decimal). Sort by channel, then device, A to Z.",
+   "dataset": "product",
+   "solution": "SELECT u.channel, u.device, COUNT(DISTINCT u.id) AS users, COUNT(DISTINCT o.user_id) AS buyers, ROUND(100.0 * COUNT(DISTINCT o.user_id) / COUNT(DISTINCT u.id), 1) AS buyer_rate FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.channel, u.device ORDER BY u.channel, u.device",
+   "ordered": true,
+   "mistakes": [
+    {
+     "pattern": "where [^)]*status",
+     "feedback": "A status condition in WHERE removes users who never paid. Put it in ON."
+    },
+    {
+     "pattern": "^(?!.*\\d\\.\\d*)",
+     "feedback": "Both counts are integers, so SQLite drops the fraction. Multiply by 100.0 before dividing."
+    }
+   ],
+   "hint": "LEFT JOIN with the status condition in ON.",
+   "explain": "Splitting by device shows whether a channel difference holds inside each device.",
+   "id": "a06-3"
+  },
+  {
+   "type": "choice",
+   "prompt": "Buyer rates for two channels are shown below. Social is 36.7% overall and paid search 28.3%. Which statement is right?",
+   "dataset": "product",
+   "data": "SELECT u.channel, u.device, COUNT(DISTINCT u.id) AS users, COUNT(DISTINCT o.user_id) AS buyers, ROUND(100.0 * COUNT(DISTINCT o.user_id) / COUNT(DISTINCT u.id), 1) AS buyer_rate FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' WHERE u.channel IN ('paid_search', 'social') GROUP BY u.channel, u.device ORDER BY u.channel, u.device",
+   "hint": "How are each channel’s users split over the devices?",
+   "explain": "Compare within segments, then look at the mix.",
+   "options": [
+    {
+     "text": "Social converts better than paid search on every device.",
+     "why": "On mobile it is 12.5 against 18.2, on desktop 45.5 against 56.3: paid search is higher in both."
+    },
+    {
+     "text": "Paid search would certainly win if we bought more of it.",
+     "why": "These are observed users; new users bought with more budget may behave differently, and the groups are small."
+    },
+    {
+     "text": "The table must contain an error, since both rows cannot be lower and the total higher.",
+     "why": "It can: the totals weight the devices differently. This is Simpson’s paradox."
+    },
+    {
+     "text": "Paid search has the higher rate on mobile and on desktop; social is higher overall because more of its users are on desktop, where rates are higher.",
+     "why": "The mix differs: 44 of 60 social users are on desktop against 16 of 60 for paid search.",
+     "correct": true
+    }
+   ],
+   "id": "a06-4"
+  },
+  {
+   "type": "number",
+   "prompt": "Suppose social had the device mix of paid search (44 mobile and 16 desktop users) but kept its own rate on each device. What would its buyer rate be? Round to 1 decimal.",
+   "dataset": "product",
+   "answer": 21.3,
+   "tolerance": 0.05,
+   "unit": "%",
+   "solution": "SELECT (44 * (2 * 100.0 / 16) + 16 * (20 * 100.0 / 44)) / 60",
+   "data": "SELECT u.channel, u.device, COUNT(DISTINCT u.id) AS users, COUNT(DISTINCT o.user_id) AS buyers, ROUND(100.0 * COUNT(DISTINCT o.user_id) / COUNT(DISTINCT u.id), 1) AS buyer_rate FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' WHERE u.channel IN ('paid_search', 'social') GROUP BY u.channel, u.device ORDER BY u.channel, u.device",
+   "hint": "A weighted average: rate on each device times the number of users on it.",
+   "explain": "(44 × 12.5% + 16 × 45.45%) / 60 = 21.3%, below paid search’s 28.3%.",
+   "traps": [
+    {
+     "value": 36.7,
+     "feedback": "That is social’s actual rate, with its own mix."
+    },
+    {
+     "value": 29.0,
+     "feedback": "That is the plain average of the two rates. Weight them by 44 and 16."
+    },
+    {
+     "value": 28.3,
+     "feedback": "That is paid search’s rate. Use social’s rates."
+    }
+   ],
+   "id": "a06-5"
+  },
+  {
+   "type": "fix",
+   "prompt": "This should show, within each device, each channel’s share of that device’s paid revenue (1 decimal). The shares of a device do not add to 100. Fix it.",
+   "dataset": "product",
+   "starter": "SELECT u.device, u.channel, ROUND(100.0 * SUM(o.amount) / SUM(SUM(o.amount)) OVER (), 1) FROM orders o JOIN users u ON u.id = o.user_id WHERE o.status = 'paid' GROUP BY u.device, u.channel",
+   "solution": "SELECT u.device, u.channel, ROUND(100.0 * SUM(o.amount) / SUM(SUM(o.amount)) OVER (PARTITION BY u.device), 1) FROM orders o JOIN users u ON u.id = o.user_id WHERE o.status = 'paid' GROUP BY u.device, u.channel",
+   "mistakes": [
+    {
+     "pattern": "partition by (u\\.)?channel",
+     "feedback": "That makes each channel add to 100. Partition by the device."
+    },
+    {
+     "pattern": "^(?!.*partition)",
+     "feedback": "The window still sums everything. Add PARTITION BY."
+    }
+   ],
+   "hint": "Which total does the window compute now?",
+   "explain": "PARTITION BY restarts the total for each device.",
+   "id": "a06-6"
+  }
+ ]
+}

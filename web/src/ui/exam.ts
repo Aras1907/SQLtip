@@ -3,7 +3,9 @@ import { expired, remainingMs, score, start, type ExamResult, type QuestionResul
 import * as rules from '../progress/rules';
 import { clearDrafts, now, repository, runner, session, today, type View } from './context';
 import { codeBlock, confirmDialog, fill, h, icon, rich } from './dom';
+import { figures } from './figures';
 import { question, schemaButton } from './question';
+import { answered, computation } from './solution';
 
 export function discardExam() {
   repository.examSession = null;
@@ -133,16 +135,17 @@ function review(number: number, exercise: Exercise, result: QuestionResult) {
   const yours = exercise.type === 'choice' ? (exercise.options![a.choice]?.text ?? '')
     : exercise.type === 'blank' ? (a.blanks.every((b) => !b.trim()) ? '' : assemble(exercise, a.blanks))
       : a.text;
-  const show = (text: string) => (exercise.type === 'choice' ? h('p', {}, rich(text)) : codeBlock(text));
   return h('section', { class: 'card', 'aria-label': `Question ${number}` },
     verdict(good, `${number}. ${good ? 'Correct' : 'Wrong'}`),
     h('p', {}, rich(exercise.prompt)),
+    figures(exercise),
     exercise.sql ? codeBlock(exercise.sql) : null,
     h('h3', {}, 'Your answer'),
-    yours.trim() ? show(yours) : h('p', {}, 'No answer'),
+    yours.trim() ? answered(exercise, yours) : h('p', {}, 'No answer'),
     good ? null : h('p', {}, rich(result.message)),
     h('h3', {}, 'Expected answer'),
-    show(answerText(exercise)),
+    answered(exercise, answerText(exercise)),
+    computation(exercise),
     h('p', {}, rich(exercise.explain ?? '')));
 }
 

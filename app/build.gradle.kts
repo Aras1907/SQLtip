@@ -34,8 +34,8 @@ android {
         applicationId = "com.sqltip.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // Signing is opt-in: SQLTIP_KEYSTORE_PROPERTIES names a properties file kept outside the repository.
@@ -60,6 +60,8 @@ android {
     }
     buildTypes {
         debug {
+            // Debug and test installs live beside the released app and never touch its data.
+            applicationIdSuffix = ".debug"
             val emulator = providers.gradleProperty("sqltip.emulator").orNull == "true"
             buildConfigField("String", "EMULATOR_HOST", if (emulator) "\"10.0.2.2\"" else "\"\"")
         }

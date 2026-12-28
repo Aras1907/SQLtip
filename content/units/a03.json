@@ -1,0 +1,156 @@
+{
+ "version": 1,
+ "id": "a03",
+ "track": "analyst",
+ "title": "Describing data",
+ "advice": "Uses window functions (SQL unit 11).",
+ "card": {
+  "text": "The mean uses every value, so a few huge ones pull it. The median is the middle value of the sorted data, and a percentile is the value below which a share of rows fall. Report the count and the spread, not one number.",
+  "example": "WITH r AS (\n  SELECT amount,\n         ROW_NUMBER() OVER (ORDER BY amount) AS rn,\n         COUNT(*) OVER () AS n\n  FROM orders WHERE status = 'paid')\nSELECT AVG(amount) AS median FROM r\nWHERE rn IN ((n + 1) / 2, (n + 2) / 2);",
+  "note": "SQLite has no MEDIAN: number the sorted rows and average the middle one or two."
+ },
+ "exercises": [
+  {
+   "type": "write",
+   "prompt": "Return the median amount of the paid orders. With an even number of orders, take the average of the two middle values.",
+   "dataset": "product",
+   "solution": "WITH r AS (SELECT amount, ROW_NUMBER() OVER (ORDER BY amount) AS rn, COUNT(*) OVER () AS n FROM orders WHERE status = 'paid') SELECT AVG(amount) FROM r WHERE rn IN ((n + 1) / 2, (n + 2) / 2)",
+   "mistakes": [
+    {
+     "pattern": "^(?!.*row_number).*avg",
+     "feedback": "AVG over all rows is the mean, not the median."
+    },
+    {
+     "pattern": "^(?!.*paid)",
+     "feedback": "Refunded orders are still in the table. Keep only the orders with status `paid`."
+    }
+   ],
+   "hint": "Number the rows with ROW_NUMBER and count them with COUNT(*) OVER ().",
+   "explain": "Numbering the sorted rows finds the middle: the median is 52, below the mean of about 59.",
+   "id": "a03-1"
+  },
+  {
+   "type": "blank",
+   "prompt": "Find the 90th percentile of paid order amounts: the smallest amount at or below which at least 90% of paid orders lie.",
+   "dataset": "product",
+   "template": "SELECT MIN(amount) FROM (SELECT amount, ___() OVER (ORDER BY amount) AS share FROM orders WHERE status = 'paid') WHERE share >= ___",
+   "blanks": [
+    "CUME_DIST",
+    "0.9"
+   ],
+   "solution": "SELECT MIN(amount) FROM (SELECT amount, CUME_DIST() OVER (ORDER BY amount) AS share FROM orders WHERE status = 'paid') WHERE share >= 0.9",
+   "mistakes": [
+    {
+     "pattern": "percent_rank",
+     "feedback": "PERCENT_RANK measures rank among the other rows. CUME_DIST is the share at or below."
+    }
+   ],
+   "hint": "The function gives a share from 0 to 1.",
+   "explain": "CUME_DIST is the share of rows with a value at or below the current one. Nine in ten paid orders are 71 or less.",
+   "id": "a03-2"
+  },
+  {
+   "type": "number",
+   "prompt": "Five paid orders are 200 or more. What is the mean of the other paid orders? Round to 2 decimals.",
+   "dataset": "product",
+   "answer": 50.4,
+   "tolerance": 0.005,
+   "solution": "SELECT AVG(amount) FROM orders WHERE status = 'paid' AND amount < 200",
+   "data": "SELECT COUNT(*) AS paid_orders, SUM(amount) AS total, SUM(amount >= 200) AS orders_200_or_more, SUM(CASE WHEN amount >= 200 THEN amount END) AS their_total FROM orders WHERE status = 'paid'",
+   "hint": "Take the large orders out of both the sum and the count.",
+   "explain": "Five of 168 orders move the mean from about 50.40 to 59.39. The median hardly notices them.",
+   "traps": [
+    {
+     "value": 59.39,
+     "feedback": "That is the mean of all paid orders, large ones included."
+    },
+    {
+     "value": 48.9,
+     "feedback": "You removed the large amounts from the sum but not from the count."
+    }
+   ],
+   "id": "a03-3"
+  },
+  {
+   "type": "choice",
+   "prompt": "The median paid order is 52 and the mean is 59.39. Which summary best describes a typical order?",
+   "dataset": "product",
+   "chart": {
+    "kind": "histogram",
+    "title": "Paid orders by amount",
+    "x": "Amount (bin of 20, from)",
+    "y": "Orders",
+    "sql": "WITH RECURSIVE bins(x) AS (SELECT 0 UNION ALL SELECT x + 20 FROM bins WHERE x < 380) SELECT x, COUNT(o.id) FROM bins LEFT JOIN orders o ON o.status = 'paid' AND o.amount >= x AND o.amount < x + 20 GROUP BY x ORDER BY x"
+   },
+   "hint": "Look at the shape of the bars.",
+   "explain": "For skewed data report the median, and mention the tail.",
+   "options": [
+    {
+     "text": "The mean, 59.39, because it uses all the data.",
+     "why": "Using all the data is why it is pulled up: five large orders raise it by about 9."
+    },
+    {
+     "text": "The median, 52, noting that a few orders of 200 or more exist.",
+     "why": "Half the orders are at or below it, and the long tail is reported rather than hidden.",
+     "correct": true
+    },
+    {
+     "text": "Either: they always tell the same story.",
+     "why": "They differ exactly when the data is skewed, as here."
+    },
+    {
+     "text": "The largest order, to show the potential.",
+     "why": "One extreme value says nothing about a typical order."
+    }
+   ],
+   "id": "a03-4"
+  },
+  {
+   "type": "write",
+   "prompt": "Return the population standard deviation of paid order amounts, rounded to 2 decimals: the square root of the mean squared distance from the mean.",
+   "dataset": "product",
+   "solution": "WITH m AS (SELECT AVG(amount) AS mean FROM orders WHERE status = 'paid') SELECT ROUND(SQRT(AVG((amount - mean) * (amount - mean))), 2) FROM orders, m WHERE status = 'paid'",
+   "mistakes": [
+    {
+     "pattern": "^(?!.*paid)",
+     "feedback": "Refunded orders are still in the table. Keep only the orders with status `paid`."
+    },
+    {
+     "pattern": "count ?\\([^)]*\\) ?- ?1",
+     "feedback": "Dividing by n − 1 is the sample formula. This task asks for the population one."
+    },
+    {
+     "pattern": "^(?!.*sqrt)",
+     "feedback": "Without SQRT you have the variance, in squared units."
+    },
+    {
+     "pattern": "^(?!.*round)",
+     "feedback": "Round the result as the task says."
+    }
+   ],
+   "hint": "Compute the mean in a CTE, then use SQRT and AVG.",
+   "explain": "AVG of the squared distances divides by n, the population formula; the sample formula divides by n − 1.",
+   "id": "a03-5"
+  },
+  {
+   "type": "fix",
+   "prompt": "This should return the mean amount of a paid order, but it averages one average per user. Fix it.",
+   "dataset": "product",
+   "starter": "SELECT AVG(a) FROM (SELECT AVG(amount) AS a FROM orders WHERE status = 'paid' GROUP BY user_id)",
+   "solution": "SELECT AVG(amount) FROM orders WHERE status = 'paid'",
+   "mistakes": [
+    {
+     "pattern": "group by",
+     "feedback": "Any grouping first changes the weights. Average the orders directly."
+    },
+    {
+     "pattern": "^(?!.*paid)",
+     "feedback": "Refunded orders are still in the table. Keep only the orders with status `paid`."
+    }
+   ],
+   "hint": "Each order should count once.",
+   "explain": "Averaging averages gives a user with one order the same weight as a user with many.",
+   "id": "a03-6"
+  }
+ ]
+}

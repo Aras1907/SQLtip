@@ -64,6 +64,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         private set
     var busy by mutableStateOf(false)
         private set
+    var track by mutableStateOf(repository.track)
+        private set
     val feedback = mutableStateMapOf<String, Grade>()
     var sandbox by mutableStateOf<SandboxOutput?>(null)
         private set
@@ -107,6 +109,11 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         navigate(listOf("home"))
     }
 
+    fun chooseTrack(value: String) {
+        track = value
+        repository.track = value
+    }
+
     fun today(): Long = LocalDate.now().toEpochDay()
     private fun now() = System.currentTimeMillis()
 
@@ -133,7 +140,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 }
             }
             feedback[key] = grade
-            if (grade.code != Code.EMPTY_INPUT) {
+            if (!grade.unanswered) {
                 if (!grade.correct) failures[key] = (failures[key] ?: 0) + 1
                 repository.update { p ->
                     when {

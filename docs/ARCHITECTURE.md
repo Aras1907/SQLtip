@@ -5,7 +5,7 @@ One Gradle module, one Activity. The UI is Compose; everything that decides some
 | Package | Role | Android classes |
 |---|---|---|
 | `content` | JSON model and `Content.load(read)` | no |
-| `engine` | `Database`, `Sql`, `Grader`, `ErrorExplainer` | no |
+| `engine` | `Database`, `Sql`, `Grader`, `ErrorExplainer`, `Numbers`, `Charts` | no |
 | `progress` | `Progress`, `merge`, `Rules`, exam scoring, repository | no |
 | `sync` | `SyncEngine` and the `AuthGateway` / `CloudStore` interfaces | no |
 | `data` | SharedPreferences store, asset reader, Firebase implementations | yes |
@@ -24,6 +24,14 @@ Screens read state from `AppViewModel` and call it. The view model grades on `Di
 5. A correct answer is run again on each dataset variant; failing there gives `HARDCODED`.
 
 The codes are listed in [CONTENT.md](CONTENT.md#feedback-codes).
+
+A number answer needs no database: it is parsed, compared with `answer` within `tolerance`, then with the exercise's traps.
+
+## Tracks and charts
+
+Units and exams carry a `track`; unlocking follows the order inside a track, while XP, level, streak and review span both. The chosen track is stored on the device only, so progress keeps its format and `VERSION`; older clients keep analyst records through a sync, because merge takes the union of unknown ids too.
+
+`Charts` turns a query result into points, axis ticks and a text description; `ui/Figures.kt` draws it on a Compose Canvas and `ui/figures.ts` as SVG. There is no chart library.
 
 ## Runaway queries
 

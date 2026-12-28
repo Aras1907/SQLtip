@@ -1,13 +1,13 @@
 # SQLtip
 
-A gamified SQL course, from `SELECT` to window functions and query plans, as an Android app and a web app ([sqltip.web.app](https://sqltip.web.app)). No account is needed, and there are no ads or analytics.
+A gamified SQL course, from `SELECT` to window functions and query plans, followed by a data analyst track, as an Android app and a web app ([sqltip.web.app](https://sqltip.web.app)). No account is needed, and there are no ads or analytics.
 
 ## Features
 
-- 12 units, each with a short concept card and 6 exercises: write a query, fill the gaps, fix a broken query, or multiple choice.
+- Two tracks of 12 units, each with a short concept card and 6 exercises. SQL: write a query, fill the gaps, fix a broken query, or multiple choice. Data analyst (metrics, cleaning, statistics, charts, trends, segments, funnels, cohorts, experiments, customer value, a case study): the same, plus exercises answered with a number and questions about charts.
 - Queries run on a real SQLite database in memory and are graded on their result, not on their text.
 - Feedback on mistakes: what the database error means, likely typos, and how your result differs from the expected one.
-- Four timed exams (Bronze, Silver, Gold, Pro) with an 80% pass mark and a review afterwards.
+- Seven timed exams (Bronze, Silver, Gold, Pro; Analyst I, II and Pro) with an 80% pass mark and a review afterwards.
 - XP, levels, daily streak, stars, badges and a daily review of past mistakes.
 - A sandbox for free queries and a schema viewer.
 - Optional account (email and password) that syncs progress between Android and the web. Guests have the full course, offline on Android.

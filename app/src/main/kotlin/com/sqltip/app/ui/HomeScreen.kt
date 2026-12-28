@@ -14,6 +14,10 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -29,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.sqltip.app.AppViewModel
+import com.sqltip.app.content.Track
 import com.sqltip.app.progress.Progress
 import com.sqltip.app.progress.Rules
 
@@ -88,6 +93,17 @@ private fun PathRow(title: String, status: String, enabled: Boolean, done: Boole
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TrackSwitch(track: String, choose: (String) -> Unit) {
+    val tracks = listOf(Track.SQL to "SQL", Track.ANALYST to "Data analyst")
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        tracks.forEachIndexed { i, (id, label) ->
+            SegmentedButton(selected = track == id, onClick = { choose(id) }, shape = SegmentedButtonDefaults.itemShape(i, tracks.size)) { Text(label) }
+        }
+    }
+}
+
 @Composable
 fun HomeScreen(model: AppViewModel) {
     val progress by model.repository.progress.collectAsState()
@@ -100,13 +116,14 @@ fun HomeScreen(model: AppViewModel) {
         },
     ) {
         LevelCard(progress, model.today())
+        TrackSwitch(model.track, model::chooseTrack)
         val review = Rules.reviewQueue(progress, content)
         if (review.isNotEmpty()) {
             PathRow("Daily review", "${review.size} to revisit from past mistakes", enabled = true, done = false) {
                 model.open("review/" + review.joinToString(","))
             }
         }
-        content.units.forEachIndexed { i, unit ->
+        content.units(model.track).forEachIndexed { i, unit ->
             val unlocked = Rules.unitUnlocked(progress, content, unit.id)
             val complete = Rules.complete(progress, unit)
             val solved = Rules.solvedCount(progress, unit)

@@ -1,7 +1,9 @@
 package com.sqltip.app
 
+import com.sqltip.app.content.ChartKind
 import com.sqltip.app.content.Exercise
 import com.sqltip.app.content.ExerciseType
+import com.sqltip.app.content.Track
 import com.sqltip.app.engine.Code
 import com.sqltip.app.engine.Database
 import com.sqltip.app.engine.Grader
@@ -16,14 +18,26 @@ import org.junit.Test
 class ContentTest {
     private val grader = Grader(content.datasets)
     private val all = content.units.flatMap { it.exercises } + content.exams.flatMap { it.questions }
-    private val sqlTasks = all.filter { it.type != ExerciseType.choice }
+    private val sqlTasks = all.filter { it.type != ExerciseType.choice && it.type != ExerciseType.number }
+    private val numbers = all.filter { it.type == ExerciseType.number }
 
     private fun check(failures: List<String>) = assertTrue(failures.joinToString("\n"), failures.isEmpty())
 
     @Test fun shape() {
-        assertEquals(12, content.units.size)
-        assertEquals(listOf("bronze", "silver", "gold", "pro"), content.exams.map { it.id })
+        assertEquals((1..12).map { "u%02d".format(it) }, content.units(Track.SQL).map { it.id })
+        assertEquals((1..12).map { "a%02d".format(it) }, content.units(Track.ANALYST).map { it.id })
+        assertEquals(content.units.size, 24)
+        assertEquals(listOf("bronze", "silver", "gold", "pro"), content.exams(Track.SQL).map { it.id })
+        assertEquals(listOf("analyst-1", "analyst-2", "analyst-pro"), content.exams(Track.ANALYST).map { it.id })
         content.units.forEach { assertTrue(it.id, it.exercises.size in 5..7) }
+        content.exams.forEach { exam -> assertTrue(exam.id, exam.units.all { content.unit(it)?.track == exam.track }) }
+    }
+
+    @Test fun examQuestionsAreNotCopiedFromLessons() {
+        val lessons = content.units.flatMap { it.exercises }
+        val copies = content.exams(Track.ANALYST).flatMap { it.questions }
+            .filter { q -> lessons.any { it.prompt == q.prompt || (q.solution.isNotEmpty() && it.solution == q.solution) } }
+        assertEquals(emptyList<String>(), copies.map { it.id })
     }
 
     @Test fun idsAreUnique() {
@@ -99,6 +113,40 @@ class ContentTest {
         if (correct[0].text == real) null else "${e.id}: says ${correct[0].text}, database says $real"
     })
 
+    private fun query(e: Exercise, sql: String) = Database(content.dataset(e.dataset)).use { it.run(sql)!! }
+
+    @Test fun numberAnswersMatchTheDatabase() = check(numbers.mapNotNull { e ->
+        val answer = e.answer ?: return@mapNotNull "${e.id}: no answer"
+        val tolerance = e.tolerance ?: Grader.DEFAULT_TOLERANCE
+        if (e.solution.isEmpty()) return@mapNotNull "${e.id}: no solution"
+        val rows = query(e, e.solution).rows
+        val real = rows.singleOrNull()?.singleOrNull() as? Number ?: return@mapNotNull "${e.id}: the solution must give one number"
+        if (Math.abs(real.toDouble() - answer) > tolerance + 1e-9) return@mapNotNull "${e.id}: says $answer, database says $real"
+        if (!grader.grade(e, e.answerText.removeSuffix(" ${e.unit}")).correct) "${e.id}: the shown answer is not accepted" else null
+    })
+
+    @Test fun trapsDoNotOverlapTheAnswer() = check(numbers.flatMap { e ->
+        val tolerance = e.tolerance ?: Grader.DEFAULT_TOLERANCE
+        e.traps.mapNotNull { trap ->
+            val allowed = tolerance + (trap.tolerance ?: tolerance)
+            if (trap.feedback.isBlank() || Math.abs(trap.value - e.answer!!) <= allowed) "${e.id}: trap ${trap.value}" else null
+        }
+    })
+
+    @Test fun chartsAndDataTablesHaveSomethingToShow() = check(all.mapNotNull { e ->
+        if (e.data.isNotEmpty() && query(e, e.data).rows.size !in 1..40) return@mapNotNull "${e.id}: data table size"
+        val chart = e.chart ?: return@mapNotNull null
+        val result = query(e, chart.sql)
+        val limit = if (chart.kind == ChartKind.bar) 6 else 80
+        when {
+            e.type != ExerciseType.choice && e.type != ExerciseType.number -> "${e.id}: charts belong to choice and number"
+            result.columns.size != 2 || result.rows.size !in 2..limit -> "${e.id}: chart shape ${result.rows.size}"
+            result.rows.any { it[1] !is Number || (chart.kind == ChartKind.scatter && it[0] !is Number) } -> "${e.id}: chart values"
+            chart.yMin != null && result.rows.any { (it[1] as Number).toDouble() < chart.yMin!! } -> "${e.id}: values under the axis"
+            else -> null
+        }
+    })
+
     @Test fun choiceSqlRuns() = check(all.filter { it.type == ExerciseType.choice && it.sql.isNotEmpty() }.mapNotNull { e ->
         Database(content.dataset(e.dataset)).use { db ->
             val error = runCatching { db.run(e.sql) }.exceptionOrNull()
@@ -108,7 +156,7 @@ class ContentTest {
     })
 
     @Test fun cardExamplesRun() = check(content.units.mapNotNull { u ->
-        Database(content.dataset("shop")).use { db ->
+        Database(content.dataset(if (u.track == Track.ANALYST) "product" else "shop")).use { db ->
             runCatching { Sql.split(u.card.example).forEach { db.run(it) } }.exceptionOrNull()?.let { "${u.id}: ${it.message}" }
         }
     })

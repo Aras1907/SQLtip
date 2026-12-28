@@ -13,7 +13,19 @@
   "units/u09.json",
   "units/u10.json",
   "units/u11.json",
-  "units/u12.json"
+  "units/u12.json",
+  "units/a01.json",
+  "units/a02.json",
+  "units/a03.json",
+  "units/a04.json",
+  "units/a05.json",
+  "units/a06.json",
+  "units/a07.json",
+  "units/a08.json",
+  "units/a09.json",
+  "units/a10.json",
+  "units/a11.json",
+  "units/a12.json"
  ],
  "exams": "exams.json"
 }

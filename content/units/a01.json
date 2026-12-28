@@ -1,0 +1,138 @@
+{
+ "version": 1,
+ "id": "a01",
+ "track": "analyst",
+ "title": "Questions and metrics",
+ "advice": "Uses COUNT and GROUP BY (SQL unit 4).",
+ "card": {
+  "text": "Before querying, say what one row means (the grain), what you count, what you divide by and over which period. A rate is a count divided by everyone who could have been counted.",
+  "example": "SELECT ROUND(100.0 * COUNT(DISTINCT user_id)\n       / (SELECT COUNT(*) FROM users), 1) AS buyer_rate\nFROM orders\nWHERE status = 'paid';",
+  "note": "Multiply by 100.0 before dividing: integer division drops the fraction."
+ },
+ "exercises": [
+  {
+   "type": "write",
+   "prompt": "For each channel, show the channel and the number of users who signed up, most users first; ties by channel name A to Z.",
+   "dataset": "product",
+   "solution": "SELECT channel, COUNT(*) FROM users GROUP BY channel ORDER BY COUNT(*) DESC, channel",
+   "ordered": true,
+   "mistakes": [
+    {
+     "pattern": "join orders",
+     "feedback": "Joining orders repeats users. The `users` table alone answers this."
+    }
+   ],
+   "hint": "Group by the channel and count the rows.",
+   "explain": "The grain of `users` is one row per person, so counting rows counts signups.",
+   "id": "a01-1"
+  },
+  {
+   "type": "blank",
+   "prompt": "Fill the gaps: the buyer rate is the percentage of all users with at least one paid order.",
+   "dataset": "product",
+   "template": "SELECT 100.0 * COUNT(___ user_id) / (SELECT COUNT(*) FROM ___) AS buyer_rate FROM orders WHERE status = 'paid'",
+   "blanks": [
+    "DISTINCT",
+    "users"
+   ],
+   "solution": "SELECT 100.0 * COUNT(DISTINCT user_id) / (SELECT COUNT(*) FROM users) AS buyer_rate FROM orders WHERE status = 'paid'",
+   "mistakes": [
+    {
+     "pattern": "count ?\\( ?user_id",
+     "feedback": "Without DISTINCT this counts orders, not buyers."
+    }
+   ],
+   "hint": "A buyer with three orders is still one buyer.",
+   "explain": "Buyers are counted once each, and the denominator is everyone who could have bought: all users.",
+   "id": "a01-2"
+  },
+  {
+   "type": "number",
+   "prompt": "What percentage of all users have at least one paid order? Round to 1 decimal.",
+   "dataset": "product",
+   "answer": 31.0,
+   "tolerance": 0.05,
+   "unit": "%",
+   "solution": "SELECT 100.0 * COUNT(DISTINCT user_id) / (SELECT COUNT(*) FROM users) FROM orders WHERE status = 'paid'",
+   "data": "SELECT (SELECT COUNT(*) FROM users) AS users, COUNT(*) AS paid_orders, COUNT(DISTINCT user_id) AS buyers FROM orders WHERE status = 'paid'",
+   "hint": "Choose the numerator and denominator from the three counts.",
+   "explain": "62 buyers out of 200 users is 31%.",
+   "traps": [
+    {
+     "value": 84.0,
+     "feedback": "That divides paid orders by users: orders per 100 users, not the share of users who bought."
+    },
+    {
+     "value": 36.9,
+     "feedback": "That divides buyers by orders. The denominator should be all users."
+    }
+   ],
+   "id": "a01-3"
+  },
+  {
+   "type": "choice",
+   "prompt": "A slide says “conversion was 31%”. Which wording lets someone else reproduce the number?",
+   "dataset": "product",
+   "hint": "What would you need to run the query yourself?",
+   "explain": "A metric is defined by numerator, denominator, population and time window.",
+   "options": [
+    {
+     "text": "Conversion was 31% on average.",
+     "why": "An average of what, over which period? Nothing can be recomputed from this."
+    },
+    {
+     "text": "31% of our customers converted.",
+     "why": "“Customers” already bought something, so the denominator is unclear, and there is no period."
+    },
+    {
+     "text": "62 of the 200 users who signed up January to June 2025 had at least one paid order by 30 June 2025.",
+     "why": "It names the numerator, the denominator, the cohort and the cut-off date.",
+     "correct": true
+    },
+    {
+     "text": "There were 62 conversions.",
+     "why": "A count alone cannot be checked against 31%: the base is missing."
+    }
+   ],
+   "id": "a01-4"
+  },
+  {
+   "type": "fix",
+   "prompt": "This should return paid orders per buyer, rounded to 2 decimals, but the fraction disappears. Fix it.",
+   "dataset": "product",
+   "starter": "SELECT ROUND(COUNT(*) / COUNT(DISTINCT user_id), 2) FROM orders WHERE status = 'paid'",
+   "solution": "SELECT ROUND(1.0 * COUNT(*) / COUNT(DISTINCT user_id), 2) FROM orders WHERE status = 'paid'",
+   "mistakes": [
+    {
+     "pattern": "^(?!.*\\d\\.\\d*)",
+     "feedback": "Whole numbers divided by whole numbers lose the fraction in SQLite. Multiply by 1.0 before dividing."
+    }
+   ],
+   "hint": "What type are two counts?",
+   "explain": "Integer divided by integer gives an integer in SQLite. Multiplying by 1.0 keeps the fraction.",
+   "id": "a01-5"
+  },
+  {
+   "type": "number",
+   "prompt": "Average revenue per user (ARPU): paid revenue divided by all users who signed up. Round to 2 decimals.",
+   "dataset": "product",
+   "answer": 49.89,
+   "tolerance": 0.005,
+   "solution": "SELECT 1.0 * SUM(amount) / (SELECT COUNT(*) FROM users) FROM orders WHERE status = 'paid'",
+   "data": "SELECT (SELECT COUNT(*) FROM users) AS users, COUNT(DISTINCT user_id) AS buyers, COUNT(*) AS paid_orders, SUM(amount) AS paid_revenue FROM orders WHERE status = 'paid'",
+   "hint": "Per user means per signed-up user, not per buyer.",
+   "explain": "9978 / 200 = 49.89. Users who never paid belong in the denominator.",
+   "traps": [
+    {
+     "value": 160.94,
+     "feedback": "That is revenue per buyer: the denominator leaves out users who never paid."
+    },
+    {
+     "value": 59.39,
+     "feedback": "That is revenue per paid order (average order value)."
+    }
+   ],
+   "id": "a01-6"
+  }
+ ]
+}

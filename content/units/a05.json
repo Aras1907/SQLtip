@@ -1,0 +1,154 @@
+{
+ "version": 1,
+ "id": "a05",
+ "track": "analyst",
+ "title": "Trends over time",
+ "advice": "Uses LAG and window frames (SQL unit 11).",
+ "card": {
+  "text": "Compare like with like: full months with full months, and with the same month a year earlier when sales are seasonal. Growth is (new − old) / old. A moving average smooths noise but reacts late.",
+  "example": "SELECT month, revenue,\n       LAG(revenue) OVER (ORDER BY month) AS previous\nFROM monthly_sales\nWHERE month < '2025-07'\nORDER BY month;",
+  "note": "Leave out the unfinished period before comparing."
+ },
+ "exercises": [
+  {
+   "type": "write",
+   "prompt": "From `orders`, show each month (as `2025-01`) and its paid revenue, oldest first.",
+   "dataset": "product",
+   "solution": "SELECT substr(order_date, 1, 7), SUM(amount) FROM orders WHERE status = 'paid' GROUP BY substr(order_date, 1, 7) ORDER BY 1",
+   "ordered": true,
+   "mistakes": [
+    {
+     "pattern": "^(?!.*paid)",
+     "feedback": "Refunded orders are still in the table. Keep only the orders with status `paid`."
+    },
+    {
+     "pattern": "'%m'",
+     "feedback": "The month number alone would merge the same month of different years. Keep the year."
+    }
+   ],
+   "hint": "substr(order_date, 1, 7).",
+   "explain": "The first seven characters of a date are its year and month.",
+   "id": "a05-1"
+  },
+  {
+   "type": "blank",
+   "prompt": "Fill the gaps: month-over-month revenue growth in percent for every complete month (the data ends on 10 July 2025), oldest first.",
+   "dataset": "product",
+   "template": "SELECT month, ROUND(100.0 * (revenue - ___(revenue) OVER (ORDER BY month)) / LAG(revenue) OVER (ORDER BY month), 1) AS growth FROM monthly_sales WHERE month < ___ ORDER BY month",
+   "blanks": [
+    "LAG",
+    "'2025-07'"
+   ],
+   "solution": "SELECT month, ROUND(100.0 * (revenue - LAG(revenue) OVER (ORDER BY month)) / LAG(revenue) OVER (ORDER BY month), 1) AS growth FROM monthly_sales WHERE month < '2025-07' ORDER BY month",
+   "ordered": true,
+   "mistakes": [
+    {
+     "pattern": "lead",
+     "feedback": "LEAD reads the next month. Growth compares with the previous one."
+    }
+   ],
+   "hint": "Which function looks one row back?",
+   "explain": "LAG reads the previous row. July 2025 is incomplete, so it is left out. The first month has no previous one, so its growth is NULL.",
+   "id": "a05-2"
+  },
+  {
+   "type": "number",
+   "prompt": "By what percentage did June 2025 revenue grow over June 2024? Round to 1 decimal.",
+   "dataset": "product",
+   "answer": 23.1,
+   "tolerance": 0.05,
+   "unit": "%",
+   "solution": "SELECT 100.0 * (b.revenue - a.revenue) / a.revenue FROM monthly_sales a, monthly_sales b WHERE a.month = '2024-06' AND b.month = '2025-06'",
+   "data": "SELECT month, revenue FROM monthly_sales WHERE month IN ('2024-06', '2025-05', '2025-06') ORDER BY month",
+   "hint": "Year over year: same month, previous year.",
+   "explain": "(12900 − 10480) / 10480. Comparing the same month removes the usual June dip.",
+   "traps": [
+    {
+     "value": -11.3,
+     "feedback": "That is the change from May 2025. The question compares with June 2024."
+    },
+    {
+     "value": 18.8,
+     "feedback": "That divides the change by the new value. Divide by the old one."
+    }
+   ],
+   "id": "a05-3"
+  },
+  {
+   "type": "write",
+   "prompt": "For January to June 2025 show the month and the average revenue of that month and the two months before it, rounded to a whole number, oldest first.",
+   "dataset": "product",
+   "solution": "SELECT month, ma FROM (SELECT month, ROUND(AVG(revenue) OVER (ORDER BY month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)) AS ma FROM monthly_sales) WHERE month BETWEEN '2025-01' AND '2025-06' ORDER BY month",
+   "ordered": true,
+   "mistakes": [
+    {
+     "pattern": "^(?!.*(select.*select|with ))",
+     "feedback": "WHERE runs before the window, so January loses the months before it. Compute the average first, filter outside."
+    },
+    {
+     "pattern": "^(?!.*round)",
+     "feedback": "Round the result as the task says."
+    }
+   ],
+   "hint": "ROWS BETWEEN 2 PRECEDING AND CURRENT ROW, in a subquery.",
+   "explain": "The window needs the earlier months, so compute it over all months first and filter outside.",
+   "id": "a05-4"
+  },
+  {
+   "type": "choice",
+   "prompt": "June 2025 revenue was 11.3% below May. A manager says the June campaign failed. What is the best reply?",
+   "dataset": "product",
+   "chart": {
+    "kind": "line",
+    "title": "Monthly revenue",
+    "x": "Month",
+    "y": "Revenue",
+    "sql": "SELECT month, revenue FROM monthly_sales WHERE month BETWEEN '2024-01' AND '2025-06' ORDER BY month"
+   },
+   "hint": "Look at June in earlier years.",
+   "explain": "Separate season and trend from the effect of an action.",
+   "options": [
+    {
+     "text": "The campaign worked, because June 2025 beat June 2024.",
+     "why": "The business grew all year; that does not show what the campaign added."
+    },
+    {
+     "text": "Nothing can be said about revenue at all.",
+     "why": "The seasonal and yearly comparisons can be stated; only the campaign’s effect cannot."
+    },
+    {
+     "text": "June also fell from May in 2023 and 2024, and June 2025 was 23.1% above June 2024; neither figure isolates the campaign.",
+     "why": "The drop matches the seasonal pattern, and only a comparison group could measure the campaign itself.",
+     "correct": true
+    },
+    {
+     "text": "Agreed: revenue fell, so the campaign reduced sales.",
+     "why": "A fall after a campaign is not the effect of the campaign, especially in a month that usually falls."
+    }
+   ],
+   "id": "a05-5"
+  },
+  {
+   "type": "number",
+   "prompt": "July 2025 had 4040 revenue in its first 10 days. If the rest of the month continued at the same daily pace, what would the 31 days total? Round to a whole number.",
+   "dataset": "product",
+   "answer": 12524,
+   "tolerance": 0.5,
+   "solution": "SELECT ROUND(revenue / 10.0 * 31) FROM monthly_sales WHERE month = '2025-07'",
+   "data": "SELECT month, revenue FROM monthly_sales WHERE month >= '2025-05' ORDER BY month",
+   "hint": "Daily pace times days in July.",
+   "explain": "4040 / 10 × 31. This assumes every day sells alike, which weekends and paydays can break.",
+   "traps": [
+    {
+     "value": 12120,
+     "feedback": "July has 31 days, not 30."
+    },
+    {
+     "value": 404,
+     "feedback": "That is one day at this pace. Multiply by the days in July."
+    }
+   ],
+   "id": "a05-6"
+  }
+ ]
+}

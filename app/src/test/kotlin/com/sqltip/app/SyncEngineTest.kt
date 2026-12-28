@@ -1,5 +1,6 @@
 package com.sqltip.app
 
+import com.sqltip.app.progress.ExamRecord
 import com.sqltip.app.progress.KeyValueStore
 import com.sqltip.app.progress.Progress
 import com.sqltip.app.progress.Solve
@@ -225,6 +226,21 @@ class SyncEngineTest {
         engine.sync()
         assertTrue(repo.progress.value.solved.isEmpty())
         assertTrue(cloudProgress("a").solved.isEmpty())
+    }
+
+    @Test fun recordsOfUnknownExercisesSurviveASync() = run { engine ->
+        val newer = Progress(
+            solved = mapOf("z99-1" to Solve(15, 0, 5)),
+            exams = mapOf("z-final" to ExamRecord(90, 5, 50, 5)),
+        )
+        put("ann", newer)
+        solve("u01-1")
+        signIn("ann")
+        engine.sync()
+        val stored = cloudProgress("ann")
+        assertEquals(setOf("u01-1", "z99-1"), stored.solved.keys)
+        assertEquals(newer.exams, stored.exams)
+        assertEquals(stored.solved, repo.progress.value.solved)
     }
 
     @Test fun deletingNeedsThePasswordAndRemovesEverything() = run { engine ->

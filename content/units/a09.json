@@ -1,0 +1,148 @@
+{
+ "version": 1,
+ "id": "a09",
+ "track": "analyst",
+ "title": "Relationships",
+ "advice": "Uses CTEs (SQL unit 10).",
+ "card": {
+  "text": "Correlation r runs from −1 to 1: how closely two numbers follow a straight line. It says nothing about cause: a third factor, reverse causation or chance can produce it. Compare within groups to check a suspected confounder.",
+  "example": "SELECT AVG(sessions) AS mean_x,\n       AVG(contacted_support) AS mean_y,\n       AVG(sessions * contacted_support)\n         - AVG(sessions) * AVG(contacted_support) AS covariance\nFROM users;",
+  "note": "SQLite has no corr(): compute it from sums, with SQRT."
+ },
+ "exercises": [
+  {
+   "type": "write",
+   "prompt": "For buyers (users with a paid order), return the correlation r between sessions and total paid amount, rounded to 2 decimals.",
+   "dataset": "product",
+   "solution": "WITH s AS (SELECT u.sessions AS x, SUM(o.amount) AS y FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.id), m AS (SELECT AVG(x) AS mx, AVG(y) AS my FROM s) SELECT ROUND(SUM((x - mx) * (y - my)) / SQRT(SUM((x - mx) * (x - mx)) * SUM((y - my) * (y - my))), 2) FROM s, m",
+   "mistakes": [
+    {
+     "pattern": "^(?!.*group by)",
+     "feedback": "The grain must be one row per buyer. Sum each user’s orders first."
+    },
+    {
+     "pattern": "^(?!.*sqrt)",
+     "feedback": "Divide by the square root of the two sums of squares."
+    },
+    {
+     "pattern": "^(?!.*round)",
+     "feedback": "Round the result as the task says."
+    }
+   ],
+   "hint": "One row per buyer first; then the means; then the sums.",
+   "explain": "r = Σ(x − x̄)(y − ȳ) / √(Σ(x − x̄)² · Σ(y − ȳ)²). Here r = 0.41: a moderate positive linear association.",
+   "id": "a09-1"
+  },
+  {
+   "type": "choice",
+   "prompt": "Across buyers, sessions and spending have r = 0.41. Which reading is right?",
+   "dataset": "product",
+   "hint": "What does squaring r give?",
+   "explain": "Report r with what it is not: not a slope, not a share of people, not a cause.",
+   "options": [
+    {
+     "text": "Sessions explain 41% of spending.",
+     "why": "The share of variance is r², about 17%, and “explain” here is not cause."
+    },
+    {
+     "text": "Each extra session adds 0.41 to spending.",
+     "why": "r has no units; it is not the slope of a line."
+    },
+    {
+     "text": "41% of buyers spend more when they have more sessions.",
+     "why": "r is not a share of people."
+    },
+    {
+     "text": "A moderate positive linear association; r² is about 0.17, so most of the variation in spending is not accounted for.",
+     "why": "r² is the share of variance a straight line accounts for.",
+     "correct": true
+    }
+   ],
+   "id": "a09-2"
+  },
+  {
+   "type": "write",
+   "prompt": "For buyers, compare those who contacted support with those who did not: show `contacted_support`, the number of buyers and their mean total paid amount (1 decimal).",
+   "dataset": "product",
+   "solution": "WITH s AS (SELECT u.contacted_support, SUM(o.amount) AS spend FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.id) SELECT contacted_support, COUNT(*) AS buyers, ROUND(AVG(spend), 1) AS mean_spend FROM s GROUP BY contacted_support ORDER BY contacted_support",
+   "mistakes": [
+    {
+     "pattern": "^(?!.*(with|select.*select))",
+     "feedback": "Averaging order rows gives the mean order. Sum per buyer first."
+    },
+    {
+     "pattern": "^(?!.*paid)",
+     "feedback": "Refunded orders are still in the table. Keep only the orders with status `paid`."
+    }
+   ],
+   "hint": "Total per buyer first, then the average per group.",
+   "explain": "Support contacters spent more on average: 176.8 against 140.3.",
+   "id": "a09-3"
+  },
+  {
+   "type": "write",
+   "prompt": "Repeat the comparison within engagement bands: show 1 or 0 for `sessions >= 10`, then `contacted_support`, the number of buyers and their mean total paid amount (1 decimal).",
+   "dataset": "product",
+   "solution": "WITH s AS (SELECT u.id, u.sessions >= 10 AS engaged, u.contacted_support, SUM(o.amount) AS spend FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.id) SELECT engaged, contacted_support, COUNT(*) AS buyers, ROUND(AVG(spend), 1) AS mean_spend FROM s GROUP BY engaged, contacted_support ORDER BY engaged, contacted_support",
+   "mistakes": [
+    {
+     "pattern": "^(?!.*sessions)",
+     "feedback": "Add the engagement band to the grouping."
+    },
+    {
+     "pattern": "^(?!.*paid)",
+     "feedback": "Refunded orders are still in the table. Keep only the orders with status `paid`."
+    }
+   ],
+   "hint": "Group by two expressions.",
+   "explain": "Within both bands the support contacters spent less, the opposite of the overall picture.",
+   "id": "a09-4"
+  },
+  {
+   "type": "choice",
+   "prompt": "Overall, buyers who contacted support spent more, but within each engagement band they spent less. What follows?",
+   "dataset": "product",
+   "data": "WITH s AS (SELECT u.id, u.sessions >= 10 AS engaged, u.contacted_support, SUM(o.amount) AS spend FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.id) SELECT engaged, contacted_support, COUNT(*) AS buyers, ROUND(AVG(spend), 1) AS mean_spend FROM s GROUP BY engaged, contacted_support ORDER BY engaged, contacted_support",
+   "hint": "How are the support contacters spread over the bands?",
+   "explain": "A confounder can create or reverse a gap. Controlling for one does not control for all.",
+   "options": [
+    {
+     "text": "The two tables contradict each other, so one query is wrong.",
+     "why": "Both are right: the mix of bands differs between the groups."
+    },
+    {
+     "text": "Engagement is tied to both, so the overall gap does not show that support raises spending; these small observed groups do not show that it lowers it either.",
+     "why": "The groups differ in engagement, and nobody was assigned to contact support.",
+     "correct": true
+    },
+    {
+     "text": "Contacting support lowers spending; hide the support button.",
+     "why": "The within-band gaps are observed differences in small groups, and other differences may remain."
+    },
+    {
+     "text": "Support raises spending; the band table is just noise.",
+     "why": "The overall gap is largely the mix of engaged users in each group."
+    }
+   ],
+   "id": "a09-5"
+  },
+  {
+   "type": "number",
+   "prompt": "From the band table, what is the mean total paid amount of all buyers who contacted support? Round to 1 decimal.",
+   "dataset": "product",
+   "answer": 176.8,
+   "tolerance": 0.06,
+   "solution": "SELECT AVG(spend) FROM (SELECT SUM(o.amount) AS spend FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' WHERE u.contacted_support = 1 GROUP BY u.id)",
+   "data": "WITH s AS (SELECT u.id, u.sessions >= 10 AS engaged, u.contacted_support, SUM(o.amount) AS spend FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.id) SELECT engaged, contacted_support, COUNT(*) AS buyers, ROUND(AVG(spend), 1) AS mean_spend FROM s GROUP BY engaged, contacted_support ORDER BY engaged, contacted_support",
+   "hint": "Weight each band’s mean by its number of buyers.",
+   "explain": "(7 × 85.3 + 28 × 199.7) / 35. Most contacters are in the engaged band, which lifts their overall mean.",
+   "traps": [
+    {
+     "value": 142.5,
+     "feedback": "That is the plain average of the two bands. Weight them by their buyers."
+    }
+   ],
+   "id": "a09-6"
+  }
+ ]
+}

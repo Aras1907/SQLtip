@@ -1,0 +1,150 @@
+{
+ "version": 1,
+ "id": "a11",
+ "track": "analyst",
+ "title": "Customer value",
+ "advice": "Uses joins (SQL units 5 and 6).",
+ "card": {
+  "text": "RFM describes buyers by recency, frequency and money. CAC is acquisition spend per new customer. LTV estimates margin over a customer’s life; margin per month ÷ monthly churn assumes both stay constant. ROAS is attributed revenue per unit of ad spend.",
+  "example": "SELECT user_id,\n       MAX(order_date) AS last_order,\n       COUNT(*) AS orders,\n       SUM(amount) AS money\nFROM orders\nWHERE status = 'paid'\nGROUP BY user_id;",
+  "note": "Each formula rests on assumptions. Say them."
+ },
+ "exercises": [
+  {
+   "type": "write",
+   "prompt": "For buyers with at least 4 paid orders show: user id, whole days from their last paid order to 2025-07-01, number of paid orders and total paid amount. Highest total first; ties by user id.",
+   "dataset": "product",
+   "solution": "SELECT user_id, CAST(julianday('2025-07-01') - julianday(MAX(order_date)) AS INTEGER), COUNT(*), SUM(amount) FROM orders WHERE status = 'paid' GROUP BY user_id HAVING COUNT(*) >= 4 ORDER BY SUM(amount) DESC, user_id",
+   "ordered": true,
+   "mistakes": [
+    {
+     "pattern": "^(?!.*paid)",
+     "feedback": "Refunded orders are still in the table. Keep only the orders with status `paid`."
+    },
+    {
+     "pattern": "where [^)]*count",
+     "feedback": "A condition on a count belongs in HAVING."
+    }
+   ],
+   "hint": "julianday differences are days.",
+   "explain": "Recency, frequency and money in one row per buyer.",
+   "id": "a11-1"
+  },
+  {
+   "type": "write",
+   "prompt": "Cost to acquire a buyer: for each channel with marketing spend, show the channel and total spend divided by its users with a paid order (2 decimals).",
+   "dataset": "product",
+   "solution": "SELECT s.channel, ROUND(1.0 * s.spend / b.buyers, 2) FROM (SELECT channel, SUM(spend) AS spend FROM marketing GROUP BY channel) s JOIN (SELECT u.channel, COUNT(DISTINCT o.user_id) AS buyers FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.channel) b ON b.channel = s.channel",
+   "mistakes": [
+    {
+     "pattern": "from marketing( as)? \\w* ?(left )?join (users|orders)",
+     "feedback": "Joining raw marketing rows to users repeats the spend for every user. Sum each side first."
+    },
+    {
+     "pattern": "^(?!.*\\d\\.\\d*)",
+     "feedback": "Whole numbers divided by whole numbers lose the fraction in SQLite. Multiply by 1.0 before dividing."
+    },
+    {
+     "pattern": "^(?!.*round)",
+     "feedback": "Round the result as the task says."
+    }
+   ],
+   "hint": "Two subqueries, one row per channel each, then join.",
+   "explain": "Aggregate each table to one row per channel before joining, or spend gets repeated for every user.",
+   "id": "a11-2"
+  },
+  {
+   "type": "number",
+   "prompt": "What is the return on ad spend of the social channel: paid revenue from its users divided by its spend? Round to 2 decimals.",
+   "dataset": "product",
+   "answer": 1.61,
+   "tolerance": 0.005,
+   "solution": "SELECT 1.0 * SUM(o.amount) / (SELECT SUM(spend) FROM marketing WHERE channel = 'social') FROM orders o JOIN users u ON u.id = o.user_id WHERE o.status = 'paid' AND u.channel = 'social'",
+   "data": "SELECT 'social' AS channel, (SELECT SUM(spend) FROM marketing WHERE channel = 'social') AS ad_spend, SUM(o.amount) AS revenue FROM orders o JOIN users u ON u.id = o.user_id WHERE o.status = 'paid' AND u.channel = 'social'",
+   "hint": "Revenue on top, spend below.",
+   "explain": "3866 / 2400. It is revenue, not profit, and it assumes these users came because of the spend.",
+   "traps": [
+    {
+     "value": 0.62,
+     "feedback": "That is spend divided by revenue, the wrong way up."
+    },
+    {
+     "value": 0.61,
+     "feedback": "That is the gain over spend (return minus 1). ROAS is revenue over spend."
+    }
+   ],
+   "id": "a11-3"
+  },
+  {
+   "type": "number",
+   "prompt": "A buyer counts as churned here if they ordered in May 2025 but not in June. What is that churn rate? Round to 1 decimal.",
+   "dataset": "product",
+   "answer": 48.3,
+   "tolerance": 0.05,
+   "unit": "%",
+   "solution": "SELECT 100.0 * COUNT(*) / (SELECT COUNT(DISTINCT user_id) FROM orders WHERE status = 'paid' AND order_date LIKE '2025-05%') FROM (SELECT user_id FROM orders WHERE status = 'paid' AND order_date LIKE '2025-05%' EXCEPT SELECT user_id FROM orders WHERE status = 'paid' AND order_date LIKE '2025-06%')",
+   "data": "SELECT (SELECT COUNT(DISTINCT user_id) FROM orders WHERE status = 'paid' AND order_date LIKE '2025-05%') AS may_buyers, COUNT(DISTINCT user_id) AS of_them_ordered_in_june FROM orders WHERE status = 'paid' AND order_date LIKE '2025-06%' AND user_id IN (SELECT user_id FROM orders WHERE status = 'paid' AND order_date LIKE '2025-05%')",
+   "hint": "The base is the May buyers.",
+   "explain": "14 of 29 May buyers did not order in June. Where purchases are occasional, one missed month is a weak sign of leaving.",
+   "traps": [
+    {
+     "value": 51.7,
+     "feedback": "That is the share who did order again: retention."
+    },
+    {
+     "value": 14.0,
+     "feedback": "That is the number of churned buyers, not the rate."
+    }
+   ],
+   "id": "a11-4"
+  },
+  {
+   "type": "number",
+   "prompt": "A subscription earns 9 of margin per customer per month and loses 5% of customers each month. With LTV = monthly margin / monthly churn, what is the LTV?",
+   "dataset": "product",
+   "answer": 180,
+   "tolerance": 0.5,
+   "solution": "SELECT 9 / 0.05",
+   "hint": "Write the churn as a fraction.",
+   "explain": "9 / 0.05. It assumes margin and churn stay the same forever, with no discounting.",
+   "traps": [
+    {
+     "value": 1.8,
+     "feedback": "Write 5% as 0.05, not 5."
+    },
+    {
+     "value": 108,
+     "feedback": "That is one year of margin. The formula uses the expected lifetime, 1 / churn = 20 months."
+    }
+   ],
+   "id": "a11-5"
+  },
+  {
+   "type": "choice",
+   "prompt": "Social has a ROAS of 1.61. The product margin is 40% of revenue. What can be said?",
+   "dataset": "product",
+   "hint": "What part of revenue is left after the cost of goods?",
+   "explain": "Compare margin, not revenue, with spend, and remember what attribution assumes.",
+   "options": [
+    {
+     "text": "Each unit spent earned 1.61 of profit.",
+     "why": "ROAS is revenue, before the cost of the goods."
+    },
+    {
+     "text": "Stopping the ads would lose exactly this revenue.",
+     "why": "Some of these users might have come anyway; attribution is an assumption."
+    },
+    {
+     "text": "So far each unit spent brought back about 0.64 of margin from these users, so it has not yet paid for itself.",
+     "why": "1.61 × 0.40 = 0.64. Later purchases could change that.",
+     "correct": true
+    },
+    {
+     "text": "Each unit spent earned 0.61 of profit.",
+     "why": "That subtracts spend from revenue, but only 40% of revenue is margin."
+    }
+   ],
+   "id": "a11-6"
+  }
+ ]
+}

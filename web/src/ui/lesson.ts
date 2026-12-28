@@ -1,11 +1,12 @@
 import { answerText, datasetOf, type Exercise, type Unit } from '../content';
-import { correct, type Grade } from '../engine/grader';
+import { correct, unanswered, type Grade } from '../engine/grader';
 import { get, has } from '../progress/progress';
 import * as rules from '../progress/rules';
 import { failures, feedback, now, repository, revealedInReview, runner, shown, today, type View } from './context';
 import { codeBlock, fill, h, icon, resultTable, rich } from './dom';
 import { stars } from './home';
 import { question, schemaButton } from './question';
+import { answered, computation } from './solution';
 
 export function feedbackBox(exercise: Exercise, grade: Grade) {
   const good = correct(grade);
@@ -117,7 +118,8 @@ function exercisePage(o: {
       shown.hint.has(key) ? h('p', {}, rich(`Hint: ${exercise.hint}`)) : null,
       shown.solution.has(key) ? [
         h('h3', {}, 'Solution'),
-        exercise.type === 'choice' ? h('p', {}, rich(answerText(exercise))) : codeBlock(answerText(exercise)),
+        answered(exercise, answerText(exercise)),
+        computation(exercise),
         h('p', {}, rich(exercise.explain ?? '')),
         input.editor ? h('button', { class: 'quiet', onclick: () => input.editor!.set(exercise.solution!) }, 'Copy into editor') : null,
       ] : null);
@@ -153,7 +155,7 @@ function exercisePage(o: {
     }
     busy = false;
     feedback.set(key, grade);
-    if (grade.code !== 'EMPTY_INPUT') {
+    if (!unanswered(grade)) {
       if (!correct(grade)) failures.set(key, (failures.get(key) ?? 0) + 1);
       repository.update((p) => {
         if (correct(grade) && review && revealedInReview.has(key)) return p;
@@ -167,6 +169,7 @@ function exercisePage(o: {
 
   drawCard();
   refresh();
-  const el = h('div', { class: 'stack' }, bar, unit ? card : null, solvedNote, input.el, actions, help, live, nav, done);
+  const advice = unit?.advice ? h('p', { class: 'small' }, unit.advice) : null;
+  const el = h('div', { class: 'stack' }, bar, unit ? card : null, advice, solvedNote, input.el, actions, help, live, nav, done);
   return { el, refresh };
 }

@@ -315,6 +315,85 @@
      }
     }
    }
+  },
+  {
+   "name": "ids this version does not know survive a merge",
+   "a": {
+    "solved": {
+     "z99-1": {
+      "xp": 30,
+      "penalty": 0,
+      "at": 5
+     }
+    },
+    "tries": {
+     "z99-2": {
+      "wrong": 2,
+      "at": 5
+     }
+    },
+    "mistakes": {
+     "z99-2": {
+      "wrongAt": 5
+     }
+    },
+    "exams": {
+     "z-final": {
+      "best": 90,
+      "passedAt": 5,
+      "xp": 50,
+      "at": 5
+     }
+    },
+    "reviewed": {
+     "z99-1": 5
+    }
+   },
+   "b": {
+    "solved": {
+     "u01-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     }
+    }
+   },
+   "expected": {
+    "solved": {
+     "z99-1": {
+      "xp": 30,
+      "penalty": 0,
+      "at": 5
+     },
+     "u01-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     }
+    },
+    "tries": {
+     "z99-2": {
+      "wrong": 2,
+      "at": 5
+     }
+    },
+    "mistakes": {
+     "z99-2": {
+      "wrongAt": 5
+     }
+    },
+    "exams": {
+     "z-final": {
+      "best": 90,
+      "passedAt": 5,
+      "xp": 50,
+      "at": 5
+     }
+    },
+    "reviewed": {
+     "z99-1": 5
+    }
+   }
   }
  ],
  "rules": [
@@ -331,7 +410,8 @@
      "u01": 0
     },
     "unlockedUnits": [
-     "u01"
+     "u01",
+     "a01"
     ],
     "unlockedExams": [],
     "badges": [],
@@ -384,7 +464,8 @@
     },
     "unlockedUnits": [
      "u01",
-     "u02"
+     "u02",
+     "a01"
     ],
     "unlockedExams": [],
     "badges": [
@@ -626,7 +707,8 @@
     "unlockedUnits": [
      "u01",
      "u02",
-     "u03"
+     "u03",
+     "a01"
     ],
     "unlockedExams": [
      "bronze"
@@ -741,7 +823,8 @@
     "unlockedUnits": [
      "u01",
      "u02",
-     "u03"
+     "u03",
+     "a01"
     ],
     "unlockedExams": [
      "bronze"
@@ -859,7 +942,8 @@
      "u01",
      "u02",
      "u03",
-     "u04"
+     "u04",
+     "a01"
     ],
     "unlockedExams": [
      "bronze"
@@ -976,6 +1060,467 @@
      "u01-3",
      "u01-1",
      "u01-2"
+    ]
+   }
+  },
+  {
+   "name": "the analyst track unlocks on its own",
+   "progress": {
+    "solved": {
+     "a01-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a01-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a01-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a01-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a01-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a01-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     }
+    }
+   },
+   "today": 100,
+   "expect": {
+    "unlockedUnits": [
+     "u01",
+     "a01",
+     "a02"
+    ],
+    "unlockedExams": [],
+    "stars": {
+     "a01": 3
+    }
+   }
+  },
+  {
+   "name": "analyst exam gates the next analyst unit",
+   "progress": {
+    "solved": {
+     "a01-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a01-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a01-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a01-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a01-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a01-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a02-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a02-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a02-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a02-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a02-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a02-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a03-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a03-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a03-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a03-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a03-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a03-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a04-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a04-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a04-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a04-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a04-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a04-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     }
+    }
+   },
+   "today": 100,
+   "expect": {
+    "unlockedUnits": [
+     "u01",
+     "a01",
+     "a02",
+     "a03",
+     "a04"
+    ],
+    "unlockedExams": [
+     "analyst-1"
+    ]
+   }
+  },
+  {
+   "name": "passing Analyst I opens a05 without any SQL progress",
+   "progress": {
+    "solved": {
+     "a01-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a01-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a01-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a01-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a01-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a01-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a02-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a02-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a02-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a02-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a02-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a02-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a03-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a03-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a03-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a03-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a03-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a03-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a04-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a04-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a04-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a04-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a04-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "a04-6": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     }
+    },
+    "exams": {
+     "analyst-1": {
+      "best": 100,
+      "passedAt": 1,
+      "xp": 150,
+      "at": 1
+     }
+    }
+   },
+   "today": 100,
+   "expect": {
+    "unlockedUnits": [
+     "u01",
+     "a01",
+     "a02",
+     "a03",
+     "a04",
+     "a05"
+    ],
+    "unlockedExams": [
+     "analyst-1"
+    ],
+    "xp": 390,
+    "badges": [
+     "first",
+     "flawless",
+     "analyst"
+    ]
+   }
+  },
+  {
+   "name": "SQL exams do not open analyst exams or units",
+   "progress": {
+    "exams": {
+     "bronze": {
+      "best": 100,
+      "passedAt": 1,
+      "xp": 150,
+      "at": 1
+     },
+     "silver": {
+      "best": 100,
+      "passedAt": 1,
+      "xp": 150,
+      "at": 1
+     },
+     "gold": {
+      "best": 100,
+      "passedAt": 1,
+      "xp": 150,
+      "at": 1
+     },
+     "pro": {
+      "best": 100,
+      "passedAt": 1,
+      "xp": 150,
+      "at": 1
+     }
+    }
+   },
+   "today": 100,
+   "expect": {
+    "unlockedUnits": [
+     "u01",
+     "a01"
+    ],
+    "unlockedExams": [],
+    "badges": [
+     "pro"
+    ]
+   }
+  },
+  {
+   "name": "analyst badges",
+   "progress": {
+    "exams": {
+     "analyst-1": {
+      "best": 100,
+      "passedAt": 1,
+      "xp": 150,
+      "at": 1
+     },
+     "analyst-2": {
+      "best": 100,
+      "passedAt": 1,
+      "xp": 150,
+      "at": 1
+     },
+     "analyst-pro": {
+      "best": 100,
+      "passedAt": 1,
+      "xp": 150,
+      "at": 1
+     }
+    }
+   },
+   "today": 100,
+   "expect": {
+    "badges": [
+     "analyst",
+     "analyst_pro"
+    ]
+   }
+  },
+  {
+   "name": "ids this version does not know count for xp and are otherwise ignored",
+   "progress": {
+    "solved": {
+     "z99-1": {
+      "xp": 30,
+      "penalty": 0,
+      "at": 5
+     }
+    },
+    "tries": {
+     "z99-2": {
+      "wrong": 2,
+      "at": 5
+     }
+    },
+    "mistakes": {
+     "z99-2": {
+      "wrongAt": 5
+     }
+    },
+    "exams": {
+     "z-final": {
+      "best": 90,
+      "passedAt": 5,
+      "xp": 50,
+      "at": 5
+     }
+    },
+    "reviewed": {
+     "z99-1": 5
+    }
+   },
+   "today": 100,
+   "expect": {
+    "xp": 85,
+    "review": [],
+    "unlockedUnits": [
+     "u01",
+     "a01"
     ]
    }
   }
@@ -1183,6 +1728,76 @@
     },
     "activeDays": {
      "100": 3
+    }
+   }
+  },
+  {
+   "name": "a number exercise is worth 15, less with a hint",
+   "steps": [
+    {
+     "op": "solved",
+     "id": "a01-3",
+     "now": 1,
+     "day": 100
+    },
+    {
+     "op": "hint",
+     "id": "a01-6",
+     "now": 2
+    },
+    {
+     "op": "solved",
+     "id": "a01-6",
+     "now": 3,
+     "day": 100
+    }
+   ],
+   "expected": {
+    "solved": {
+     "a01-3": {
+      "xp": 15,
+      "penalty": 0,
+      "at": 1
+     },
+     "a01-6": {
+      "xp": 10,
+      "penalty": 1,
+      "at": 3
+     }
+    },
+    "tries": {
+     "a01-6": {
+      "hint": true,
+      "at": 2
+     }
+    },
+    "activeDays": {
+     "100": 3
+    }
+   }
+  },
+  {
+   "name": "analyst exam xp",
+   "steps": [
+    {
+     "op": "exam",
+     "id": "analyst-1",
+     "percent": 87,
+     "now": 4,
+     "day": 100
+    }
+   ],
+   "expected": {
+    "exams": {
+     "analyst-1": {
+      "best": 87,
+      "passedAt": 4,
+      "xp": 150,
+      "at": 4
+     }
+    },
+    "activeDays": {
+     "100": 4
     }
    }
   }

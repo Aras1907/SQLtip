@@ -1,5 +1,6 @@
 package com.sqltip.app.progress
 
+import com.sqltip.app.content.Track
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.KSerializer
@@ -14,6 +15,8 @@ interface ProgressRepository {
     var lastResult: ExamResult?
     /** The account this device's progress belongs to, or null for a guest. */
     var owner: String?
+    /** The course shown on the home screen. A choice of this device: never synced, kept on reset. */
+    var track: String
     /** Returns to an empty guest state. Unlike [reset], this is never synced. */
     fun clear()
 }
@@ -53,6 +56,10 @@ class StoredProgressRepository(private val store: KeyValueStore) : ProgressRepos
     override var owner: String?
         get() = store.get("owner")
         set(value) = store.put("owner", value)
+
+    override var track: String
+        get() = store.get("track") ?: Track.SQL
+        set(value) = store.put("track", value)
 
     @Synchronized
     override fun clear() {

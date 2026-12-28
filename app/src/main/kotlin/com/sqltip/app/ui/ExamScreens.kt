@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.sqltip.app.AppViewModel
+import com.sqltip.app.content.Dataset
 import com.sqltip.app.content.Exam
 import com.sqltip.app.content.Exercise
 import com.sqltip.app.content.ExerciseType
@@ -120,7 +121,7 @@ private fun RunningExam(model: AppViewModel, exam: Exam, session: ExamSession) {
             }
         }
         Text("Question ${index + 1} of ${exam.questions.size}", style = MaterialTheme.typography.labelLarge)
-        Question(question, input)
+        Question(question, model.content.dataset(question.dataset), input)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (index > 0) OutlinedButton(onClick = { go(index - 1) }) { Text("Previous") }
             if (index < exam.questions.lastIndex) OutlinedButton(onClick = { go(index + 1) }) { Text("Next") }
@@ -173,7 +174,7 @@ fun ResultScreen(model: AppViewModel, result: ExamResult) {
         }
         result.questions.forEachIndexed { i, q ->
             val exercise = model.content.exercise(q.id) ?: return@forEachIndexed
-            Review(i + 1, exercise, q)
+            Review(i + 1, exercise, model.content.dataset(exercise.dataset), q)
         }
     }
 }
@@ -188,11 +189,12 @@ private fun Verdict(good: Boolean, text: String) {
 }
 
 @Composable
-private fun Review(number: Int, exercise: Exercise, result: QuestionResult) {
+private fun Review(number: Int, exercise: Exercise, dataset: Dataset, result: QuestionResult) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Verdict(result.correct, "$number. " + if (result.correct) "Correct" else "Wrong")
             Text(rich(exercise.prompt))
+            Figures(exercise, dataset)
             if (exercise.sql.isNotEmpty()) CodeBlock(exercise.sql)
             Text("Your answer", style = MaterialTheme.typography.labelLarge)
             val answer = result.answer
@@ -201,11 +203,26 @@ private fun Review(number: Int, exercise: Exercise, result: QuestionResult) {
                 ExerciseType.blank -> if (answer.blanks.all(String::isBlank)) "" else exercise.assemble(answer.blanks)
                 else -> answer.text
             }
-            if (yours.isBlank()) Text("No answer") else CodeBlock(yours)
+            if (yours.isBlank()) Text("No answer") else Answered(exercise, yours)
             if (!result.correct) Text(rich(result.message))
             Text("Expected answer", style = MaterialTheme.typography.labelLarge)
-            CodeBlock(exercise.answerText)
+            Answered(exercise, exercise.answerText)
+            if (exercise.type == ExerciseType.number) Computation(exercise)
             Text(rich(exercise.explain))
         }
     }
+}
+
+/** An answer as it is shown in solutions and reviews: SQL as code, everything else as text. */
+@Composable
+fun Answered(exercise: Exercise, text: String) {
+    if (exercise.type == ExerciseType.choice || exercise.type == ExerciseType.number) Text(rich(text)) else CodeBlock(text)
+}
+
+/** One way to get a number answer from the data. */
+@Composable
+fun Computation(exercise: Exercise) {
+    if (exercise.solution.isEmpty()) return
+    Text("One way to compute it", style = MaterialTheme.typography.labelLarge)
+    CodeBlock(exercise.solution)
 }

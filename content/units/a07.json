@@ -1,0 +1,158 @@
+{
+ "version": 1,
+ "id": "a07",
+ "track": "analyst",
+ "title": "Funnels",
+ "advice": "Uses CASE (SQL unit 8) and EXISTS (SQL unit 7).",
+ "card": {
+  "text": "A funnel counts distinct users reaching each step, in order. Step conversion divides by the step before; overall conversion divides by the first step. Links can drop users into a later step, so decide whether order is required.",
+  "example": "SELECT step, COUNT(DISTINCT user_id) AS users\nFROM events\nGROUP BY step\nORDER BY users DESC;",
+  "note": "Count users, not events."
+ },
+ "exercises": [
+  {
+   "type": "write",
+   "prompt": "Show each step and the number of different users who reached it, in funnel order: view, cart, checkout, purchase.",
+   "dataset": "product",
+   "solution": "SELECT step, COUNT(DISTINCT user_id) AS users FROM events GROUP BY step ORDER BY CASE step WHEN 'view' THEN 1 WHEN 'cart' THEN 2 WHEN 'checkout' THEN 3 ELSE 4 END",
+   "ordered": true,
+   "mistakes": [
+    {
+     "pattern": "count ?\\( ?\\* ?\\)",
+     "feedback": "COUNT(*) counts events. Some users have two views: use COUNT(DISTINCT user_id)."
+    }
+   ],
+   "hint": "ORDER BY a CASE expression that numbers the steps.",
+   "explain": "Some users viewed more than once, so count users, not events. Order by the funnel, not the alphabet.",
+   "id": "a07-1"
+  },
+  {
+   "type": "number",
+   "prompt": "What is the overall conversion: users who purchased as a percentage of users who viewed? Round to 1 decimal.",
+   "dataset": "product",
+   "answer": 45.9,
+   "tolerance": 0.05,
+   "unit": "%",
+   "solution": "SELECT 100.0 * COUNT(DISTINCT CASE WHEN step = 'purchase' THEN user_id END) / COUNT(DISTINCT CASE WHEN step = 'view' THEN user_id END) FROM events",
+   "data": "SELECT step, COUNT(*) AS events, COUNT(DISTINCT user_id) AS users FROM events GROUP BY step ORDER BY CASE step WHEN 'view' THEN 1 WHEN 'cart' THEN 2 WHEN 'checkout' THEN 3 ELSE 4 END",
+   "hint": "Overall means first step to last step.",
+   "explain": "62 of 135. Every purchaser here had viewed.",
+   "traps": [
+    {
+     "value": 84.9,
+     "feedback": "That is the step from checkout to purchase. Overall conversion starts at view."
+    },
+    {
+     "value": 41.6,
+     "feedback": "That divides by view events. Count viewers, not views."
+    },
+    {
+     "value": 31.0,
+     "feedback": "That divides by all users, including those who never viewed."
+    }
+   ],
+   "id": "a07-2"
+  },
+  {
+   "type": "number",
+   "prompt": "In an ordered funnel, a cart counts only on the day of a view or later. What percentage of viewers then added to cart? Round to 1 decimal.",
+   "dataset": "product",
+   "answer": 70.4,
+   "tolerance": 0.05,
+   "unit": "%",
+   "solution": "SELECT 100.0 * (SELECT COUNT(DISTINCT c.user_id) FROM events c WHERE c.step = 'cart' AND EXISTS (SELECT 1 FROM events v WHERE v.user_id = c.user_id AND v.step = 'view' AND v.event_date <= c.event_date)) / COUNT(DISTINCT user_id) FROM events WHERE step = 'view'",
+   "data": "SELECT COUNT(DISTINCT CASE WHEN step = 'view' THEN user_id END) AS viewers, COUNT(DISTINCT CASE WHEN step = 'cart' THEN user_id END) AS cart_users, COUNT(DISTINCT CASE WHEN step = 'cart' AND user_id NOT IN (SELECT user_id FROM events WHERE step = 'view') THEN user_id END) AS never_viewed FROM events",
+   "hint": "Remove the cart users who never viewed.",
+   "explain": "101 users added to cart, 6 of them without any view: 95 of 135.",
+   "traps": [
+    {
+     "value": 74.8,
+     "feedback": "That includes users who added to cart without viewing."
+    },
+    {
+     "value": 94.1,
+     "feedback": "That is the share of cart users who had viewed. The question starts from viewers."
+    }
+   ],
+   "id": "a07-3"
+  },
+  {
+   "type": "fix",
+   "prompt": "This should count the users who viewed and then (the same day or later) added to cart, but it counts everyone with a cart. Fix it.",
+   "dataset": "product",
+   "starter": "SELECT COUNT(DISTINCT user_id) FROM events WHERE step = 'cart'",
+   "solution": "SELECT COUNT(DISTINCT c.user_id) FROM events c WHERE c.step = 'cart' AND EXISTS (SELECT 1 FROM events v WHERE v.user_id = c.user_id AND v.step = 'view' AND v.event_date <= c.event_date)",
+   "mistakes": [
+    {
+     "pattern": "^(?!.*(exists|join|intersect| in ))",
+     "feedback": "You also need to look at the view events of the same user."
+    },
+    {
+     "pattern": "^(?!.*event_date)",
+     "feedback": "Require that the view is not after the cart: compare the dates."
+    }
+   ],
+   "hint": "For each cart event, look for a view by the same user that is not later.",
+   "explain": "EXISTS demands an earlier view by the same user.",
+   "id": "a07-4"
+  },
+  {
+   "type": "choice",
+   "prompt": "The ordered funnel is shown. Which step should the team look at first?",
+   "dataset": "product",
+   "chart": {
+    "kind": "bar",
+    "title": "Users per funnel step",
+    "x": "Step",
+    "y": "Users",
+    "sql": "WITH f AS (SELECT user_id, MIN(CASE WHEN step = 'view' THEN event_date END) AS v, MIN(CASE WHEN step = 'cart' THEN event_date END) AS c, MIN(CASE WHEN step = 'checkout' THEN event_date END) AS k, MIN(CASE WHEN step = 'purchase' THEN event_date END) AS p FROM events GROUP BY user_id) SELECT 'view', SUM(v IS NOT NULL) FROM f UNION ALL SELECT 'cart', SUM(c >= v) FROM f UNION ALL SELECT 'checkout', SUM(c >= v AND k >= c) FROM f UNION ALL SELECT 'purchase', SUM(c >= v AND k >= c AND p >= k) FROM f"
+   },
+   "hint": "Compute what share is lost at each step.",
+   "explain": "Find the biggest relative loss, then investigate the cause separately.",
+   "options": [
+    {
+     "text": "Cart to checkout, because it loses the most users.",
+     "why": "It loses 22 users (23%); view to cart loses 40."
+    },
+    {
+     "text": "View to cart: it loses the largest share, about 30% of viewers, though the funnel does not say why.",
+     "why": "135 to 95 is a 30% loss, against 23% and 15% at the later steps.",
+     "correct": true
+    },
+    {
+     "text": "View to cart, because the funnel proves the cart button is broken.",
+     "why": "A funnel shows where users stop, not the reason."
+    },
+    {
+     "text": "Checkout to purchase, because it is closest to the money.",
+     "why": "It loses the smallest share: 73 to 62, about 15%."
+    }
+   ],
+   "id": "a07-5"
+  },
+  {
+   "type": "write",
+   "prompt": "For each device show: device, viewers, purchasers and purchasers as a percentage of viewers (1 decimal), sorted by device A to Z.",
+   "dataset": "product",
+   "solution": "SELECT u.device, COUNT(DISTINCT CASE WHEN e.step = 'view' THEN e.user_id END), COUNT(DISTINCT CASE WHEN e.step = 'purchase' THEN e.user_id END), ROUND(100.0 * COUNT(DISTINCT CASE WHEN e.step = 'purchase' THEN e.user_id END) / COUNT(DISTINCT CASE WHEN e.step = 'view' THEN e.user_id END), 1) FROM events e JOIN users u ON u.id = e.user_id GROUP BY u.device ORDER BY u.device",
+   "ordered": true,
+   "mistakes": [
+    {
+     "pattern": "^(?!.*distinct)",
+     "feedback": "Users with two views are counted twice. Count distinct users."
+    },
+    {
+     "pattern": "^(?!.*\\d\\.\\d*)",
+     "feedback": "Both counts are integers, so SQLite drops the fraction. Multiply by 100.0 before dividing."
+    },
+    {
+     "pattern": "^(?!.*round)",
+     "feedback": "Round the result as the task says."
+    }
+   ],
+   "hint": "CASE inside COUNT(DISTINCT ...) picks the step.",
+   "explain": "One query can count several steps with COUNT(DISTINCT CASE ...).",
+   "id": "a07-6"
+  }
+ ]
+}

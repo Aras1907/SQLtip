@@ -1,5 +1,5 @@
 /** XP, levels, streaks, stars, unlocking and badges: all pure functions of Progress. */
-import { exams, exercise, units, type Exam, type Exercise, type ExerciseType, type Unit } from '../content';
+import { examsOf, exercise, trackOf, unit, units, unitsOf, type Exam, type Exercise, type ExerciseType, type Unit } from '../content';
 import { emptyExam, emptyMistaken, emptyTries, get, has, type Progress } from './progress';
 
 export const HINT_COST = 5;
@@ -7,7 +7,7 @@ export const REVIEW_XP = 5;
 export const REVIEW_SIZE = 5;
 export const REVEAL_AFTER = 3;
 
-export const baseXp = (type: ExerciseType) => ({ write: 20, fix: 15, blank: 10, choice: 5 })[type];
+export const baseXp = (type: ExerciseType) => ({ write: 20, fix: 15, number: 15, blank: 10, choice: 5 })[type];
 
 const withKey = <T>(map: Record<string, T>, key: string | number, value: T): Record<string, T> => ({ ...map, [key]: value });
 
@@ -124,17 +124,21 @@ export function stars(p: Progress, u: Unit): number {
 
 export const passed = (p: Progress, examId: string) => (get(p.exams, examId)?.passedAt ?? 0) > 0;
 
+/** Each track unlocks on its own: its first unit is always open. */
 export function unitUnlocked(p: Progress, unitId: string): boolean {
-  const index = units.findIndex((u) => u.id === unitId);
-  if (index < 0) return false;
+  const target = unit(unitId);
+  if (!target) return false;
+  const list = unitsOf(trackOf(target));
+  const index = list.indexOf(target);
   if (index === 0) return true;
-  const previous = units[index - 1];
+  const previous = list[index - 1];
   if (!complete(p, previous)) return false;
   // An exam that ends with the previous unit gates this one.
-  return exams.filter((e) => e.units.at(-1) === previous.id).every((e) => passed(p, e.id));
+  return examsOf(trackOf(target)).filter((e) => e.units.at(-1) === previous.id).every((e) => passed(p, e.id));
 }
 
 export function examUnlocked(p: Progress, exam: Exam): boolean {
+  const exams = examsOf(trackOf(exam));
   return (
     exams.slice(0, exams.indexOf(exam)).every((e) => passed(p, e.id)) &&
     exam.units.every((id) => {
@@ -159,5 +163,7 @@ export function badges(p: Progress): Badge[] {
     badge('streak7', 'Dedicated', 'Practise 7 days in a row', best >= 7),
     badge('comeback', 'Comeback', 'Fix a past mistake in daily review', Object.keys(p.reviewed).length > 0),
     badge('pro', 'SQL Pro', 'Pass the Pro exam', passed(p, 'pro')),
+    badge('analyst', 'Analyst', 'Pass the Analyst I exam', passed(p, 'analyst-1')),
+    badge('analyst_pro', 'Analyst Pro', 'Pass the Analyst Pro exam', passed(p, 'analyst-pro')),
   ];
 }

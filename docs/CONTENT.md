@@ -4,10 +4,10 @@ All course data is JSON in `content/`. The Android app packages the folder as as
 
 | File | Contents |
 |---|---|
-| `manifest.json` | `version`, `datasets` (file), `units` (files, in course order), `exams` (file) |
+| `manifest.json` | `version`, `datasets` (file), `units` (files, in course order within each track), `exams` (file) |
 | `datasets.json` | `version`, `datasets[]` |
-| `units/uNN.json` | one unit |
-| `exams.json` | `version`, `exams[]`, in unlock order |
+| `units/uNN.json`, `units/aNN.json` | one unit of the SQL or data analyst track |
+| `exams.json` | `version`, `exams[]`, in unlock order within each track |
 | `grading-cases.json` | shared grader test cases (not packaged in the apps) |
 | `progress-cases.json` | shared merge, XP, streak, star and unlocking cases (not packaged in the apps) |
 
@@ -22,23 +22,27 @@ All course data is JSON in `content/`. The Android app packages the folder as as
 
 ## Unit
 
-`version`, `id`, `title`, `card` (`text`, `example` SQL, optional `note`) and `exercises` (5 to 7). A unit unlocks when the previous one is solved and any exam ending there is passed.
+`version`, `id`, `title`, `card` (`text`, `example` SQL, optional `note`), `exercises` (5 to 7), optional `track` (`sql`, the default, or `analyst`) and optional `advice` (quiet text such as "Uses GROUP BY (SQL unit 4)"; never a lock). A unit unlocks when the previous one of its track is solved and any exam ending there is passed; the first unit of each track is open from the start.
 
 ## Exam
 
-`id`, `title`, `minutes`, `passPercent`, `units` (must be solved first; the last one decides where the exam sits), `xp`, `questions` (exercises).
+`id`, `title`, `minutes`, `passPercent`, `units` (must be solved first; the last one decides where the exam sits), `xp`, `questions` (exercises), optional `track`.
 
 ## Exercise fields
 
 | Field | Used by | Meaning |
 |---|---|---|
 | `id` | all | unique and permanent |
-| `type` | all | `write`, `blank`, `fix`, `choice` |
+| `type` | all | `write`, `blank`, `fix`, `choice`, `number` |
 | `prompt` | all | the task; state the order if order matters |
 | `dataset` | all | default `shop` |
 | `explain` | all | shown when correct and in exam review |
 | `hint` | unit exercises | shown on request |
-| `solution` | write, blank, fix | reference SQL |
+| `solution` | write, blank, fix; optional for number | reference SQL; for `number` it returns one value, which tests compare with `answer` |
+| `answer`, `tolerance`, `unit` | number | the value, the accepted distance from it (default 0.0000001) and a label such as `%` |
+| `traps[]` | number | `value`, optional `tolerance`, `feedback`: typical wrong results; none may overlap the answer |
+| `data` | any | query whose result is shown as a table with the question |
+| `chart` | choice, number | see below |
 | `starter` | fix | the broken query |
 | `template`, `blanks` | blank | SQL with `___` gaps, and their answers |
 | `options[]` | choice | `text`, `why`, `correct` (exactly one) |
@@ -50,6 +54,14 @@ All course data is JSON in `content/`. The Android app packages the folder as as
 | `require` | write, blank, fix | `pattern` (regex on the query, lower-cased, strings blanked) and `message` |
 | `mistakes[]` | write, blank, fix | `pattern` (regex) and `feedback`, shown when a wrong answer matches |
 | `allowEmpty` | write, blank, fix | the expected result may be empty |
+
+## Charts
+
+`chart` has `kind` (`bar`, `line`, `scatter`, `histogram`), `title`, `x` and `y` (axis names), `sql` (two columns: label or x, then y) and optional `yMin`. Values always come from the dataset, so they cannot drift. Bar axes start at 0 unless `yMin` is set, which is only for questions about a misleading chart. Keep bar charts to 6 bars and others to 80 points. A histogram query returns one row per bin, empty bins included. Screen readers get the title, axes and values, so the description must not state the answer beyond what the picture shows.
+
+## Numbers
+
+A typed answer may use a decimal point or comma, spaces and a trailing `%`. Thousands separators and words are refused, and `1,250` is refused as ambiguous. Such refusals do not count as tries. State the rounding in the prompt and allow for it in `tolerance`; avoid answers that fall halfway between two roundings.
 
 ## Examples
 
@@ -68,6 +80,16 @@ Fill in the blank:
   "template": "SELECT ___ country FROM customers", "blanks": ["DISTINCT"],
   "solution": "SELECT DISTINCT country FROM customers",
   "hint": "One keyword.", "explain": "DISTINCT removes repeated rows." }
+```
+
+Number:
+
+```json
+{ "id": "x-5", "type": "number", "dataset": "product", "prompt": "What percentage of users bought? Round to 1 decimal.",
+  "solution": "SELECT 100.0 * COUNT(DISTINCT user_id) / (SELECT COUNT(*) FROM users) FROM orders WHERE status = 'paid'",
+  "answer": 31.0, "unit": "%", "tolerance": 0.05,
+  "traps": [ { "value": 36.9, "feedback": "Divide by all users, not by orders." } ],
+  "hint": "Buyers over users.", "explain": "62 of 200 users." }
 ```
 
 Fix:
@@ -97,6 +119,7 @@ Stable strings used by the grader and `grading-cases.json`.
 | Group | Codes |
 |---|---|
 | Accepted | `CORRECT` |
+| Numbers | `NOT_A_NUMBER`, `AMBIGUOUS_NUMBER`, `WRONG_NUMBER`, `TYPICAL_MISTAKE` |
 | Input | `EMPTY_INPUT`, `MULTIPLE_STATEMENTS`, `NOT_A_QUERY`, `WRONG_CHOICE` |
 | SQL errors | `SYNTAX_ERROR`, `UNKNOWN_TABLE`, `UNKNOWN_COLUMN`, `AMBIGUOUS_COLUMN`, `UNKNOWN_FUNCTION`, `MISUSED_AGGREGATE`, `CONSTRAINT_VIOLATION`, `SQL_ERROR` |
 | Limits | `TIMEOUT`, `ROW_LIMIT` |
@@ -105,4 +128,4 @@ Stable strings used by the grader and `grading-cases.json`.
 
 ## Grading cases
 
-`cases[]`, each with `id`, either `exercise` (an id) or `inline` (a full exercise), one of `sql`, `blanks` or `choice` (option index), the expected `code`, and optionally `includes` / `excludes`: text the feedback message must or must not contain.
+`cases[]`, each with `id`, either `exercise` (an id) or `inline` (a full exercise), one of `sql`, `blanks`, `choice` (option index) or `text` (a typed number), the expected `code`, and optionally `includes` / `excludes`: text the feedback message must or must not contain. `charts[]` (`id`, `dataset`, `chart`, `yTicks`, `description`) checks that both platforms lay out and describe a chart alike.

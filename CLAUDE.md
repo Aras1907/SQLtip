@@ -1,10 +1,10 @@
 # SQLtip
 
-Gamified SQL course: an Android app (Kotlin, Jetpack Compose, one `app` module, package `com.sqltip.app`) and a web app (`web/`, Vite + TypeScript, no framework) over the same content and rules. Offline and guest-first; optional Firebase accounts sync progress. Project `sqltip` (free Spark plan), site https://sqltip.web.app.
+Gamified SQL and data analyst course: an Android app (Kotlin, Jetpack Compose, one `app` module, package `com.sqltip.app`) and a web app (`web/`, Vite + TypeScript, no framework) over the same content and rules. Offline and guest-first; optional Firebase accounts sync progress. Project `sqltip` (free Spark plan), site https://sqltip.web.app.
 
 ## Folders
 
-- `content/` course data and the shared test fixtures (JSON)
+- `content/` course data for both tracks (`sql`, `analyst`) and the shared test fixtures (JSON)
 - `app/src/main/kotlin/com/sqltip/app/`
   - `content/` JSON model and loader
   - `engine/` SQLite wrapper, statement splitter, grader, error explainer
@@ -36,7 +36,7 @@ npm run test:rules               # needs the Firebase CLI and its Java version
 npm run test:e2e                 # same, plus: npx playwright install --only-shell chromium
 ```
 
-`-Psqltip.emulator=true` points a debug build at the local Firebase emulators; without it a debug build uses the real project. The device tests reset progress and uninstall the app when done.
+`-Psqltip.emulator=true` points a debug build at the local Firebase emulators; without it a debug build uses the real project. Debug builds are a separate app, `com.sqltip.app.debug`, so they and the device tests (which reset progress and uninstall it when done) leave an installed release alone.
 
 ## Rules
 
@@ -44,11 +44,13 @@ npm run test:e2e                 # same, plus: npx playwright install --only-she
 - Kotlin and TypeScript must behave the same. Change both, and keep `content/grading-cases.json` and `content/progress-cases.json` passing on both. Feedback texts are duplicated on purpose; keep them identical.
 - `content/`, `engine/`, `progress/` and `sync/` stay free of Android classes (and `engine/`, `progress/`, `sync/engine.ts` of DOM ones) so they are testable.
 - Grading is by result (or resulting table state), never by comparing query text. Category codes are stable: add, never rename.
+- Unlocking is per track. The chosen track is a device setting, not part of synced progress.
+- Numbers stated in analyst prompts, options and explanations must match the data: check them when a dataset or exercise changes. Do not claim more than the data shows (no causes from observed data, no "no effect" from a non-significant test).
 - `merge(a, b)` must stay idempotent and commutative. Store facts; derive XP, stars, streaks and badges.
 - A change to the stored progress format bumps `VERSION` on both platforms; older clients must never overwrite newer data.
 - Accounts stay optional. One account's data must never reach another account.
 - Web: no `innerHTML` with dynamic data (build nodes with `h()`); the CSP in `firebase.json` allows no inline script or style.
-- No analytics, no secrets or keystores in the repository. The Firebase client config is public by design.
+- No analytics, no secrets or keystores in the repository. The Firebase client config ships inside the builds, so it is not a secret there, but it is still never committed (see above); the rules protect the data.
 - Never test against the live Firebase project; use the emulators with a `demo-` project id.
 
 ## Adding an exercise or exam

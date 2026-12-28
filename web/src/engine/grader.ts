@@ -2,6 +2,7 @@ import type { Sqlite3Static } from '@sqlite.org/sqlite-wasm';
 import { assemble, type Dataset, type Exercise } from '../content';
 import { Database, MAX_ROWS, SqlTimeout, sqliteMessage, TIMEOUT_MS, type QueryResult, type Row, type Value } from './database';
 import { explain } from './explainer';
+import { parseNumber } from './numbers';
 import { codeOnly, firstWord, split, tokenize } from './sql';
 
 /** Stable feedback category codes, shared with content/grading-cases.json. Do not rename. */
@@ -11,6 +12,7 @@ export const codes = [
   'MULTIPLE_STATEMENTS', 'NOT_A_QUERY', 'NULL_COMPARISON', 'WRONG_COLUMN_COUNT', 'WRONG_COLUMN_NAMES', 'EXTRA_ROWS',
   'MISSING_ROWS', 'DUPLICATE_ROWS', 'WRONG_ORDER', 'WRONG_VALUES', 'NO_CHANGE', 'WRONG_STATE', 'TRANSACTION_OPEN',
   'MISSING_TECHNIQUE', 'INDEX_NOT_USED', 'HARDCODED', 'WRONG_CHOICE',
+  'NOT_A_NUMBER', 'AMBIGUOUS_NUMBER', 'WRONG_NUMBER', 'TYPICAL_MISTAKE',
 ] as const;
 export type Code = (typeof codes)[number];
 
@@ -24,12 +26,37 @@ export interface Grade {
 }
 
 export const correct = (g: Grade) => g.code === 'CORRECT';
+/** Nothing was answered yet, so it does not count as a try. */
+export const unanswered = (g: Grade) => g.code === 'EMPTY_INPUT' || g.code === 'NOT_A_NUMBER' || g.code === 'AMBIGUOUS_NUMBER';
 const grade_ = (code: Code, message: string, extra: Partial<Grade> = {}): Grade => ({ code, message, ...extra });
 
 export function gradeChoice(exercise: Exercise, index: number): Grade {
   const option = exercise.options?.[index];
   if (!option) return grade_('EMPTY_INPUT', 'Pick one of the options first.');
   return grade_(option.correct ? 'CORRECT' : 'WRONG_CHOICE', option.why);
+}
+
+export const DEFAULT_TOLERANCE = 1e-7;
+
+export function gradeNumber(exercise: Exercise, text: string): Grade {
+  if (text.trim() === '') return grade_('EMPTY_INPUT', 'Type your answer first.');
+  const parsed = parseNumber(text);
+  if (parsed.kind === 'nan') return grade_('NOT_A_NUMBER', 'Type just one number, such as 12.5, without words, currency signs or thousands separators.');
+  if (parsed.kind === 'ambiguous') {
+    const { whole, fraction } = parsed;
+    return grade_('AMBIGUOUS_NUMBER', `Is that comma a thousands separator or a decimal comma? Write ${whole}${fraction} for thousands, or ${whole}.${fraction} for a decimal.`);
+  }
+  const { value } = parsed;
+  const answer = exercise.answer!;
+  const tolerance = exercise.tolerance ?? DEFAULT_TOLERANCE;
+  const near = (target: number, allowed: number) => Math.abs(value - target) <= allowed + 1e-9;
+  if (near(answer, tolerance)) return grade_('CORRECT', 'Correct.');
+  const trap = exercise.traps?.find((t) => near(t.value, t.tolerance ?? tolerance));
+  if (trap) return grade_('TYPICAL_MISTAKE', trap.feedback);
+  if (exercise.unit === '%' && Math.abs(value * 100 - answer) <= tolerance + 1e-9) {
+    return grade_('TYPICAL_MISTAKE', 'That is the fraction. Give it as a percentage: multiply by 100.');
+  }
+  return grade_('WRONG_NUMBER', 'That is not the expected number. Check what you count, what you divide by and how you round.');
 }
 
 const hasJoin = (sql: string, solution: string) => [sql, solution].some((s) => /\bjoin\b/.test(codeOnly(s)));
@@ -55,8 +82,9 @@ export class Grader {
     return this.grade(exercise, assemble(exercise, filled));
   }
 
-  /** Grades a submitted script for write, blank and fix exercises. */
+  /** Grades a submitted script for write, blank and fix exercises, or the text of a number exercise. */
   grade(exercise: Exercise, sql: string): Grade {
+    if (exercise.type === 'number') return gradeNumber(exercise, sql);
     const statements = split(sql);
     if (statements.length === 0) return grade_('EMPTY_INPUT', 'Write a query first.');
     if (!isScript(exercise)) {

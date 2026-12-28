@@ -12,6 +12,7 @@ enum class Code {
     MULTIPLE_STATEMENTS, NOT_A_QUERY, NULL_COMPARISON, WRONG_COLUMN_COUNT, WRONG_COLUMN_NAMES, EXTRA_ROWS,
     MISSING_ROWS, DUPLICATE_ROWS, WRONG_ORDER, WRONG_VALUES, NO_CHANGE, WRONG_STATE, TRANSACTION_OPEN,
     MISSING_TECHNIQUE, INDEX_NOT_USED, HARDCODED, WRONG_CHOICE,
+    NOT_A_NUMBER, AMBIGUOUS_NUMBER, WRONG_NUMBER, TYPICAL_MISTAKE,
 }
 
 data class Grade(
@@ -23,6 +24,9 @@ data class Grade(
     val expected: QueryResult? = null,
 ) {
     val correct: Boolean get() = code == Code.CORRECT
+
+    /** Nothing was answered yet, so it does not count as a try. */
+    val unanswered: Boolean get() = code == Code.EMPTY_INPUT || code == Code.NOT_A_NUMBER || code == Code.AMBIGUOUS_NUMBER
 }
 
 /** Grades on what a query does, never on how it is written. */
@@ -41,9 +45,34 @@ class Grader(private val datasets: Map<String, Dataset>) {
         return grade(exercise, exercise.assemble(filled))
     }
 
-    /** Grades a submitted script for write, blank and fix exercises. */
+    fun gradeNumber(exercise: Exercise, text: String): Grade {
+        if (text.isBlank()) return Grade(Code.EMPTY_INPUT, "Type your answer first.")
+        val value = when (val parsed = Numbers.parse(text)) {
+            Numbers.Parsed.NotANumber -> return Grade(
+                Code.NOT_A_NUMBER,
+                "Type just one number, such as 12.5, without words, currency signs or thousands separators.",
+            )
+            is Numbers.Parsed.Ambiguous -> return Grade(
+                Code.AMBIGUOUS_NUMBER,
+                "Is that comma a thousands separator or a decimal comma? Write ${parsed.whole}${parsed.fraction} for thousands, or ${parsed.whole}.${parsed.fraction} for a decimal.",
+            )
+            is Numbers.Parsed.Value -> parsed.value
+        }
+        val answer = exercise.answer!!
+        val tolerance = exercise.tolerance ?: DEFAULT_TOLERANCE
+        fun near(target: Double, allowed: Double) = Math.abs(value - target) <= allowed + 1e-9
+        if (near(answer, tolerance)) return Grade(Code.CORRECT, "Correct.")
+        exercise.traps.firstOrNull { near(it.value, it.tolerance ?: tolerance) }?.let { return Grade(Code.TYPICAL_MISTAKE, it.feedback) }
+        if (exercise.unit == "%" && Math.abs(value * 100 - answer) <= tolerance + 1e-9) {
+            return Grade(Code.TYPICAL_MISTAKE, "That is the fraction. Give it as a percentage: multiply by 100.")
+        }
+        return Grade(Code.WRONG_NUMBER, "That is not the expected number. Check what you count, what you divide by and how you round.")
+    }
+
+    /** Grades a submitted script for write, blank and fix exercises, or the text of a number exercise. */
     fun grade(exercise: Exercise, sql: String): Grade {
         require(exercise.type != ExerciseType.choice)
+        if (exercise.type == ExerciseType.number) return gradeNumber(exercise, sql)
         val statements = Sql.split(sql)
         if (statements.isEmpty()) return Grade(Code.EMPTY_INPUT, "Write a query first.")
         if (!isScript(exercise)) {
@@ -178,6 +207,7 @@ class Grader(private val datasets: Map<String, Dataset>) {
     }
 
     companion object {
+        const val DEFAULT_TOLERANCE = 1e-7
         private val otherCommands = setOf("insert", "update", "delete", "create", "drop", "alter", "replace", "begin", "commit", "rollback", "pragma", "explain", "attach")
 
         fun sameValue(a: Any?, b: Any?): Boolean = when {

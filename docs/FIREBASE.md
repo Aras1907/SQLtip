@@ -50,7 +50,7 @@ Deploy the rules before the site. After deploying, open the site, check the brow
 Optional hardening in Google Cloud console, Credentials. It has not been tried with this project, so test sign-in and sync after each change.
 
 - Web key: HTTP referrers `https://sqltip.web.app/*` and `https://sqltip.firebaseapp.com/*`.
-- Android key: Android apps, package `com.sqltip.app` with the SHA-1 of the release certificate (add the debug one to keep debug builds working).
+- Android key: Android apps, package `com.sqltip.app` with the SHA-1 of the release certificate (for debug builds, add `com.sqltip.app.debug` with the debug certificate). A debug build made without the emulators cannot sign in until that package is allowed.
 - Both: restrict to Identity Toolkit API, Token Service API and Cloud Firestore API.
 
 ## Google sign-in (off, untested)

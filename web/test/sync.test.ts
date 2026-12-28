@@ -96,6 +96,17 @@ describe('account sync', () => {
     expect(inCloud('a')).toEqual(['x']);
   });
 
+  it('keeps records of exercises and exams it does not know', async () => {
+    const newer = { ...withCloud('z99-1'), exams: { 'z-final': { best: 90, passedAt: 5, xp: 50, at: 5 } } };
+    put('a', newer);
+    solve('u01-1');
+    await signIn('a');
+    await wait(DEBOUNCE_MS + 10);
+    expect(inCloud('a')).toEqual(['u01-1', 'z99-1']);
+    expect(parse(cloud.docs.get('a')!.progress).exams).toEqual(newer.exams);
+    expect(local()).toEqual(['u01-1', 'z99-1']);
+  });
+
   it('empties the device on sign-out and gives the next user nothing', async () => {
     solve('mine');
     await signIn('a');

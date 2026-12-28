@@ -205,6 +205,39 @@ class ProgressTest {
         assertEquals(2, merge(later, guest).solved.size)
     }
 
+    /** Saved progress is one synced string of at most 200000 characters (firestore.rules). */
+    @Test fun theLargestPossibleProfileStaysSmall() {
+        val store = MemoryStore()
+        val repo = StoredProgressRepository(store)
+        val ids = (content.units.flatMap { it.exercises } + content.exams.flatMap { it.questions }).map { it.id }
+        val at = 1_900_000_000_000
+        repo.update {
+            Progress(
+                resetAt = at - 1,
+                solved = ids.associateWith { Solve(20, 1000, at) },
+                tries = ids.associateWith { Tries(1000, true, true, at) },
+                mistakes = ids.associateWith { Mistaken(at, at) },
+                exams = content.exams.associate { it.id to ExamRecord(100, at, 500, at) },
+                activeDays = (0L until 1100).associate { 20000 + it to at },
+                reviewed = ids.associateWith { at },
+            )
+        }
+        val length = store.map.getValue("progress").length
+        assertTrue("$length characters", length < 100_000)
+    }
+
+    /** The course switch is a choice of the device: kept across restart, reset and sign-out. */
+    @Test fun theTrackIsRemembered() {
+        val store = MemoryStore()
+        val repo = StoredProgressRepository(store)
+        assertEquals("sql", repo.track)
+        repo.track = "analyst"
+        repo.reset(1)
+        repo.clear()
+        assertEquals("analyst", StoredProgressRepository(store).track)
+        assertFalse("analyst" in store.map.getValue("progress"))
+    }
+
     @Test fun badgesFollowProgress() {
         assertTrue(Rules.badges(Progress(), content).none { it.earned })
         val p = solveUnits(Progress(), 1)

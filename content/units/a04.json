@@ -1,0 +1,180 @@
+{
+ "version": 1,
+ "id": "a04",
+ "track": "analyst",
+ "title": "Charts",
+ "card": {
+  "text": "Bars compare categories, lines show change over time, histograms show how values spread and scatter plots show how two numbers move together. Read the axis before the shape: bars should start at 0.",
+  "example": "SELECT channel, COUNT(*) AS users\nFROM users\nGROUP BY channel\nORDER BY users DESC;",
+  "note": "A shortened bar axis turns small differences into large ones."
+ },
+ "exercises": [
+  {
+   "type": "number",
+   "prompt": "By what percentage was April revenue above January revenue? Round to 1 decimal.",
+   "dataset": "product",
+   "answer": 20.7,
+   "tolerance": 0.05,
+   "unit": "%",
+   "solution": "SELECT 100.0 * (a.revenue - j.revenue) / j.revenue FROM monthly_sales a, monthly_sales j WHERE a.month = '2025-04' AND j.month = '2025-01'",
+   "chart": {
+    "kind": "bar",
+    "title": "Revenue in 2025",
+    "x": "Month",
+    "y": "Revenue",
+    "sql": "SELECT CASE substr(month, 6) WHEN '01' THEN 'Jan' WHEN '02' THEN 'Feb' WHEN '03' THEN 'Mar' WHEN '04' THEN 'Apr' WHEN '05' THEN 'May' ELSE 'Jun' END, revenue FROM monthly_sales WHERE month BETWEEN '2025-01' AND '2025-06' ORDER BY month",
+    "yMin": 11000
+   },
+   "hint": "Use the values, not the bar heights.",
+   "explain": "(13890 − 11510) / 11510 = 20.7%. The bars suggest far more because the axis starts at 11000.",
+   "traps": [
+    {
+     "value": 466.7,
+     "feedback": "That compares the drawn heights. The axis starts at 11000, so heights are not the values."
+    },
+    {
+     "value": 17.1,
+     "feedback": "That divides the change by April. Growth is measured from the starting value, January."
+    }
+   ],
+   "id": "a04-1"
+  },
+  {
+   "type": "write",
+   "prompt": "Make the data for a histogram of paid order amounts in bins of 20 (0 to 19, 20 to 39 and so on): return the start of each bin that has orders and the number of orders, lowest bin first.",
+   "dataset": "product",
+   "solution": "SELECT amount / 20 * 20 AS bin, COUNT(*) FROM orders WHERE status = 'paid' GROUP BY bin ORDER BY bin",
+   "ordered": true,
+   "mistakes": [
+    {
+     "pattern": "round",
+     "feedback": "ROUND moves values into the next bin. Integer division rounds down."
+    },
+    {
+     "pattern": "^(?!.*paid)",
+     "feedback": "Refunded orders are still in the table. Keep only the orders with status `paid`."
+    }
+   ],
+   "hint": "For whole numbers, amount / 20 drops the remainder.",
+   "explain": "Integer division rounds down, so amount / 20 * 20 is the start of the bin. Empty bins are missing from this result and must be added before drawing.",
+   "id": "a04-2"
+  },
+  {
+   "type": "number",
+   "prompt": "The histogram shows paid orders under 90. What percentage of these orders are under 40? Round to 1 decimal.",
+   "dataset": "product",
+   "answer": 23.3,
+   "tolerance": 0.05,
+   "unit": "%",
+   "solution": "SELECT 100.0 * SUM(amount < 40) / COUNT(*) FROM orders WHERE status = 'paid' AND amount < 90",
+   "chart": {
+    "kind": "histogram",
+    "title": "Paid orders under 90",
+    "x": "Amount (bin of 10, from)",
+    "y": "Orders",
+    "sql": "SELECT amount / 10 * 10, COUNT(*) FROM orders WHERE status = 'paid' AND amount < 90 GROUP BY amount / 10 ORDER BY 1"
+   },
+   "hint": "Add the bars that start at 10, 20 and 30, and divide by the sum of all bars.",
+   "explain": "The bars below 40 add up to 38 of 163 orders.",
+   "traps": [
+    {
+     "value": 38.0,
+     "feedback": "That is the number of orders, not the percentage."
+    },
+    {
+     "value": 22.6,
+     "feedback": "The chart leaves out orders of 90 or more, so divide by the orders in the chart."
+    }
+   ],
+   "id": "a04-3"
+  },
+  {
+   "type": "choice",
+   "prompt": "Each point is one buyer. What can you conclude from this chart?",
+   "dataset": "product",
+   "chart": {
+    "kind": "scatter",
+    "title": "Sessions and spending per buyer",
+    "x": "Sessions in the first 30 days",
+    "y": "Paid revenue",
+    "sql": "SELECT u.sessions, SUM(o.amount) FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.id ORDER BY u.id"
+   },
+   "hint": "How tight is the cloud, and what was controlled?",
+   "explain": "A scatter plot shows association and spread, never cause by itself.",
+   "options": [
+    {
+     "text": "Every buyer with many sessions spent more than every buyer with few.",
+     "why": "The points overlap heavily: some frequent visitors spent very little."
+    },
+    {
+     "text": "Sessions and spending are unrelated.",
+     "why": "The high spenders sit mostly at higher session counts, so there is some association."
+    },
+    {
+     "text": "Buyers with more sessions tend to have spent somewhat more, with wide scatter; it does not show that sessions cause spending.",
+     "why": "The cloud drifts upwards but is broad, and the data is only observed.",
+     "correct": true
+    },
+    {
+     "text": "Getting a user to open more sessions will raise their spending.",
+     "why": "A pattern in observed data is not the effect of changing one variable."
+    }
+   ],
+   "id": "a04-4"
+  },
+  {
+   "type": "choice",
+   "prompt": "The line falls sharply at the end. The data was exported on 10 July 2025. What should you do first?",
+   "dataset": "product",
+   "chart": {
+    "kind": "line",
+    "title": "Monthly revenue",
+    "x": "Month",
+    "y": "Revenue",
+    "sql": "SELECT month, revenue FROM monthly_sales WHERE month >= '2024-01' ORDER BY month"
+   },
+   "hint": "What does the last point cover?",
+   "explain": "Check that every period in a trend is complete.",
+   "options": [
+    {
+     "text": "Smooth the line with a moving average so the drop disappears.",
+     "why": "Smoothing would hide the problem and still mix in an incomplete month."
+    },
+    {
+     "text": "Mark July as incomplete or leave it out: it covers only 10 days.",
+     "why": "A part month cannot be compared with full months.",
+     "correct": true
+    },
+    {
+     "text": "Report a collapse in revenue.",
+     "why": "July has ten days of sales against about thirty for every other point."
+    },
+    {
+     "text": "Start the axis at a higher value to show the drop clearly.",
+     "why": "That exaggerates a drop that is only an artefact."
+    }
+   ],
+   "id": "a04-5"
+  },
+  {
+   "type": "write",
+   "prompt": "Make the data for a bar chart of paid revenue by the user’s country: country and revenue, highest first.",
+   "dataset": "product",
+   "solution": "SELECT u.country, SUM(o.amount) FROM orders o JOIN users u ON u.id = o.user_id WHERE o.status = 'paid' GROUP BY u.country ORDER BY SUM(o.amount) DESC",
+   "ordered": true,
+   "mistakes": [
+    {
+     "pattern": "^(?!.*paid)",
+     "feedback": "Refunded orders are still in the table. Keep only the orders with status `paid`."
+    },
+    {
+     "pattern": "count ?\\(",
+     "feedback": "Revenue is the sum of the amounts, not a count."
+    }
+   ],
+   "hint": "Join orders to users, group by country.",
+   "explain": "Sorted bars make the ranking readable at a glance.",
+   "id": "a04-6"
+  }
+ ]
+}

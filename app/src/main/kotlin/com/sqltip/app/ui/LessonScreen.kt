@@ -100,8 +100,9 @@ private fun ExercisePage(
                 }
             }
         }
+        if (unit != null && unit.advice.isNotEmpty()) Text(unit.advice, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (solved && !review) Text("Solved. Practising again earns no XP.", style = MaterialTheme.typography.labelLarge)
-        Question(exercise, input)
+        Question(exercise, model.content.dataset(exercise.dataset), input, ::check)
 
         val failures = maxOf(tries?.wrong ?: 0, model.failures[key] ?: 0)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -119,7 +120,8 @@ private fun ExercisePage(
         if (hintShown) Text(rich("Hint: ${exercise.hint}"))
         if (solutionShown) {
             Text("Solution", style = MaterialTheme.typography.labelLarge)
-            if (exercise.type == ExerciseType.choice) Text(rich(exercise.answerText)) else CodeBlock(exercise.answerText)
+            Answered(exercise, exercise.answerText)
+            if (exercise.type == ExerciseType.number) Computation(exercise)
             Text(rich(exercise.explain))
             input.editor?.let { editor -> TextButton(onClick = { editor.set(exercise.solution) }) { Text("Copy into editor") } }
         }

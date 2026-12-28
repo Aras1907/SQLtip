@@ -8,8 +8,8 @@
 
 | Class | Covers |
 |---|---|
-| `ContentTest` | every exercise and exam question on every dataset variant: solutions pass, broken starters fail, ordered results are stable, multiple-choice answers match the database, ids are unique |
-| `GradingCasesTest` | `content/grading-cases.json`, with every feedback code covered |
+| `ContentTest` | every exercise and exam question on every dataset variant: solutions pass, broken starters fail, ordered results are stable, multiple-choice and number answers match the database, traps do not overlap answers, charts and data tables have sane data, ids are unique |
+| `GradingCasesTest` | `content/grading-cases.json`, with every feedback code covered, and chart layout and descriptions |
 | `EngineTest` | splitting and tokenizing, runaway and memory guards, error explanations |
 | `ProgressTest` | XP, levels, streaks, stars, unlocking, exam scoring and deadline, persistence, merge and reset |
 | `ProgressCasesTest` | `content/progress-cases.json` |
@@ -30,7 +30,7 @@ npm run test:e2e      # builds the site and drives it in headless Chromium
 
 The last two need the Firebase CLI on `PATH` with the Java version it requires, and `npx playwright install --only-shell chromium`.
 
-`test:e2e` serves the build through the hosting emulator with the headers from `firebase.json` (the policy additionally allows the local emulators) and fails on any console or policy error. It covers lessons and feedback, the sandbox timeout, exams, accounts and sync between two browser contexts, and takes screenshots at 360 px and desktop width in light and dark into `web/e2e/output/screenshots/`.
+`test:e2e` serves the build through the hosting emulator with the headers from `firebase.json` (the policy additionally allows the local emulators) and fails on any console or policy error. It covers lessons and feedback, the sandbox timeout, the data analyst track, exams, accounts and sync between two browser contexts, and takes screenshots at 360 px and desktop width in light and dark into `web/e2e/output/screenshots/`.
 
 ## Device tests
 
@@ -38,20 +38,20 @@ The last two need the Firebase CLI on `PATH` with the Java version it requires, 
 ANDROID_SERIAL=<serial> ./gradlew connectedDebugAndroidTest -Psqltip.emulator=true
 ```
 
-`MainFlowTest` covers a wrong then right answer, a runaway query in the sandbox, activity recreation and the reset dialog. It resets progress and uninstalls the app afterwards.
+`MainFlowTest` covers a wrong then right answer, a runaway query in the sandbox, activity recreation, the reset dialog, a number exercise and a chart of the analyst track. It runs on the debug app (`com.sqltip.app.debug`), resets its progress and uninstalls it afterwards; an installed release is not touched.
 
 ## Debug shortcuts
 
 Debug builds only:
 
 ```sh
-# complete everything needed to open an exam: bronze, silver, gold or pro
-adb shell am start -n com.sqltip.app/.MainActivity --es debug_unlock silver
+# complete everything needed to open an exam: bronze, silver, gold, pro, analyst-1, analyst-2 or analyst-pro
+adb shell am start -n com.sqltip.app.debug/com.sqltip.app.MainActivity --es debug_unlock silver
 # leave 20 seconds on the running exam
-adb shell am start -n com.sqltip.app/.MainActivity --ei debug_exam_seconds 20
+adb shell am start -n com.sqltip.app.debug/com.sqltip.app.MainActivity --ei debug_exam_seconds 20
 ```
 
-`debug_unlock` records the earlier exams as passed with 100%.
+`debug_unlock` records the earlier exams of the same track as passed with 100%.
 
 ## Manual checklist
 
@@ -62,9 +62,10 @@ adb shell am start -n com.sqltip.app/.MainActivity --ei debug_exam_seconds 20
 5. Sandbox: run an endless recursive `count(*)`, then a normal query.
 6. With the keyboard open: the quick-insert row and run button are reachable, in portrait and landscape.
 7. Rotate, use a large font, switch dark and light.
-8. Force-stop and relaunch: progress is kept. With the app in the background, `adb shell am kill com.sqltip.app`, reopen: screen and draft are restored.
+8. Force-stop and relaunch: progress is kept. With the app in the background, `adb shell am kill com.sqltip.app.debug`, reopen: screen and draft are restored.
 9. Exam: pass, fail and retry, let the timer expire, leave midway, restart the app during an attempt.
 10. Profile: reset asks first and clears everything.
+11. Accounts, on a debug build made with `-Psqltip.emulator=true` and `firebase emulators:start --project demo-sqltip --only auth,firestore` running: create an account with guest progress, see it in the web client and back, sign out, use it offline as a guest, airplane mode then reconnect, delete the account.
+12. Analyst track: switch tracks and restart the app; each chart kind in light, dark and a large font; a number question with the keyboard open.
 
 When scripting with `adb`, note that Back (`keyevent 4`) leaves the screen if the keyboard is already hidden.
-11. Accounts, on a debug build made with `-Psqltip.emulator=true` and `firebase emulators:start --project demo-sqltip --only auth,firestore` running: create an account with guest progress, see it in the web client and back, sign out, use it offline as a guest, airplane mode then reconnect, delete the account.

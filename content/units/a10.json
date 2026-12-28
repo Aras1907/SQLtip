@@ -1,0 +1,159 @@
+{
+ "version": 1,
+ "id": "a10",
+ "track": "analyst",
+ "title": "Experiments",
+ "advice": "Uses CTEs and SQRT (SQL unit 10).",
+ "card": {
+  "text": "Random assignment lets a difference be read as caused by the change, up to chance. z = difference / standard error; |z| ≥ 1.96 is significant at 5% two-sided. Report the difference with its 95% interval: difference ± 1.96 × SE.",
+  "example": "SELECT variant, COUNT(*) AS visitors,\n       SUM(converted) AS conversions,\n       AVG(converted) AS rate\nFROM experiment\nGROUP BY variant;",
+  "note": "Pooled error √(p(1−p)(1/n1+1/n2)) for the test; unpooled √(p1(1−p1)/n1 + p2(1−p2)/n2) for the interval."
+ },
+ "exercises": [
+  {
+   "type": "write",
+   "prompt": "For each variant of `experiment` show: variant, visitors, conversions and the conversion rate in percent (1 decimal).",
+   "dataset": "product",
+   "solution": "SELECT variant, COUNT(*) AS visitors, SUM(converted) AS conversions, ROUND(100.0 * SUM(converted) / COUNT(*), 1) AS rate FROM experiment GROUP BY variant ORDER BY variant",
+   "mistakes": [
+    {
+     "pattern": "^(?!.*\\d\\.\\d*)",
+     "feedback": "Both counts are integers, so SQLite drops the fraction. Multiply by 100.0 before dividing."
+    },
+    {
+     "pattern": "^(?!.*round)",
+     "feedback": "Round the result as the task says."
+    }
+   ],
+   "hint": "SUM of a 0/1 column counts the ones.",
+   "explain": "The difference is 10 percentage points: 12% against 22%.",
+   "id": "a10-1"
+  },
+  {
+   "type": "blank",
+   "prompt": "Fill the gaps of the z statistic with the pooled standard error √(p(1 − p)(1/nA + 1/nB)), where p is the conversion rate of both variants together.",
+   "dataset": "product",
+   "template": "WITH a AS (SELECT COUNT(*) AS n, AVG(converted) AS r FROM experiment WHERE variant = 'A'), b AS (SELECT COUNT(*) AS n, AVG(converted) AS r FROM experiment WHERE variant = 'B'), p AS (SELECT AVG(converted) AS p FROM experiment) SELECT ROUND((b.r - a.r) / ___(p.p * (1 - p.p) * (___)), 2) FROM a, b, p",
+   "blanks": [
+    "SQRT",
+    "1.0 / a.n + 1.0 / b.n"
+   ],
+   "solution": "WITH a AS (SELECT COUNT(*) AS n, AVG(converted) AS r FROM experiment WHERE variant = 'A'), b AS (SELECT COUNT(*) AS n, AVG(converted) AS r FROM experiment WHERE variant = 'B'), p AS (SELECT AVG(converted) AS p FROM experiment) SELECT ROUND((b.r - a.r) / SQRT(p.p * (1 - p.p) * (1.0 / a.n + 1.0 / b.n)), 2) FROM a, b, p",
+   "mistakes": [
+    {
+     "pattern": "1 ?/ ?a\\.n",
+     "feedback": "1 / a.n is integer division and gives 0. Write 1.0 / a.n."
+    }
+   ],
+   "hint": "The standard error is a square root; use 1.0 to avoid integer division.",
+   "explain": "z = 2.66, beyond 1.96: a difference this large would be unusual if the variants converted alike.",
+   "id": "a10-2"
+  },
+  {
+   "type": "number",
+   "prompt": "Give the lower end of the 95% confidence interval for B minus A, in percentage points (2 decimals). Use the unpooled error √(pA(1 − pA)/nA + pB(1 − pB)/nB) and 1.96.",
+   "dataset": "product",
+   "answer": 2.7,
+   "tolerance": 0.01,
+   "solution": "WITH v AS (SELECT variant, AVG(converted) AS p, COUNT(*) AS n FROM experiment GROUP BY variant) SELECT 100 * (b.p - a.p - 1.96 * SQRT(a.p * (1 - a.p) / a.n + b.p * (1 - b.p) / b.n)) FROM v a, v b WHERE a.variant = 'A' AND b.variant = 'B'",
+   "data": "SELECT variant, COUNT(*) AS visitors, SUM(converted) AS conversions, ROUND(100.0 * SUM(converted) / COUNT(*), 1) AS rate FROM experiment GROUP BY variant ORDER BY variant",
+   "hint": "Difference minus 1.96 times the standard error.",
+   "explain": "The interval is 2.70 to 17.30 points: the data is compatible with a small gain as well as a large one.",
+   "traps": [
+    {
+     "value": 2.64,
+     "feedback": "That uses the pooled error, which belongs to the test. For the interval use the unpooled one."
+    },
+    {
+     "value": 6.28,
+     "feedback": "That is one standard error below. A 95% interval uses 1.96."
+    },
+    {
+     "value": 17.3,
+     "feedback": "That is the upper end."
+    }
+   ],
+   "id": "a10-3"
+  },
+  {
+   "type": "choice",
+   "prompt": "The test was planned as a 50/50 split. These are the results. What should you do?",
+   "dataset": "product",
+   "data": "SELECT variant, users, conversions FROM ab_summary WHERE experiment = 'new_checkout' ORDER BY variant",
+   "hint": "Would random assignment plausibly give these sizes?",
+   "explain": "Check the split before looking at results.",
+   "options": [
+    {
+     "text": "Ignore it, because percentages correct for group size.",
+     "why": "Percentages do not correct for who is missing."
+    },
+    {
+     "text": "Ship B: it converts 11% against 10%.",
+     "why": "If users went missing from one group, the remaining ones may not be comparable."
+    },
+    {
+     "text": "Drop 700 users from A at random so the groups match.",
+     "why": "That hides the symptom; the missing B users are still missing."
+    },
+    {
+     "text": "Stop and find out why the groups differ in size: such a gap is practically impossible by chance, so the comparison cannot be trusted.",
+     "why": "10000 against 9300 is a sample ratio mismatch: assignment or logging lost users, possibly not at random.",
+     "correct": true
+    }
+   ],
+   "id": "a10-4"
+  },
+  {
+   "type": "number",
+   "prompt": "A test should detect a change from 10% to 12% conversion with 80% power at 5% two-sided. Using the rule of thumb n = 16 p(1 − p) / d² per group, where p is the current rate and d the change, how many users does each group need?",
+   "dataset": "product",
+   "answer": 3600,
+   "tolerance": 0.5,
+   "solution": "SELECT 16 * 0.1 * 0.9 / (0.02 * 0.02)",
+   "hint": "Write p and d as fractions.",
+   "explain": "16 × 0.1 × 0.9 / 0.02². Halving the change to detect would need about four times as many.",
+   "traps": [
+    {
+     "value": 7200,
+     "feedback": "That is both groups together. The formula is per group."
+    },
+    {
+     "value": 14400,
+     "feedback": "d is 0.02, the difference between 10% and 12%."
+    },
+    {
+     "value": 225,
+     "feedback": "The formula multiplies by 16."
+    }
+   ],
+   "id": "a10-5"
+  },
+  {
+   "type": "choice",
+   "prompt": "A colleague checks the test every day and will stop as soon as |z| ≥ 1.96. What is the problem?",
+   "dataset": "product",
+   "hint": "How many chances does each day add?",
+   "explain": "Fix the sample size first, or use a method made for repeated looks.",
+   "options": [
+    {
+     "text": "The test becomes too strict to ever finish.",
+     "why": "The opposite: it becomes too easy to declare a winner."
+    },
+    {
+     "text": "Daily checking makes the standard error larger.",
+     "why": "Looking does not change the data or its error."
+    },
+    {
+     "text": "Repeated looks give many chances to cross the line, so false positives happen far more often than 5%.",
+     "why": "The 5% rate holds for one test at a sample size fixed in advance.",
+     "correct": true
+    },
+    {
+     "text": "There is none: z is valid whenever it is computed.",
+     "why": "Each value is computed correctly, but choosing the moment of the best one is not."
+    }
+   ],
+   "id": "a10-6"
+  }
+ ]
+}

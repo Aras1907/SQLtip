@@ -35,7 +35,8 @@ async function answer(page: Page, exercise: any, value = exercise.solution) {
   if (exercise.type === 'choice') await page.locator('.option input').nth(exercise.options.findIndex((o: any) => o.correct)).check();
   else if (exercise.type === 'blank') {
     for (const [i, gap] of exercise.blanks.entries()) await page.getByLabel(`Gap ${i + 1}`).fill(gap);
-  } else await page.locator('textarea').fill(value);
+  } else if (exercise.type === 'number') await page.getByLabel(/^Your answer/).fill(String(exercise.answer));
+  else await page.locator('textarea').fill(value);
 }
 const feedback = (page: Page) => page.locator('.feedback');
 const check = (page: Page) => page.getByRole('button', { name: 'Check', exact: true }).click();
@@ -184,6 +185,90 @@ test('exam: reload, leaving asks first, fail, retry, pass, timeout', async ({ pa
   // "Back" goes to the page before the exam, and the attempt is gone.
   await expect(page.getByRole('timer')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('sqltip.exam'))).toBeNull();
+});
+
+const analyst = (n: number) => content(`units/a${String(n).padStart(2, '0')}.json`);
+/** Progress with the first [count] analyst units solved. */
+async function seedAnalyst(page: Page, count: number) {
+  const solved = Object.fromEntries(Array.from({ length: count }, (_, i) => analyst(i + 1).exercises).flat().map((e: any) => [e.id, { xp: 10, penalty: 0, at: 1 }]));
+  await page.goto('/');
+  await page.evaluate((p) => {
+    localStorage.setItem('sqltip.progress', p);
+    localStorage.setItem('sqltip.track', 'analyst');
+  }, JSON.stringify({ solved }));
+  await page.reload();
+}
+
+/** Skips forward to the exercise with this id in the open unit. */
+async function goTo(page: Page, id: string) {
+  const [unitId, n] = id.split('-');
+  // Home first: the address of an open unit does not change when it is asked for again.
+  await page.goto('/#/');
+  await page.getByRole('group', { name: 'Course' }).waitFor();
+  await page.goto(`/#/unit/${unitId}`);
+  await page.getByRole('heading', { level: 1, name: /^1\// }).waitFor();
+  for (let i = 1; i < Number(n); i++) await page.getByRole('button', { name: /^(Skip|Next)$/ }).click();
+}
+
+test('analyst track: switch, number exercise with trap feedback, chart, exam, remembered', async ({ page }) => {
+  await page.goto('/');
+  const tracks = page.getByRole('group', { name: 'Course' });
+  await expect(tracks.getByRole('button', { name: 'SQL' })).toHaveAttribute('aria-pressed', 'true');
+  await tracks.getByRole('button', { name: 'Data analyst' }).click();
+  await expect(page.getByRole('link', { name: /1\. Questions and metrics/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Select, alias, distinct/ })).toHaveCount(0);
+  await page.getByRole('link', { name: /1\. Questions and metrics/ }).click();
+  const [first, , third] = analyst(1).exercises;
+  await expect(page.getByText(analyst(1).advice)).toBeVisible();
+  await answer(page, first);
+  await check(page);
+  await expect(feedback(page)).toHaveAttribute('data-code', 'CORRECT');
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+
+  const input = page.getByLabel(/^Your answer/);
+  await expect(page.getByRole('table', { name: 'Data' })).toBeVisible();
+  await input.fill('thirty');
+  await input.press('Enter');
+  await expect(feedback(page)).toHaveAttribute('data-code', 'NOT_A_NUMBER');
+  await input.fill(String(third.traps[0].value));
+  await check(page);
+  await expect(feedback(page)).toContainText(third.traps[0].feedback);
+  await input.fill(`${third.answer} %`);
+  await check(page);
+  await expect(feedback(page)).toHaveAttribute('data-code', 'CORRECT');
+  // Text that was not a number is not a try.
+  expect((await stored(page)).solved[third.id]).toMatchObject({ xp: 15, penalty: 1 });
+
+  await page.getByRole('link', { name: 'Back' }).click();
+  await page.reload();
+  await expect(tracks.getByRole('button', { name: 'Data analyst' })).toHaveAttribute('aria-pressed', 'true');
+
+  await seedAnalyst(page, 3);
+  await goTo(page, 'a04-1');
+  const chart = page.getByRole('img', { name: /^Bar chart: Revenue in 2025\./ });
+  await expect(chart).toBeVisible();
+  await expect(chart.locator('rect')).toHaveCount(6);
+  await expect(page.locator('main [style]')).toHaveCount(0);
+
+  await seedAnalyst(page, 4);
+  const exam = exams.find((e: any) => e.id === 'analyst-1');
+  await page.getByRole('link', { name: /Analyst I/ }).click();
+  await page.getByRole('button', { name: 'Start exam' }).click();
+  const numbered = exam.questions.findIndex((q: any) => q.type === 'number');
+  await page.getByRole('button', { name: new RegExp(`^Question ${numbered + 1}(,|$)`) }).click();
+  await input.fill('12,5');
+  await page.reload();
+  await expect(input).toHaveValue('12,5');
+  await sit(page, exam, true);
+  await expect(page.getByText('Passed with 100%')).toBeVisible();
+  await expect(page.getByRole('img', { name: /chart:/ }).first()).toBeVisible();
+  await page.getByRole('link', { name: 'Home' }).click();
+  await expect(page.getByRole('link', { name: /5\. Trends over time/ })).toBeVisible();
+
+  await page.getByRole('group', { name: 'Course' }).getByRole('button', { name: 'SQL' }).click();
+  await expect(page.getByRole('link', { name: /1\. Select, alias, distinct/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /2\. Filtering/ })).toHaveCount(0);
 });
 
 const password = 'correct horse 42';
@@ -349,6 +434,25 @@ for (const scheme of ['light', 'dark'] as const) {
       await shot('8-sandbox');
       await page.goto('/#/privacy');
       await shot('9-privacy');
+      await seedAnalyst(page, 3);
+      await shot('10-analyst-home');
+      for (const [id, kind] of [['a04-1', 'bar'], ['a04-3', 'histogram'], ['a04-4', 'scatter'], ['a04-5', 'line']]) {
+        await goTo(page, id);
+        await page.locator(`svg.chart-${kind}`).scrollIntoViewIfNeeded();
+        await shot(`11-chart-${kind}`);
+      }
+      await goTo(page, 'a03-4');
+      await page.locator('svg.chart-histogram').waitFor();
+      await shot('11-chart-long-histogram');
+      await goTo(page, 'a01-3');
+      await page.getByLabel(/^Your answer/).fill('84');
+      await check(page);
+      await feedback(page).scrollIntoViewIfNeeded();
+      await shot('12-number-wrong');
+      await page.getByLabel(/^Your answer/).fill('31');
+      await check(page);
+      await expect(feedback(page)).toHaveAttribute('data-code', 'CORRECT');
+      await shot('13-number-right');
       await context.close();
     });
   }

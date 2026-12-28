@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -62,6 +63,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.OffsetMapping
@@ -244,6 +246,20 @@ fun GapField(editor: EditorState, number: Int) {
         textStyle = mono,
         singleLine = true,
         keyboardOptions = sqlKeyboard,
+    )
+}
+
+@Composable
+fun NumberField(editor: EditorState, unit: String, onDone: () -> Unit) {
+    OutlinedTextField(
+        value = editor.value,
+        onValueChange = editor::update,
+        modifier = Modifier.fillMaxWidth().testTag("number").onFocusChanged { editor.focused = it.isFocused },
+        label = { Text(if (unit.isEmpty()) "Your answer" else "Your answer ($unit)") },
+        textStyle = mono,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
     )
 }
 

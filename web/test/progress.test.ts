@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { exam, exams, exercise, unit, units } from '../src/content';
 import { empty, merge, parse, stringify, type Progress } from '../src/progress/progress';
+import { Repository } from '../src/progress/repository';
 import * as rules from '../src/progress/rules';
 
 const cases = JSON.parse(readFileSync(new URL('../../content/progress-cases.json', import.meta.url), 'utf8'));
@@ -74,6 +75,39 @@ describe('rules', () => {
       else throw new Error(s.op);
     }
     expect(p).toEqual(read(c.expected));
+  });
+});
+
+describe('the course switch', () => {
+  it('is remembered on the device: kept across restart, reset and sign-out, never synced', () => {
+    const map = new Map<string, string>();
+    const store = { get: (k: string) => map.get(k) ?? null, put: (k: string, v: string | null) => void (v === null ? map.delete(k) : map.set(k, v)) };
+    const repo = new Repository(store);
+    expect(repo.track).toBe('sql');
+    repo.track = 'analyst';
+    repo.reset(1);
+    repo.clear();
+    expect(new Repository(store).track).toBe('analyst');
+    expect(map.get('progress')).not.toContain('analyst');
+  });
+});
+
+describe('the largest possible profile', () => {
+  it('stays far below the 200000 characters the rules allow', () => {
+    const ids = [...units.flatMap((u) => u.exercises), ...exams.flatMap((e) => e.questions)].map((e) => e.id);
+    const at = 1_900_000_000_000;
+    const all = <T>(value: T) => Object.fromEntries(ids.map((id) => [id, value]));
+    const p: Progress = {
+      version: 1,
+      resetAt: at - 1,
+      solved: all({ xp: 20, penalty: 1000, at }),
+      tries: all({ wrong: 1000, hint: true, revealed: true, at }),
+      mistakes: all({ wrongAt: at, clearedAt: at }),
+      exams: Object.fromEntries(exams.map((e) => [e.id, { best: 100, passedAt: at, xp: 500, at }])),
+      activeDays: Object.fromEntries(Array.from({ length: 1100 }, (_, i) => [20000 + i, at])),
+      reviewed: all(at),
+    };
+    expect(stringify(p).length).toBeLessThan(100_000);
   });
 });
 

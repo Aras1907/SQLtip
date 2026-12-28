@@ -1,6 +1,6 @@
 # Privacy
 
-SQLtip is a SQL course for Android and the web.
+SQLtip is a SQL and data analyst course for Android and the web.
 
 ## As a guest
 

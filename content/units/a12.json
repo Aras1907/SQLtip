@@ -1,0 +1,161 @@
+{
+ "version": 1,
+ "id": "a12",
+ "track": "analyst",
+ "title": "Case study: from data to recommendation",
+ "advice": "Draws on the whole analyst track.",
+ "card": {
+  "text": "The question: should the shop cut its social ad spend? Start from the decision, compute the few numbers that bear on it, say what they cannot show, and then recommend a next step.",
+  "example": "SELECT channel, SUM(spend) AS spend\nFROM marketing\nGROUP BY channel;",
+  "note": "Say what the numbers cannot show."
+ },
+ "exercises": [
+  {
+   "type": "write",
+   "prompt": "For each channel with marketing spend show: channel, users, buyers (users with a paid order), paid revenue (0 if none) and total spend.",
+   "dataset": "product",
+   "solution": "SELECT u.channel, COUNT(DISTINCT u.id), COUNT(DISTINCT o.user_id), COALESCE(SUM(o.amount), 0), (SELECT SUM(spend) FROM marketing m WHERE m.channel = u.channel) FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' WHERE u.channel IN (SELECT channel FROM marketing) GROUP BY u.channel",
+   "mistakes": [
+    {
+     "pattern": "join marketing",
+     "feedback": "Joining marketing rows repeats spend and revenue. Sum spend separately."
+    },
+    {
+     "pattern": "where [^)]*status",
+     "feedback": "A status condition in WHERE drops users who never paid."
+    }
+   ],
+   "hint": "Keep spend out of the join: a correlated subquery or a pre-aggregated table.",
+   "explain": "One row per channel puts cost and result side by side.",
+   "id": "a12-1"
+  },
+  {
+   "type": "number",
+   "prompt": "What did social spend per buyer acquired? Total social spend divided by social users with a paid order, 2 decimals.",
+   "dataset": "product",
+   "answer": 109.09,
+   "tolerance": 0.005,
+   "solution": "SELECT 1.0 * (SELECT SUM(spend) FROM marketing WHERE channel = 'social') / COUNT(DISTINCT o.user_id) FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' WHERE u.channel = 'social'",
+   "data": "SELECT COUNT(DISTINCT u.id) AS social_users, COUNT(DISTINCT o.user_id) AS social_buyers, (SELECT SUM(spend) FROM marketing WHERE channel = 'social') AS social_spend, (SELECT COUNT(DISTINCT user_id) FROM orders WHERE status = 'paid') AS all_buyers FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' WHERE u.channel = 'social'",
+   "hint": "Buyers, not signups.",
+   "explain": "2400 / 22.",
+   "traps": [
+    {
+     "value": 40.0,
+     "feedback": "That is spend per signup. The question asks per buyer."
+    },
+    {
+     "value": 38.71,
+     "feedback": "That divides by the buyers of all channels. Use the social buyers only."
+    }
+   ],
+   "id": "a12-2"
+  },
+  {
+   "type": "number",
+   "prompt": "With a 40% margin, a social buyer has so far brought 70.29 of margin against 109.09 of spend. What percentage of the spend has been earned back? Round to 1 decimal.",
+   "dataset": "product",
+   "answer": 64.4,
+   "tolerance": 0.05,
+   "unit": "%",
+   "solution": "SELECT 100 * 0.4 * SUM(o.amount) / (SELECT SUM(spend) FROM marketing WHERE channel = 'social') FROM orders o JOIN users u ON u.id = o.user_id WHERE o.status = 'paid' AND u.channel = 'social'",
+   "data": "WITH s AS (SELECT channel, SUM(spend) AS spend FROM marketing GROUP BY channel), b AS (SELECT u.channel, COUNT(DISTINCT o.user_id) AS buyers, SUM(o.amount) AS revenue FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.channel) SELECT s.channel, ROUND(1.0 * s.spend / b.buyers, 2) AS spend_per_buyer, ROUND(0.4 * b.revenue / b.buyers, 2) AS margin_per_buyer FROM s JOIN b ON b.channel = s.channel ORDER BY s.channel",
+   "hint": "Margin earned divided by money spent.",
+   "explain": "70.29 / 109.09. “So far” matters: recent signups have had little time to buy again.",
+   "traps": [
+    {
+     "value": 161.1,
+     "feedback": "That is revenue over spend. Use the margin."
+    },
+    {
+     "value": 155.2,
+     "feedback": "That divides spend by margin, the wrong way up."
+    },
+    {
+     "value": 35.6,
+     "feedback": "That is the part not yet earned back."
+    }
+   ],
+   "id": "a12-3"
+  },
+  {
+   "type": "write",
+   "prompt": "For social show each month: month, spend, users who signed up through social that month and spend per signup (2 decimals), oldest first.",
+   "dataset": "product",
+   "solution": "SELECT m.month, m.spend, COUNT(u.id), ROUND(1.0 * m.spend / COUNT(u.id), 2) FROM marketing m LEFT JOIN users u ON u.channel = m.channel AND substr(u.signup_date, 1, 7) = m.month WHERE m.channel = 'social' GROUP BY m.month ORDER BY m.month",
+   "ordered": true,
+   "mistakes": [
+    {
+     "pattern": "^(?!.*month)",
+     "feedback": "Match each user’s signup month with the marketing month."
+    },
+    {
+     "pattern": "^(?!.*\\d\\.\\d*)",
+     "feedback": "Whole numbers divided by whole numbers lose the fraction in SQLite. Multiply by 1.0 before dividing."
+    },
+    {
+     "pattern": "^(?!.*round)",
+     "feedback": "Round the result as the task says."
+    }
+   ],
+   "hint": "Join marketing to users on channel and month.",
+   "explain": "This shows whether social signups are getting dearer over time.",
+   "id": "a12-4"
+  },
+  {
+   "type": "choice",
+   "prompt": "So far, spend per buyer is above margin per buyer for social (109.09 against 70.29) and for paid search (105.88 against 64.85). Which statement is fair?",
+   "dataset": "product",
+   "data": "WITH s AS (SELECT channel, SUM(spend) AS spend FROM marketing GROUP BY channel), b AS (SELECT u.channel, COUNT(DISTINCT o.user_id) AS buyers, SUM(o.amount) AS revenue FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.channel) SELECT s.channel, ROUND(1.0 * s.spend / b.buyers, 2) AS spend_per_buyer, ROUND(0.4 * b.revenue / b.buyers, 2) AS margin_per_buyer FROM s JOIN b ON b.channel = s.channel ORDER BY s.channel",
+   "hint": "Who had how long to buy?",
+   "explain": "State the time window of a payback figure.",
+   "options": [
+    {
+     "text": "Social loses money on every customer.",
+     "why": "“So far” is not “ever”: later orders would add margin."
+    },
+    {
+     "text": "Referral proves that paid ads are unnecessary.",
+     "why": "Referral is small and depends on existing customers; it may not grow by stopping ads."
+    },
+    {
+     "text": "Paid search is profitable and social is not.",
+     "why": "By the same measure paid search has not paid back either."
+    },
+    {
+     "text": "Neither has paid back yet; the cohorts are young, so their lifetime value is still unknown.",
+     "why": "Users who joined in June had at most one month to buy again.",
+     "correct": true
+    }
+   ],
+   "id": "a12-5"
+  },
+  {
+   "type": "choice",
+   "prompt": "What is the best recommendation on social spend?",
+   "dataset": "product",
+   "hint": "What evidence is missing?",
+   "explain": "Recommend a step that would change your mind if the answer went the other way.",
+   "options": [
+    {
+     "text": "Do not raise it yet; pause it for a randomly chosen part of the audience and compare new buyers and margin over a period agreed in advance.",
+     "why": "This measures what the spend actually adds, which the current data cannot.",
+     "correct": true
+    },
+    {
+     "text": "Cut it all today: it costs more than it earns.",
+     "why": "The buyers are young and attribution is assumed; a full cut leaves nothing to compare with."
+    },
+    {
+     "text": "Double it: social brings the most buyers.",
+     "why": "More buyers at a cost above the margin earned so far can deepen the loss."
+    },
+    {
+     "text": "Wait a year and look at the same dashboard.",
+     "why": "Without a comparison group, the added effect of the spend stays unknown."
+    }
+   ],
+   "id": "a12-6"
+  }
+ ]
+}

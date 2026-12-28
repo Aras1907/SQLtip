@@ -1,8 +1,9 @@
 /** The inputs for one question. */
 import { datasetOf, type Exercise } from '../content';
 import type { Answer } from '../progress/exams';
-import { codeBlock, dialog, fill, h, resultTable, rich } from './dom';
+import { add, codeBlock, dialog, fill, h, resultTable, rich } from './dom';
 import { draft, runner, setDraft } from './context';
+import { figures } from './figures';
 
 const snippets = ['SELECT ', 'FROM ', 'WHERE ', '*', ', ', "'", '(', ')', '=', '<', '>', 'AND ', 'OR ', 'JOIN ', 'ON ',
   'GROUP BY ', 'HAVING ', 'ORDER BY ', 'DESC', 'LIMIT ', 'COUNT(', 'SUM(', '_', '%', ';', '||'];
@@ -57,11 +58,21 @@ export function question(
   let choice = Number(draft(`${key}:choice`) ?? initial?.choice ?? -1);
   let edit: Editor | undefined;
   const gaps: HTMLInputElement[] = [];
-  const answer = (): Answer => ({ text: edit?.area.value ?? '', blanks: gaps.map((g) => g.value), choice });
+  let number: HTMLInputElement | undefined;
+  const answer = (): Answer => ({ text: edit?.area.value ?? number?.value ?? '', blanks: gaps.map((g) => g.value), choice });
   const notify = () => changed?.(answer());
   const el = h('div', { class: 'question' }, h(options.heading ?? 'h2', { class: 'prompt' }, rich(exercise.prompt)));
+  add(el, figures(exercise));
 
-  if (exercise.type === 'write' || exercise.type === 'fix') {
+  if (exercise.type === 'number') {
+    if (exercise.sql) el.append(codeBlock(exercise.sql));
+    const input = h('input', { ...plain, class: 'sql', type: 'text', inputmode: 'decimal' });
+    input.value = draft(key) ?? initial?.text ?? '';
+    input.addEventListener('input', () => { setDraft(key, input.value); notify(); });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run?.(); } });
+    number = input;
+    el.append(h('label', {}, h('span', {}, exercise.unit ? `Your answer (${exercise.unit})` : 'Your answer'), input));
+  } else if (exercise.type === 'write' || exercise.type === 'fix') {
     edit = editor(exercise.type === 'fix' ? 'Fix this SQL' : 'Your SQL', draft(key) ?? initial?.text ?? exercise.starter ?? '',
       (text) => { setDraft(key, text); notify(); }, run);
     el.append(edit.el);

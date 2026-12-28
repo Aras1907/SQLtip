@@ -297,6 +297,677 @@
      "id": "pro-8"
     }
    ]
+  },
+  {
+   "id": "analyst-1",
+   "track": "analyst",
+   "title": "Analyst I",
+   "minutes": 20,
+   "passPercent": 80,
+   "units": [
+    "a01",
+    "a02",
+    "a03",
+    "a04"
+   ],
+   "xp": 150,
+   "questions": [
+    {
+     "type": "write",
+     "prompt": "For each channel show the channel, its users, its users with a paid order and that share in percent (1 decimal). Highest share first; ties by channel A to Z.",
+     "dataset": "product",
+     "solution": "SELECT u.channel, COUNT(DISTINCT u.id), COUNT(DISTINCT o.user_id), ROUND(100.0 * COUNT(DISTINCT o.user_id) / COUNT(DISTINCT u.id), 1) AS rate FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.channel ORDER BY rate DESC, u.channel",
+     "ordered": true,
+     "mistakes": [
+      {
+       "pattern": "where [^)]*status",
+       "feedback": "A status condition in WHERE removes users without paid orders. Put it in ON."
+      },
+      {
+       "pattern": "^(?!.*\\d\\.\\d*)",
+       "feedback": "Both counts are integers, so SQLite drops the fraction. Multiply by 100.0 before dividing."
+      },
+      {
+       "pattern": "^(?!.*paid)",
+       "feedback": "Refunded orders are still in the table. Keep only the orders with status `paid`."
+      },
+      {
+       "pattern": "^(?!.*round)",
+       "feedback": "Round the result as the task says."
+      }
+     ],
+     "explain": "A LEFT JOIN keeps users who never paid; the status condition belongs in ON.",
+     "id": "analyst-1-1"
+    },
+    {
+     "type": "number",
+     "prompt": "What is the paid revenue per user of Spain and the UK taken together? Round to 2 decimals.",
+     "dataset": "product",
+     "answer": 86.49,
+     "tolerance": 0.005,
+     "solution": "SELECT ROUND(1.0 * SUM(o.amount) / COUNT(DISTINCT u.id), 2) FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' WHERE u.country IN ('Spain', 'UK')",
+     "data": "SELECT u.country, COUNT(DISTINCT u.id) AS users, COALESCE(SUM(o.amount), 0) AS paid_revenue FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.country ORDER BY u.country",
+     "explain": "Their revenue, 5795, over their 67 users. Averaging the two country figures would give Spain (23 users) the same weight as the UK (44).",
+     "traps": [
+      {
+       "value": 82.77,
+       "feedback": "That averages the two country figures, giving 23 users the same weight as 44. Divide their total revenue by their total users."
+      },
+      {
+       "value": 49.89,
+       "feedback": "That is all five countries. Use only Spain and the UK."
+      }
+     ],
+     "id": "analyst-1-2"
+    },
+    {
+     "type": "write",
+     "prompt": "Delete the duplicate signups from `raw_signups`. Two rows are duplicates when their emails match ignoring case and surrounding spaces; keep the smallest id. Rows without an email stay.",
+     "dataset": "product",
+     "solution": "DELETE FROM raw_signups WHERE email IS NOT NULL AND id NOT IN (SELECT MIN(id) FROM raw_signups WHERE email IS NOT NULL GROUP BY LOWER(TRIM(email)))",
+     "mistakes": [
+      {
+       "pattern": "^(?!.*is not null)",
+       "feedback": "Rows without an email form one group, so all but one of them get deleted. Exclude NULL emails."
+      },
+      {
+       "pattern": "^(?!.*trim)",
+       "feedback": "Compare emails after TRIM and LOWER."
+      }
+     ],
+     "state": [
+      "raw_signups"
+     ],
+     "explain": "Keep MIN(id) per cleaned email, and protect the rows without email, which cannot be matched.",
+     "id": "analyst-1-3"
+    },
+    {
+     "type": "fix",
+     "prompt": "This should return the median total paid amount per buyer, but it computes the median of single orders. Fix it.",
+     "dataset": "product",
+     "starter": "WITH r AS (SELECT amount, ROW_NUMBER() OVER (ORDER BY amount) AS rn, COUNT(*) OVER () AS n FROM orders WHERE status = 'paid') SELECT AVG(amount) FROM r WHERE rn IN ((n + 1) / 2, (n + 2) / 2)",
+     "solution": "WITH s AS (SELECT SUM(amount) AS spend FROM orders WHERE status = 'paid' GROUP BY user_id), r AS (SELECT spend, ROW_NUMBER() OVER (ORDER BY spend) AS rn, COUNT(*) OVER () AS n FROM s) SELECT AVG(spend) FROM r WHERE rn IN ((n + 1) / 2, (n + 2) / 2)",
+     "mistakes": [
+      {
+       "pattern": "^(?!.*group by)",
+       "feedback": "The grain is still one row per order. Sum per user first."
+      }
+     ],
+     "explain": "Change the grain first (one row per buyer), then take the median of that.",
+     "id": "analyst-1-4"
+    },
+    {
+     "type": "choice",
+     "prompt": "This chart was shown to argue that the new button colour is far better. What is wrong with it?",
+     "dataset": "product",
+     "chart": {
+      "kind": "bar",
+      "title": "Conversion by button colour",
+      "x": "Variant",
+      "y": "Conversion (%)",
+      "sql": "SELECT variant, ROUND(100.0 * conversions / users, 1) FROM ab_summary WHERE experiment = 'button_colour' ORDER BY variant",
+      "yMin": 9.9
+     },
+     "explain": "Check the axis start before judging the size of a difference.",
+     "options": [
+      {
+       "text": "The axis starts at 9.9, so a difference of 0.2 percentage points looks like several times as much.",
+       "why": "Bar length stands for the value only when the axis starts at 0.",
+       "correct": true
+      },
+      {
+       "text": "Nothing: B is clearly several times better than A.",
+       "why": "The values are 10.0% and 10.2%: B is only slightly higher."
+      },
+      {
+       "text": "Bar charts cannot show percentages.",
+       "why": "They can; the problem is where the axis starts."
+      },
+      {
+       "text": "The bars should be in a line chart because A comes before B.",
+       "why": "A and B are categories, not points in time."
+      }
+     ],
+     "id": "analyst-1-5"
+    },
+    {
+     "type": "choice",
+     "prompt": "You want to show whether most users have few sessions and a few have very many. Which chart answers that?",
+     "dataset": "product",
+     "explain": "A histogram shows a distribution.",
+     "options": [
+      {
+       "text": "A scatter plot of user id against signup date.",
+       "why": "That does not show sessions at all."
+      },
+      {
+       "text": "A histogram of sessions per user.",
+       "why": "It shows how many users fall in each range, which is the shape of the distribution.",
+       "correct": true
+      },
+      {
+       "text": "A line chart of sessions by user id.",
+       "why": "User ids have no meaningful order, so the line’s shape means nothing."
+      },
+      {
+       "text": "A bar with the average number of sessions.",
+       "why": "One average hides whether values are bunched or spread."
+      }
+     ],
+     "id": "analyst-1-6"
+    },
+    {
+     "type": "choice",
+     "prompt": "A dashboard reports “average age 42.4” from `raw_signups`. What is the main problem?",
+     "dataset": "product",
+     "data": "SELECT age, COUNT(*) AS n_rows FROM raw_signups GROUP BY age ORDER BY age",
+     "explain": "Validate values before summarising them.",
+     "options": [
+      {
+       "text": "It should be the largest age instead.",
+       "why": "The maximum here is one of the errors."
+      },
+      {
+       "text": "It includes ages that cannot be true, such as 230, -4 and 0; without them the average is 36.9.",
+       "why": "Three impossible values move the figure by more than five years.",
+       "correct": true
+      },
+      {
+       "text": "Averages of whole numbers cannot have decimals.",
+       "why": "A mean of integers is usually not an integer."
+      },
+      {
+       "text": "It should use COALESCE to count missing ages as 0.",
+       "why": "That would add invented zeros and lower the average further."
+      }
+     ],
+     "id": "analyst-1-7"
+    },
+    {
+     "type": "number",
+     "prompt": "What percentage of paid revenue came from users of the social channel? Round to 1 decimal.",
+     "dataset": "product",
+     "answer": 38.7,
+     "tolerance": 0.05,
+     "unit": "%",
+     "solution": "SELECT 100.0 * SUM(CASE WHEN u.channel = 'social' THEN o.amount ELSE 0 END) / SUM(o.amount) FROM orders o JOIN users u ON u.id = o.user_id WHERE o.status = 'paid'",
+     "chart": {
+      "kind": "bar",
+      "title": "Paid revenue by channel",
+      "x": "Channel",
+      "y": "Revenue",
+      "sql": "SELECT u.channel, SUM(o.amount) FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.channel ORDER BY u.channel"
+     },
+     "explain": "3866 of 9978.",
+     "traps": [
+      {
+       "value": 63.3,
+       "feedback": "That divides social revenue by the revenue of the other channels. A share divides by the total."
+      }
+     ],
+     "id": "analyst-1-8"
+    }
+   ]
+  },
+  {
+   "id": "analyst-2",
+   "track": "analyst",
+   "title": "Analyst II",
+   "minutes": 22,
+   "passPercent": 80,
+   "units": [
+    "a05",
+    "a06",
+    "a07",
+    "a08"
+   ],
+   "xp": 200,
+   "questions": [
+    {
+     "type": "write",
+     "prompt": "For each month from January to June 2025 show the month number as two digits (`01`) and revenue growth over the same month of 2024 in percent (1 decimal), in month order.",
+     "dataset": "product",
+     "solution": "SELECT substr(n.month, 6), ROUND(100.0 * (n.revenue - p.revenue) / p.revenue, 1) FROM monthly_sales n JOIN monthly_sales p ON p.month = '2024' || substr(n.month, 5) WHERE n.month BETWEEN '2025-01' AND '2025-06' ORDER BY n.month",
+     "ordered": true,
+     "mistakes": [
+      {
+       "pattern": "lag ?\\( ?revenue ?\\)",
+       "feedback": "LAG by one row compares with the previous month. Compare with 12 months earlier."
+      },
+      {
+       "pattern": "^(?!.*round)",
+       "feedback": "Round the result as the task says."
+      }
+     ],
+     "explain": "Joining the table to itself pairs each month with the same month a year earlier.",
+     "id": "analyst-2-1"
+    },
+    {
+     "type": "number",
+     "prompt": "By what percentage did revenue of January to June 2025 grow over the same months of 2024? Round to 1 decimal.",
+     "dataset": "product",
+     "answer": 20.1,
+     "tolerance": 0.05,
+     "unit": "%",
+     "solution": "SELECT 100.0 * (SUM(CASE WHEN month LIKE '2025%' THEN revenue ELSE 0 END) - SUM(CASE WHEN month LIKE '2024%' THEN revenue ELSE 0 END)) / SUM(CASE WHEN month LIKE '2024%' THEN revenue ELSE 0 END) FROM monthly_sales WHERE substr(month, 6) <= '06'",
+     "data": "SELECT substr(month, 1, 4) AS year, CASE WHEN substr(month, 6) <= '06' THEN 'Jan to Jun' ELSE 'Jul to Dec' END AS half, SUM(revenue) AS revenue FROM monthly_sales WHERE month BETWEEN '2024-01' AND '2025-06' GROUP BY year, half ORDER BY year, half DESC",
+     "explain": "77890 against 64840. Only the same complete months are compared.",
+     "traps": [
+      {
+       "value": -46.4,
+       "feedback": "That compares half of 2025 with all of 2024. Use the same months."
+      },
+      {
+       "value": 16.8,
+       "feedback": "That divides by the new total. Growth divides by the old one."
+      }
+     ],
+     "id": "analyst-2-2"
+    },
+    {
+     "type": "choice",
+     "prompt": "Revenue fell 41.5% from December 2024 to January 2025. What can you say?",
+     "dataset": "product",
+     "chart": {
+      "kind": "line",
+      "title": "Monthly revenue",
+      "x": "Month",
+      "y": "Revenue",
+      "sql": "SELECT month, revenue FROM monthly_sales WHERE month BETWEEN '2024-01' AND '2025-06' ORDER BY month"
+     },
+     "explain": "Judge seasonal data against the same period a year before.",
+     "options": [
+      {
+       "text": "A moving average shows there was no fall.",
+       "why": "Smoothing hides a fall; it does not undo it."
+      },
+      {
+       "text": "The business lost 41.5% of its customers.",
+       "why": "Revenue is not a customer count, and a seasonal fall says nothing about who left."
+      },
+      {
+       "text": "Something broke in January and should be rolled back.",
+       "why": "January also fell after December 2023."
+      },
+      {
+       "text": "December is the seasonal peak; January 2025 was still 21.9% above January 2024, so the fall alone is not a sign of decline.",
+       "why": "The comparison with the same month a year earlier removes the season.",
+       "correct": true
+      }
+     ],
+     "id": "analyst-2-3"
+    },
+    {
+     "type": "write",
+     "prompt": "For each device show: device, its share of all users and its share of all paid revenue, both in percent with 1 decimal. Sort by device A to Z.",
+     "dataset": "product",
+     "solution": "SELECT u.device, ROUND(100.0 * COUNT(DISTINCT u.id) / (SELECT COUNT(*) FROM users), 1), ROUND(100.0 * SUM(o.amount) / (SELECT SUM(amount) FROM orders WHERE status = 'paid'), 1) FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.device ORDER BY u.device",
+     "ordered": true,
+     "mistakes": [
+      {
+       "pattern": "where [^)]*status",
+       "feedback": "A status condition in WHERE drops users who never paid from the user share."
+      },
+      {
+       "pattern": "^(?!.*\\d\\.\\d*)",
+       "feedback": "Both counts are integers, so SQLite drops the fraction. Multiply by 100.0 before dividing."
+      },
+      {
+       "pattern": "^(?!.*round)",
+       "feedback": "Round the result as the task says."
+      }
+     ],
+     "explain": "Desktop users are half the users but bring most of the revenue.",
+     "id": "analyst-2-4"
+    },
+    {
+     "type": "choice",
+     "prompt": "Social has a higher overall buyer rate than paid search. Someone proposes moving budget to social “to win more mobile buyers”. What does the data say?",
+     "dataset": "product",
+     "data": "SELECT u.channel, u.device, COUNT(DISTINCT u.id) AS users, COUNT(DISTINCT o.user_id) AS buyers, ROUND(100.0 * COUNT(DISTINCT o.user_id) / COUNT(DISTINCT u.id), 1) AS buyer_rate FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' WHERE u.channel IN ('paid_search', 'social') GROUP BY u.channel, u.device ORDER BY u.channel, u.device",
+     "explain": "Answer the question with the segment it is about, and mind its size.",
+     "options": [
+      {
+       "text": "It does not support that: on mobile, paid search did better (18.2% against 12.5%), and social had only 16 mobile users.",
+       "why": "The overall figure is driven by social’s desktop users, and the mobile evidence is small.",
+       "correct": true
+      },
+      {
+       "text": "It proves social never works on mobile.",
+       "why": "Two buyers out of 16 is far too little to prove that."
+      },
+      {
+       "text": "It supports it: 36.7% beats 28.3%.",
+       "why": "That overall figure mixes devices; it is not the mobile rate."
+      },
+      {
+       "text": "Device cannot matter because the question is about channels.",
+       "why": "Device changes the rates a lot and is split very differently between the channels."
+      }
+     ],
+     "id": "analyst-2-5"
+    },
+    {
+     "type": "write",
+     "prompt": "Count, per device, the users who viewed, then added to cart, then reached checkout, each step on the same day as the one before or later. Show device and users, sorted by device A to Z.",
+     "dataset": "product",
+     "solution": "WITH f AS (SELECT user_id, MIN(CASE WHEN step = 'view' THEN event_date END) AS v, MIN(CASE WHEN step = 'cart' THEN event_date END) AS c, MIN(CASE WHEN step = 'checkout' THEN event_date END) AS k FROM events GROUP BY user_id) SELECT u.device, COUNT(*) FROM f JOIN users u ON u.id = f.user_id WHERE c >= v AND k >= c GROUP BY u.device ORDER BY u.device",
+     "ordered": true,
+     "mistakes": [
+      {
+       "pattern": "^(?!.*event_date)",
+       "feedback": "The order of the steps is not checked: compare their dates."
+      },
+      {
+       "pattern": "count ?\\( ?distinct e\\w*\\.id",
+       "feedback": "That counts events, not users."
+      }
+     ],
+     "explain": "Reduce each user to the first date of each step, then compare the dates.",
+     "id": "analyst-2-6"
+    },
+    {
+     "type": "number",
+     "prompt": "The ordered funnel is shown. If 75% of viewers added to cart and the later step conversions stayed as they are, how many purchasers would the same viewers give? Round to a whole number.",
+     "dataset": "product",
+     "answer": 66,
+     "tolerance": 0.5,
+     "solution": "SELECT ROUND(135 * 0.75 * 62 / 95.0)",
+     "chart": {
+      "kind": "bar",
+      "title": "Users per funnel step",
+      "x": "Step",
+      "y": "Users",
+      "sql": "WITH f AS (SELECT user_id, MIN(CASE WHEN step = 'view' THEN event_date END) AS v, MIN(CASE WHEN step = 'cart' THEN event_date END) AS c, MIN(CASE WHEN step = 'checkout' THEN event_date END) AS k, MIN(CASE WHEN step = 'purchase' THEN event_date END) AS p FROM events GROUP BY user_id) SELECT 'view', SUM(v IS NOT NULL) FROM f UNION ALL SELECT 'cart', SUM(c >= v) FROM f UNION ALL SELECT 'checkout', SUM(c >= v AND k >= c) FROM f UNION ALL SELECT 'purchase', SUM(c >= v AND k >= c AND p >= k) FROM f"
+     },
+     "explain": "135 × 0.75 × (73/95) × (62/73) ≈ 66. It is a what-if, not a forecast: the extra cart users may behave differently.",
+     "traps": [
+      {
+       "value": 68,
+       "feedback": "That turns every extra cart into a purchase. Apply the later conversion rates to them too."
+      },
+      {
+       "value": 101,
+       "feedback": "That is the number of carts. Carry it on to purchase."
+      },
+      {
+       "value": 47,
+       "feedback": "That applies 75% to the purchasers. Apply it to the viewers."
+      }
+     ],
+     "id": "analyst-2-7"
+    },
+    {
+     "type": "fix",
+     "prompt": "This should give the pooled month-1 retention of the January to May cohorts (1 decimal), but it returns 100. Fix it.",
+     "dataset": "product",
+     "starter": "SELECT ROUND(100.0 * COUNT(DISTINCT o.user_id) / COUNT(DISTINCT u.id), 1) FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' AND substr(o.order_date, 1, 7) = substr(date(u.signup_date, 'start of month', '+1 month'), 1, 7) WHERE u.signup_date < '2025-06-01'",
+     "solution": "SELECT ROUND(100.0 * COUNT(DISTINCT o.user_id) / COUNT(DISTINCT u.id), 1) FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' AND substr(o.order_date, 1, 7) = substr(date(u.signup_date, 'start of month', '+1 month'), 1, 7) WHERE u.signup_date < '2025-06-01'",
+     "mistakes": [
+      {
+       "pattern": "^(?!.*left)",
+       "feedback": "The join still removes users without a month-1 order. They belong in the denominator."
+      },
+      {
+       "pattern": "left join.*where [^)]*status",
+       "feedback": "A condition on orders in WHERE turns the LEFT JOIN back into an inner join."
+      }
+     ],
+     "explain": "An inner join keeps only users who came back, so the denominator equals the numerator.",
+     "id": "analyst-2-8"
+    }
+   ]
+  },
+  {
+   "id": "analyst-pro",
+   "track": "analyst",
+   "title": "Analyst Pro",
+   "minutes": 35,
+   "passPercent": 80,
+   "units": [
+    "a09",
+    "a10",
+    "a11",
+    "a12"
+   ],
+   "xp": 300,
+   "questions": [
+    {
+     "type": "number",
+     "prompt": "Compute the z statistic for B against A in this test, with the pooled error √(p(1 − p)(1/nA + 1/nB)). Round to 2 decimals.",
+     "dataset": "product",
+     "answer": 1.55,
+     "tolerance": 0.006,
+     "solution": "WITH v AS (SELECT a.users AS na, b.users AS nb, 1.0 * a.conversions / a.users AS pa, 1.0 * b.conversions / b.users AS pb, 1.0 * (a.conversions + b.conversions) / (a.users + b.users) AS p FROM ab_summary a JOIN ab_summary b ON a.experiment = b.experiment AND a.variant = 'A' AND b.variant = 'B' WHERE a.experiment = 'pricing_page') SELECT (pb - pa) / SQRT(p * (1 - p) * (1.0 / na + 1.0 / nb)) FROM v",
+     "data": "SELECT variant, users, conversions FROM ab_summary WHERE experiment = 'pricing_page' ORDER BY variant",
+     "explain": "p = 39/300 = 0.13, SE ≈ 0.0388, z = 0.06 / 0.0388 ≈ 1.55.",
+     "traps": [
+      {
+       "value": 6.0,
+       "feedback": "That is the difference in percentage points. Divide the difference by its standard error."
+      },
+      {
+       "value": 2.19,
+       "feedback": "The error must cover both groups: use 1/nA + 1/nB."
+      },
+      {
+       "value": -1.55,
+       "feedback": "The sign is reversed: compute B minus A."
+      }
+     ],
+     "id": "analyst-pro-1"
+    },
+    {
+     "type": "choice",
+     "prompt": "For the same test z ≈ 1.55 and the 95% interval for B minus A is −1.6 to 13.6 points. What is the right conclusion?",
+     "dataset": "product",
+     "data": "SELECT variant, users, conversions FROM ab_summary WHERE experiment = 'pricing_page' ORDER BY variant",
+     "explain": "Report the interval, and plan a larger test if the decision matters.",
+     "options": [
+      {
+       "text": "The new page has no effect.",
+       "why": "Not significant is not the same as no effect: gains of over 10 points are still plausible."
+      },
+      {
+       "text": "The test is inconclusive: no effect and a large gain are both compatible with the data.",
+       "why": "An interval containing zero does not establish that the effect is zero.",
+       "correct": true
+      },
+      {
+       "text": "B is 6 points better; ship it as proven.",
+       "why": "6 is the observed difference; the data cannot rule out zero or a small loss."
+      },
+      {
+       "text": "There is a 95% chance that B is better.",
+       "why": "Neither z nor the interval gives the probability that B is better."
+      }
+     ],
+     "id": "analyst-pro-2"
+    },
+    {
+     "type": "choice",
+     "prompt": "A button colour test with 200000 users per group gives 10.0% against 10.2%, z ≈ 2.1. How should it be reported?",
+     "dataset": "product",
+     "explain": "Separate statistical from practical significance.",
+     "options": [
+      {
+       "text": "The probability that the colour has no effect is below 5%.",
+       "why": "A p-value is not the probability that the null hypothesis is true."
+      },
+      {
+       "text": "A major win, because it is significant.",
+       "why": "Significance says the difference is hard to get by chance, not that it is large."
+      },
+      {
+       "text": "No effect, because 0.2 is small.",
+       "why": "Small is not zero; the test did detect it."
+      },
+      {
+       "text": "Statistically significant but small: 0.2 points; whether it matters depends on what the change costs and earns.",
+       "why": "With very large samples even tiny differences become detectable.",
+       "correct": true
+      }
+     ],
+     "id": "analyst-pro-3"
+    },
+    {
+     "type": "write",
+     "prompt": "Check every test in `ab_summary` for a sample ratio mismatch against a planned 50/50 split. With group sizes a and b the statistic is (a − b)² / (a + b). Return the experiment and the statistic (1 decimal) for those above 10.83 (p < 0.001).",
+     "dataset": "product",
+     "solution": "SELECT a.experiment, ROUND(1.0 * (a.users - b.users) * (a.users - b.users) / (a.users + b.users), 1) FROM ab_summary a JOIN ab_summary b ON b.experiment = a.experiment AND a.variant = 'A' AND b.variant = 'B' WHERE 1.0 * (a.users - b.users) * (a.users - b.users) / (a.users + b.users) > 10.83",
+     "mistakes": [
+      {
+       "pattern": "conversions",
+       "feedback": "The split is about how many users each group got, not how many converted."
+      },
+      {
+       "pattern": "^(?!.*(\\d\\.0|cast))",
+       "feedback": "Use 1.0 * so that the division keeps its fraction."
+      },
+      {
+       "pattern": "^(?!.*round)",
+       "feedback": "Round the result as the task says."
+      }
+     ],
+     "explain": "Only `new_checkout` fails: its results should not be trusted until the cause is found.",
+     "id": "analyst-pro-4"
+    },
+    {
+     "type": "write",
+     "prompt": "How many buyers are “at risk”: at least 2 paid orders, and the last paid order more than 45 days before 2025-07-01?",
+     "dataset": "product",
+     "solution": "SELECT COUNT(*) FROM (SELECT user_id FROM orders WHERE status = 'paid' GROUP BY user_id HAVING COUNT(*) >= 2 AND julianday('2025-07-01') - julianday(MAX(order_date)) > 45)",
+     "mistakes": [
+      {
+       "pattern": "^(?!.*having)",
+       "feedback": "Conditions on each buyer’s count and last date belong in HAVING."
+      },
+      {
+       "pattern": "^(?!.*paid)",
+       "feedback": "Refunded orders are still in the table. Keep only the orders with status `paid`."
+      }
+     ],
+     "explain": "Frequency filters for habit, recency for silence. The cut-offs are a choice to state.",
+     "id": "analyst-pro-5"
+    },
+    {
+     "type": "fix",
+     "prompt": "This should show the return on ad spend per channel (2 decimals), highest first, but it is far too low. Fix it.",
+     "dataset": "product",
+     "starter": "SELECT m.channel, ROUND(1.0 * SUM(o.amount) / SUM(m.spend), 2) AS roas FROM marketing m JOIN users u ON u.channel = m.channel JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY m.channel ORDER BY roas DESC",
+     "solution": "SELECT s.channel, ROUND(1.0 * r.revenue / s.spend, 2) AS roas FROM (SELECT channel, SUM(spend) AS spend FROM marketing GROUP BY channel) s JOIN (SELECT u.channel, SUM(o.amount) AS revenue FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.channel) r ON r.channel = s.channel ORDER BY roas DESC",
+     "ordered": true,
+     "mistakes": [
+      {
+       "pattern": "from marketing( as)? \\w* ?join users",
+       "feedback": "Spend is still repeated by the join. Sum spend and revenue separately, then join."
+      }
+     ],
+     "explain": "Joining rows of spend to rows of orders repeats both; aggregate each to one row per channel first.",
+     "id": "analyst-pro-6"
+    },
+    {
+     "type": "number",
+     "prompt": "Social spends 109.09 per buyer. Assume 13 of margin per buyer per month and 8% monthly churn, with LTV = margin / churn. What is LTV divided by CAC? Round to 2 decimals.",
+     "dataset": "product",
+     "answer": 1.49,
+     "tolerance": 0.006,
+     "solution": "SELECT (13 / 0.08) / (1.0 * (SELECT SUM(spend) FROM marketing WHERE channel = 'social') / COUNT(DISTINCT o.user_id)) FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' WHERE u.channel = 'social'",
+     "explain": "LTV = 13 / 0.08 = 162.5, and 162.5 / 109.09 = 1.49. The result is only as good as the two assumptions.",
+     "traps": [
+      {
+       "value": 0.67,
+       "feedback": "That is CAC divided by LTV."
+      },
+      {
+       "value": 162.5,
+       "feedback": "That is the LTV itself. Divide it by the CAC."
+      },
+      {
+       "value": 0.12,
+       "feedback": "That is one month of margin over CAC. LTV is margin / churn."
+      }
+     ],
+     "id": "analyst-pro-7"
+    },
+    {
+     "type": "choice",
+     "prompt": "All 38 users with 10 or more sessions in their first 30 days bought, against 24 of 162 others. Should you send notifications to raise sessions?",
+     "dataset": "product",
+     "data": "SELECT CASE WHEN sessions >= 10 THEN '10 or more' ELSE 'under 10' END AS sessions, COUNT(*) AS users, SUM(id IN (SELECT user_id FROM orders WHERE status = 'paid')) AS buyers FROM users GROUP BY 1 ORDER BY 1 DESC",
+     "explain": "Ask which way the arrow could point, then test.",
+     "options": [
+      {
+       "text": "Yes: 100% against 15% is too large to be anything but causal.",
+       "why": "A large gap can come entirely from reverse causation or selection."
+      },
+      {
+       "text": "Not on this evidence: the 30 days can include visits made after buying, and keen buyers visit more. Test the notifications with a random control group.",
+       "why": "Cause may run from buying to visiting, or keenness may drive both.",
+       "correct": true
+      },
+      {
+       "text": "No: sessions have nothing to do with buying.",
+       "why": "They are clearly associated; what is unknown is why."
+      },
+      {
+       "text": "Yes: reaching 10 sessions makes users buy.",
+       "why": "This reads an association as a cause."
+      }
+     ],
+     "id": "analyst-pro-8"
+    },
+    {
+     "type": "number",
+     "prompt": "The buyer rate is 31%. A test should detect a rise to 34% with n = 16 p(1 − p) / d² per group, p = 0.31. How many users per group are needed? Round up to a whole number.",
+     "dataset": "product",
+     "answer": 3803,
+     "tolerance": 0.4,
+     "solution": "SELECT CEIL(16 * 0.31 * 0.69 / (0.03 * 0.03))",
+     "explain": "16 × 0.31 × 0.69 / 0.03² = 3802.7, so 3803.",
+     "traps": [
+      {
+       "value": 7606,
+       "feedback": "That is both groups together."
+      },
+      {
+       "value": 3802,
+       "feedback": "Round up: fewer users would fall short of the target."
+      },
+      {
+       "value": 238,
+       "feedback": "The formula multiplies by 16."
+      }
+     ],
+     "id": "analyst-pro-9"
+    },
+    {
+     "type": "choice",
+     "prompt": "Your case report: social has not yet paid back, the cohorts are young and nothing was randomised. Which sentence belongs in the recommendation?",
+     "dataset": "product",
+     "explain": "A good recommendation is specific and says what would settle it.",
+     "options": [
+      {
+       "text": "“Numbers are mixed, so no recommendation is possible.”",
+       "why": "Uncertainty is a reason to propose how to reduce it, not to stop."
+      },
+      {
+       "text": "“Hold social spend flat and run a randomised holdout; we will decide on the difference in margin per user after 90 days.”",
+       "why": "It names the action, the comparison, the measure and the time.",
+       "correct": true
+      },
+      {
+       "text": "“Data proves social is unprofitable, so we are ending it.”",
+       "why": "Young cohorts and attribution assumptions rule out “proves”."
+      },
+      {
+       "text": "“Social is our best channel because it brought the most buyers.”",
+       "why": "It also cost the most; volume alone does not show value."
+      }
+     ],
+     "id": "analyst-pro-10"
+    }
+   ]
   }
  ]
 }
