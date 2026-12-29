@@ -1,4 +1,5 @@
 import { defineConfig, loadEnv } from 'vite';
+import { courseData } from './csv.ts';
 
 export default defineConfig(({ command, mode }) => {
   // Without these the site would build but every sign-in would fail.
@@ -9,6 +10,8 @@ export default defineConfig(({ command, mode }) => {
     }
   }
   return {
+    // Not for the worker build, which would write the files a second time.
+    plugins: [courseData()],
     build: { outDir: mode === 'e2e' ? 'dist-e2e' : 'dist', target: 'es2022', assetsInlineLimit: 0 },
     worker: { format: 'es' },
     optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'] },

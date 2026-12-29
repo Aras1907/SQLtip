@@ -18,10 +18,10 @@ function welcome(track: Track) {
   return h('section', { class: 'welcome', 'aria-label': 'About SQLtip' },
     mascot('happy', 'medium'),
     h('div', {},
-      h('h2', {}, 'Learn SQL by writing it'),
-      h('p', { class: 'small' }, 'Real queries, feedback on every mistake, boss exams. Free, no account needed.'),
+      h('h2', {}, track === 'powerbi' ? 'Learn Power BI by doing it' : 'Learn SQL by writing it'),
+      h('p', { class: 'small' }, `${track === 'powerbi' ? 'Real tasks' : 'Real queries'}, feedback on every mistake, boss exams. Free, no account needed.`),
       h('div', { class: 'row' },
-        h('a', { class: 'button', href: `#/unit/${track === 'sql' ? 'u01' : 'a01'}` }, 'Start learning'),
+        h('a', { class: 'button', href: `#/unit/${rules.chapters(track)[0].units[0].id}` }, 'Start learning'),
         h('a', { class: 'button outline', href: APK_URL }, 'Download for Android'))));
 }
 
@@ -33,7 +33,7 @@ function trackSwitch(current: Track, choose: (track: Track) => void) {
     'data-track': track,
     onclick: () => choose(track),
   }, label);
-  return h('div', { class: 'switch', role: 'group', 'aria-label': 'Course' }, button('sql', 'SQL'), button('analyst', 'Data analyst'));
+  return h('div', { class: 'switch', role: 'group', 'aria-label': 'Course' }, button('sql', 'SQL'), button('analyst', 'Analyst'), button('powerbi', 'Power BI'));
 }
 
 interface Step { id: string; accent: string; unit?: Unit; boss?: Exam; index: number; first: boolean }
@@ -149,6 +149,7 @@ export function home(): View {
         draw();
         el.querySelector<HTMLElement>(`[data-track="${next}"]`)?.focus();
       }),
+      track === 'powerbi' ? h('p', { class: 'small centre note' }, 'Practise the real tasks of Power BI in small simulations. Power BI Desktop is free and runs on Windows. SQLtip is not affiliated with Microsoft.') : null,
       newcomer && welcome(track),
       map(track));
     fill(side,

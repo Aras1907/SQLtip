@@ -20,6 +20,14 @@ export function handle(sqlite: Sqlite3Static, request: Request): unknown {
     }
   }
   if (request.kind === 'schema') return new Database(sqlite, request.dataset, null, false).use((db) => db.schema());
+  if (request.kind === 'tables') {
+    // Every row, for the data model of a Power BI task: nothing a question rests on may be cut off.
+    return new Database(sqlite, request.dataset, null, false).use((db) => db.tableNames().map((name) => ({
+      name,
+      columns: db.run(`SELECT name FROM pragma_table_info('${name}')`)!.rows.map((r) => r.t[0]),
+      rows: db.run(`SELECT * FROM "${name}"`, undefined, Infinity)!,
+    })));
+  }
   if (request.kind === 'table') return new Database(sqlite, request.dataset, null, false).use((db) => db.table(request.name));
   if (request.kind === 'query') return new Database(sqlite, request.dataset, null, false).use((db) => db.run(request.sql)!);
   return sandbox(sqlite, request);

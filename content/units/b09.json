@@ -1,0 +1,270 @@
+{
+ "version": 1,
+ "id": "b09",
+ "track": "powerbi",
+ "title": "Interactive reports",
+ "card": {
+  "text": "A drillthrough page shows details for the item you right-click. A tooltip page shows extra context on hover. Bookmarks save a state of a page, and buttons can open them. Edit interactions decides how one visual filters another. Accessible reports have alt text and a sensible tab order."
+ },
+ "exercises": [
+  {
+   "type": "order",
+   "prompt": "Put the steps in order to set up drillthrough from a product to a detail page.",
+   "dataset": "retail",
+   "steps": [
+    {
+     "text": "Add a new page and name it Product detail",
+     "why": "You need the target page first."
+    },
+    {
+     "text": "Drag `Product` to the Drillthrough filters well of that page",
+     "why": "You need the page before you can put a field in its well."
+    },
+    {
+     "text": "Add visuals that describe one product",
+     "why": "Add the page first, then fill it."
+    },
+    {
+     "text": "Right-click a product on the first page and choose Drill through",
+     "why": "You can only use it after it is set up."
+    }
+   ],
+   "start": [
+    1,
+    2,
+    3,
+    0
+   ],
+   "hint": "Page, field, content, use.",
+   "explain": "Drillthrough needs a page, a field in its Drillthrough filters and visuals that show the details.",
+   "orders": [
+    [
+     0,
+     2,
+     1,
+     3
+    ]
+   ],
+   "id": "b09-1"
+  },
+  {
+   "type": "build",
+   "prompt": "A page has a region slicer, a table and a card with the company total. The slicer must filter the table but not change the card. Choose which visual to select, which command to use and the setting for the card.",
+   "dataset": "retail",
+   "slots": [
+    {
+     "id": "select",
+     "label": "Select",
+     "options": [
+      {
+       "text": "the card",
+       "why": "That would set how the card filters others."
+      },
+      {
+       "text": "the slicer",
+       "why": "Interactions are set for the visual that does the filtering."
+      }
+     ]
+    },
+    {
+     "id": "command",
+     "label": "Then choose",
+     "options": [
+      {
+       "text": "Format > Edit interactions",
+       "why": "It shows the interaction icons on the other visuals."
+      },
+      {
+       "text": "Modeling > Manage relationships",
+       "why": "Relationships affect every visual, not one pair."
+      },
+      {
+       "text": "View > Bookmarks",
+       "why": "Bookmarks save states; they do not set interactions."
+      }
+     ]
+    },
+    {
+     "id": "icon",
+     "label": "On the card pick",
+     "options": [
+      {
+       "text": "None",
+       "why": "The card ignores the slicer."
+      },
+      {
+       "text": "Filter",
+       "why": "The card would follow the slicer."
+      },
+      {
+       "text": "Delete the card",
+       "why": "The total is still needed on the page."
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     1,
+     0,
+     0
+    ]
+   ],
+   "hint": "Start with the visual the reader clicks.",
+   "explain": "Edit interactions sets, per pair of visuals, filter, highlight or none.",
+   "id": "b09-2"
+  },
+  {
+   "type": "build",
+   "prompt": "Add a button that brings the page back to its starting filters. Choose what to do first and what to insert.",
+   "dataset": "retail",
+   "slots": [
+    {
+     "id": "first",
+     "label": "First",
+     "options": [
+      {
+       "text": "Delete all slicers",
+       "why": "Then the reader cannot filter at all."
+      },
+      {
+       "text": "Publish the report",
+       "why": "Publishing does not create a saved state."
+      },
+      {
+       "text": "Set the page as it should look and add a bookmark",
+       "why": "A bookmark stores filters, slicers and visibility as they are now."
+      }
+     ]
+    },
+    {
+     "id": "button",
+     "label": "Then insert",
+     "options": [
+      {
+       "text": "a button with the action type Bookmark",
+       "why": "The action opens the saved state."
+      },
+      {
+       "text": "a text box",
+       "why": "A text box has no action that opens a bookmark."
+      },
+      {
+       "text": "a new page",
+       "why": "A new page does not reset this one."
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     2,
+     0
+    ]
+   ],
+   "hint": "What stores a state of a page?",
+   "explain": "Bookmarks pane (View tab), then a button whose action is that bookmark.",
+   "id": "b09-3"
+  },
+  {
+   "type": "choice",
+   "prompt": "When a reader hovers over a region bar, a small chart of its monthly sales should appear. What do you build?",
+   "dataset": "retail",
+   "options": [
+    {
+     "text": "A drillthrough page",
+     "why": "Drillthrough is opened by right-click or a button, not by hovering."
+    },
+    {
+     "text": "A second slicer",
+     "why": "A slicer filters; it shows nothing on hover."
+    },
+    {
+     "text": "A bookmark",
+     "why": "A bookmark saves a state; hovering does not open it."
+    },
+    {
+     "text": "A report page set as a tooltip",
+     "why": "Yes. Turn on Allow use as tooltip in the page information and choose the page in the visual's tooltip settings.",
+     "correct": true
+    }
+   ],
+   "hint": "It appears on hover.",
+   "explain": "A tooltip page is a small report page shown on hover. Do not put anything essential only there.",
+   "id": "b09-4"
+  },
+  {
+   "type": "build",
+   "prompt": "A person using a screen reader and a keyboard must be able to use your chart, which has two series. Choose the right option in each box.",
+   "dataset": "retail",
+   "slots": [
+    {
+     "id": "alt",
+     "label": "Describe the chart in",
+     "options": [
+      {
+       "text": "the file name",
+       "why": "Readers of the report never hear the file name."
+      },
+      {
+       "text": "the Alt Text box in the visual's General format settings",
+       "why": "Screen readers read it."
+      },
+      {
+       "text": "a report page tooltip",
+       "why": "Screen readers cannot read a tooltip page shown on a data point."
+      }
+     ]
+    },
+    {
+     "id": "tab",
+     "label": "Set the reading order in",
+     "options": [
+      {
+       "text": "the Selection pane, Tab order",
+       "why": "It sets the order in which the keyboard reaches the visuals."
+      },
+      {
+       "text": "the Filters pane",
+       "why": "Filters do not set the order."
+      },
+      {
+       "text": "Model view",
+       "why": "Model view has no effect on keyboard order."
+      }
+     ]
+    },
+    {
+     "id": "colour",
+     "label": "Show the two series",
+     "options": [
+      {
+       "text": "with different markers as well as colours",
+       "why": "Colour is then not the only signal."
+      },
+      {
+       "text": "in red and green only",
+       "why": "Many people cannot tell these apart."
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     1,
+     0,
+     0
+    ]
+   ],
+   "hint": "Text, order, and not colour alone.",
+   "explain": "Alt text, tab order and more than colour.",
+   "id": "b09-5"
+  }
+ ],
+ "tryIt": [
+  "Add a page, then drag `Product` into Drillthrough filters.",
+  "On the first page, right-click a product and choose Drill through.",
+  "Select a slicer, then Format > Edit interactions.",
+  "Open View > Bookmarks, add a bookmark and link it to a button from Insert > Buttons."
+ ]
+}

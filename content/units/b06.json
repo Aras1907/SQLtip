@@ -1,0 +1,118 @@
+{
+ "version": 1,
+ "id": "b06",
+ "track": "powerbi",
+ "title": "CALCULATE and filter context",
+ "card": {
+  "text": "Each cell of a visual has a filter context: its row, its column, slicers and page filters. `CALCULATE` evaluates an expression after changing that context. A condition such as `Product[Category] = \"Audio\"` replaces any filter on that column. `ALL` and `REMOVEFILTERS` take filters away. `KEEPFILTERS` adds without replacing.",
+  "example": "South Orders = CALCULATE(COUNTROWS(Sales), Store[Region] = \"South\")"
+ },
+ "exercises": [
+  {
+   "type": "dax",
+   "prompt": "Write the measure `North Sales`: the sum of `Sales[Amount]` for stores where `Store[Region]` is `North`.",
+   "dataset": "retail",
+   "solution": "North Sales = CALCULATE(SUM(Sales[Amount]), Store[Region] = \"North\")",
+   "hint": "Put the condition after the sum inside `CALCULATE`.",
+   "explain": "The condition filters the store dimension, and the filter flows to the sales.",
+   "rows": "Product[Category]",
+   "id": "b06-1"
+  },
+  {
+   "type": "dax",
+   "prompt": "Write the measure `Audio Sales`: the sum of `Sales[Amount]` for the `Audio` category. Every category row must show that same Audio number, so that each row can be compared with it.",
+   "dataset": "retail",
+   "solution": "Audio Sales = CALCULATE(SUM(Sales[Amount]), Product[Category] = \"Audio\")",
+   "hint": "A condition in `CALCULATE` replaces the row's filter on the same column.",
+   "explain": "The new filter on the category column replaces the one from the row, so every row shows the same value.",
+   "rows": "Product[Category]",
+   "mistakes": [
+    {
+     "pattern": "keepfilters",
+     "feedback": "`KEEPFILTERS` keeps the row's filter too, so other rows become blank."
+    }
+   ],
+   "id": "b06-2"
+  },
+  {
+   "type": "dax",
+   "prompt": "Write the measure `Audio Only`: the sum of `Sales[Amount]` for the `Audio` category, shown only on the `Audio` row and the Total row. All other category rows must be blank.",
+   "dataset": "retail",
+   "solution": "Audio Only = CALCULATE(SUM(Sales[Amount]), KEEPFILTERS(Product[Category] = \"Audio\"))",
+   "hint": "Keep the row's filter and add yours.",
+   "explain": "`KEEPFILTERS` intersects your filter with the existing one.",
+   "rows": "Product[Category]",
+   "id": "b06-3"
+  },
+  {
+   "type": "dax",
+   "prompt": "Write the measure `Category Share`: the sales of the row's category divided by the sales of all categories. Use `DIVIDE`. Return a fraction (0.25 means 25%) and do not round.",
+   "dataset": "retail",
+   "solution": "Category Share = DIVIDE([Total Sales], CALCULATE([Total Sales], REMOVEFILTERS(Product[Category])))",
+   "hint": "The denominator must ignore the category of the row.",
+   "explain": "`REMOVEFILTERS` clears the category filter for the denominator only.",
+   "rows": "Product[Category]",
+   "starter": "Category Share = DIVIDE([Total Sales], [Total Sales])",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "require": {
+    "pattern": "divide\\(",
+    "message": "Use `DIVIDE`, which is safe when the denominator is zero."
+   },
+   "id": "b06-4"
+  },
+  {
+   "type": "dax",
+   "prompt": "Write the measure `Bulk Orders`: the number of rows in `Sales` where `Sales[Quantity]` is 3 or more.",
+   "dataset": "retail",
+   "solution": "Bulk Orders = CALCULATE(COUNTROWS(Sales), Sales[Quantity] >= 3)",
+   "hint": "Count rows, filtered by the quantity column.",
+   "explain": "A condition on a fact column filters the fact rows that are counted.",
+   "rows": "Store[Region]",
+   "mistakes": [
+    {
+     "pattern": "quantity\\]\\s*>\\s*3",
+     "feedback": "`> 3` leaves out sales of exactly 3."
+    }
+   ],
+   "id": "b06-5"
+  },
+  {
+   "type": "choice",
+   "prompt": "A page filter keeps `Store[Region]` = `North`. A measure on that page is `CALCULATE([Total Sales], Store[Region] = \"South\")`. Which sales does it show?",
+   "dataset": "retail",
+   "options": [
+    {
+     "text": "Sales of the North region",
+     "why": "The page filter does not win over `CALCULATE`."
+    },
+    {
+     "text": "Sales of both regions",
+     "why": "The filter is replaced, not widened."
+    },
+    {
+     "text": "Nothing, because no store is in both regions",
+     "why": "That would happen with `KEEPFILTERS`."
+    },
+    {
+     "text": "Sales of the South region",
+     "why": "Yes. The condition replaces the filter on the Region column.",
+     "correct": true
+    }
+   ],
+   "hint": "Same column, new filter.",
+   "explain": "`CALCULATE` filters replace outer filters on the same column.",
+   "id": "b06-6"
+  }
+ ],
+ "tryIt": [
+  "Create `North Sales` with Modeling > New measure.",
+  "Show it beside `Total Sales` in a Matrix with `Category` on rows.",
+  "Add a slicer on `Region` and see which of the two changes.",
+  "Create `Category Share` and format it as a percentage."
+ ]
+}

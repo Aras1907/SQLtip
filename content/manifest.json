@@ -25,7 +25,19 @@
   "units/a09.json",
   "units/a10.json",
   "units/a11.json",
-  "units/a12.json"
+  "units/a12.json",
+  "units/b01.json",
+  "units/b02.json",
+  "units/b03.json",
+  "units/b04.json",
+  "units/b05.json",
+  "units/b06.json",
+  "units/b07.json",
+  "units/b08.json",
+  "units/b09.json",
+  "units/b10.json",
+  "units/b11.json",
+  "units/b12.json"
  ],
  "exams": "exams.json"
 }

@@ -36,7 +36,7 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AnswerDialog(model: AppViewModel, exercise: Exercise, answer: Answer, grade: Grade?, copy: (() -> Unit)?, close: () -> Unit) {
+fun AnswerDialog(model: AppViewModel, exercise: Exercise, answer: Answer, grade: Grade?, copy: Pair<String, () -> Unit>?, close: () -> Unit) {
     ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().testTag("answer-sheet"),
@@ -44,7 +44,7 @@ fun AnswerDialog(model: AppViewModel, exercise: Exercise, answer: Answer, grade:
         ) {
             Heading("Answer")
             AnswerSheet(model, exercise, answer, grade)
-            if (copy != null) GameButton("Copy into editor", copy, Modifier.fillMaxWidth(), secondary = true)
+            if (copy != null) GameButton(copy.first, copy.second, Modifier.fillMaxWidth(), secondary = true)
             GameButton("Close", close, Modifier.fillMaxWidth().padding(bottom = 12.dp))
         }
     }
@@ -59,13 +59,18 @@ fun AnswerSheet(model: AppViewModel, exercise: Exercise, answer: Answer, grade: 
         value = withContext(Dispatchers.Default) {
             val g = grade ?: model.grade(exercise, answer)
             val query = exercise.type != ExerciseType.choice && exercise.type != ExerciseType.number &&
+                exercise.type != ExerciseType.build && exercise.type != ExerciseType.order &&
                 exercise.state.isEmpty() && exercise.planQuery.isEmpty()
             Checked(g, g.expected ?: if (query) model.expectedResult(exercise) else null)
         }
     }
     val c = checked ?: return Text("Loading...")
     Column(Modifier.fillMaxWidth().testTag("sheet-${exercise.id}"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (exercise.type == ExerciseType.choice) ChoiceAnswers(exercise, answer) else WrittenAnswers(exercise, answer, c)
+        when (exercise.type) {
+            ExerciseType.choice -> ChoiceAnswers(exercise, answer)
+            ExerciseType.build, ExerciseType.order -> PickedAnswers(exercise, answer, c.grade)
+            else -> WrittenAnswers(exercise, answer, c)
+        }
         Text(rich(exercise.explain))
     }
 }
@@ -101,6 +106,21 @@ private fun ChoiceAnswers(exercise: Exercise, answer: Answer) {
         Text(rich(o.why))
     }
     Compare({ option("Your answer", answer.choice) }, { option("Correct answer", exercise.options.indexOfFirst { it.correct }) })
+}
+
+@Composable
+private fun PickedAnswers(exercise: Exercise, answer: Answer, grade: Grade) {
+    if (!grade.unanswered && !grade.correct) Text(rich(grade.message))
+    Compare(
+        {
+            Heading("Your answer")
+            if (answer.text.isBlank()) Text("No answer") else YourAnswer(exercise, answer.text)
+        },
+        {
+            Heading("Correct answer")
+            CorrectAnswer(exercise)
+        },
+    )
 }
 
 @Composable

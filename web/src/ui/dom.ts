@@ -1,4 +1,5 @@
 /** Builds DOM nodes. Strings always become text nodes, so nothing typed or queried is ever parsed as HTML. */
+import { daxTokens } from '../engine/dax/lexer';
 import { tokenize } from '../engine/sql';
 import type { QueryResult } from '../engine/database';
 
@@ -34,13 +35,22 @@ export function rich(text: string): Child[] {
   return text.split(/`([^`]+)`/).map((part, i) => (i % 2 ? h('code', {}, part) : part));
 }
 
-export function codeBlock(sql: string) {
-  return h(
-    'pre',
-    { class: 'code', tabindex: 0 },
-    h('code', {}, tokenize(sql).map((t) =>
-      t.kind === 'keyword' || t.kind === 'string' || t.kind === 'number' || t.kind === 'comment' ? h('span', { class: `t-${t.kind}` }, t.text) : t.text)),
-  );
+const sqlTokens = (sql: string) => tokenize(sql).map((t) =>
+  t.kind === 'keyword' || t.kind === 'string' || t.kind === 'number' || t.kind === 'comment' ? h('span', { class: `t-${t.kind}` }, t.text) : t.text);
+
+/** Function names and the words VAR, RETURN and IN stand out; texts, numbers and comments as in SQL. */
+function daxSpans(dax: string) {
+  const tokens = daxTokens(dax);
+  return tokens.map((t, i) => {
+    const call = () => tokens.slice(i + 1).find((x) => x.kind !== 'space')?.text === '(';
+    const kind = t.kind === 'string' || t.kind === 'number' || t.kind === 'comment' ? t.kind
+      : t.kind === 'word' && (['VAR', 'RETURN', 'IN', 'NOT', 'TRUE', 'FALSE'].includes(t.text.toUpperCase()) || call()) ? 'keyword' : null;
+    return kind ? h('span', { class: `t-${kind}` }, t.text) : t.text;
+  });
+}
+
+export function codeBlock(code: string, dax = false) {
+  return h('pre', { class: 'code', tabindex: 0 }, h('code', {}, dax ? daxSpans(code) : sqlTokens(code)));
 }
 
 /** With [mark] a first column points at that row. */

@@ -3,6 +3,7 @@ import { answerText, assemble, datasetOf, type Exercise } from '../content';
 import type { QueryResult } from '../engine/database';
 import { correct, firstDifference, unanswered, type Grade } from '../engine/grader';
 import type { Answer } from '../progress/exams';
+import { correctAnswer, isPowerBiTask, yourAnswer } from './answers';
 import { runner } from './context';
 import { codeBlock, dialog, fill, h, resultTable, rich } from './dom';
 import { computation } from './solution';
@@ -29,8 +30,15 @@ function body(exercise: Exercise, answer: Answer, grade: Grade, expected: QueryR
     };
     return [pair(block('Your answer', option(answer.choice)), block('Correct answer', option(exercise.options!.findIndex((o) => o.correct)))), explain];
   }
+  if (exercise.type === 'build' || exercise.type === 'order') {
+    return [
+      unanswered(grade) || correct(grade) ? null : h('p', {}, rich(grade.message)),
+      pair(block('Your answer', yourAnswer(exercise, answer.text) ?? none), block('Correct answer', correctAnswer(exercise))),
+      explain,
+    ];
+  }
   const mine = exercise.type === 'blank' ? (answer.blanks.some((b) => b.trim()) ? assemble(exercise, answer.blanks) : '') : answer.text;
-  const shown = (text: string) => (exercise.type === 'number' ? h('p', {}, text) : codeBlock(text));
+  const shown = (text: string) => (exercise.type === 'number' ? h('p', {}, text) : codeBlock(text, exercise.type === 'dax'));
   const answers = pair(block('Your answer', mine.trim() ? shown(mine) : h('p', {}, 'No answer')), block('Correct answer', shown(answerText(exercise))));
   const tip = grade.tip ? h('p', {}, rich(`Tip: ${grade.tip}`)) : null;
   if (exercise.type === 'number') {
@@ -60,18 +68,20 @@ export function answerSheet(exercise: Exercise, answer: Answer, grade: Grade | n
   const dataset = datasetOf(exercise);
   void (async () => {
     const checked = grade ?? await runner.run({ kind: 'grade', exercise, dataset, answer });
-    const query = exercise.type !== 'choice' && exercise.type !== 'number' && !exercise.state?.length && !exercise.planQuery;
-    const expected = query && !checked.expected ? await runner.run({ kind: 'query', dataset, sql: exercise.solution! }) : null;
+    const query = exercise.type !== 'choice' && exercise.type !== 'number' && !isPowerBiTask(exercise) && !exercise.state?.length && !exercise.planQuery;
+    const measure = exercise.type === 'dax' && !checked.expected;
+    const expected = query && !checked.expected ? await runner.run({ kind: 'query', dataset, sql: exercise.solution! })
+      : measure ? (await runner.run({ kind: 'grade', exercise, dataset, answer: { ...answer, text: exercise.solution! } })).actual ?? null : null;
     fill(el, body(exercise, answer, checked, expected));
   })().catch((e: Error) => fill(el, h('p', { role: 'alert' }, e.message)));
   return el;
 }
 
-export function openAnswerSheet(exercise: Exercise, answer: Answer, grade: Grade | null, copy?: () => void) {
+export function openAnswerSheet(exercise: Exercise, answer: Answer, grade: Grade | null, copy?: { label: string; run(): void }) {
   const { el } = dialog('Answer', (close) => [
     answerSheet(exercise, answer, grade),
     h('div', { class: 'row end dialog-close' },
-      copy ? h('button', { class: 'outline', onclick: () => { close(); copy(); } }, 'Copy into editor') : null,
+      copy ? h('button', { class: 'outline', onclick: () => { close(); copy.run(); } }, copy.label) : null,
       h('button', { onclick: close }, 'Close')),
   ]);
   el.classList.add('answers');

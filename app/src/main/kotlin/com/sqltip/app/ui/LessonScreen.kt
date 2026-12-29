@@ -38,6 +38,7 @@ import com.sqltip.app.AppViewModel
 import com.sqltip.app.content.CourseUnit
 import com.sqltip.app.content.Exercise
 import com.sqltip.app.content.ExerciseType
+import com.sqltip.app.content.Track
 import com.sqltip.app.progress.Rules
 
 private fun chapterOf(model: AppViewModel, unit: CourseUnit) =
@@ -96,10 +97,11 @@ private fun Briefing(model: AppViewModel, unit: CourseUnit, reopened: Boolean, d
         Text(unit.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
         GameCard {
             Text(rich(unit.card.text))
-            CodeBlock(unit.card.example)
+            if (unit.card.example.isNotEmpty()) CodeBlock(unit.card.example, dax = unit.track == Track.POWERBI)
             if (unit.card.note.isNotEmpty()) Text(rich(unit.card.note), style = MaterialTheme.typography.bodySmall)
         }
         if (unit.advice.isNotEmpty()) Text(unit.advice, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TryIt(unit)
     }
 }
 
@@ -149,6 +151,7 @@ private fun LevelComplete(model: AppViewModel, unit: CourseUnit, startLevel: Int
                 )
                 Text("$streak-day streak", style = MaterialTheme.typography.titleMedium)
             }
+            TryIt(unit)
         }
         Confetti(Modifier.fillMaxSize())
     }
@@ -245,7 +248,7 @@ private fun ExercisePage(
             if (!open && (failures >= Rules.REVEAL_AFTER || tries?.revealed == true || review && model.revealed(key))) {
                 OutlinedButton(onClick = ::showAnswer) { Text(showLabel) }
             }
-            SchemaButton(model.content.dataset(exercise.dataset))
+            ReferenceButton(model.content.dataset(exercise.dataset), exercise)
             if (grade != null && !open) TextButton(onClick = { focus.clearFocus(); dismissed = null }) { Text("Show feedback") }
             // In the same row as the hints, so that Skip never stands alone.
             if (onPrevious != null) TextButton(onClick = onPrevious) { Text("Previous") }
@@ -259,7 +262,12 @@ private fun ExercisePage(
         val checked = model.feedback[key]
         AnswerDialog(
             model, exercise, checked?.let { model.submitted[key] } ?: input.answer(), checked,
-            copy = input.editor?.let { editor -> { editor.set(exercise.solution); sheet = false } },
+            copy = when {
+                input.editor != null -> "Copy into editor" to { input.editor.set(exercise.solution); sheet = false }
+                exercise.type == ExerciseType.build -> "Fill in the answer" to { input.pick(exercise.answers[0].joinToString(",")); sheet = false }
+                exercise.type == ExerciseType.order -> "Show in this order" to { input.pick(exercise.steps.indices.joinToString(",")); sheet = false }
+                else -> null
+            },
         ) { sheet = false }
     }
 }

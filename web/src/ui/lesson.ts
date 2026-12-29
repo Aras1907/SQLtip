@@ -7,7 +7,9 @@ import { mascot } from './art';
 import { failures, feedback, now, repository, revealedInReview, runner, shown, submitted, today, type View } from './context';
 import { codeBlock, fill, h, placeDock, resultTable, rich } from './dom';
 import { confetti, levelFigures, stars, twoPanes } from './game';
-import { question, schemaButton, schemaPane } from './question';
+import { tryIt } from './interactive';
+import { referenceButton, referencePane } from './datamodel';
+import { question } from './question';
 
 /** The panel that rises after a check: the outcome, the whole explanation (it scrolls) and one button. */
 function feedbackPanel(exercise: Exercise, grade: Grade, xp: number, combo: number, button: string, press: () => void, answer: HTMLElement | null) {
@@ -76,8 +78,9 @@ function lesson(unit: Unit | null, list: Exercise[], start: number, review: bool
     show('Briefing', h('div', { class: 'stack fill narrow' },
       h('div', { class: 'centre' }, mascot('idle', 'large')),
       h('h2', {}, unit!.title),
-      h('div', { class: 'panel' }, h('p', {}, rich(card.text)), codeBlock(card.example), card.note ? h('p', { class: 'small' }, rich(card.note)) : null),
+      h('div', { class: 'panel' }, h('p', {}, rich(card.text)), card.example ? codeBlock(card.example, unit!.track === 'powerbi') : null, card.note ? h('p', { class: 'small' }, rich(card.note)) : null),
       unit!.advice ? h('p', { class: 'small' }, unit!.advice) : null,
+      tryIt(unit!),
       h('div', { class: 'dock' }, h('button', { class: 'primary-action begin', onclick: go }, reopened ? 'Back to exercise' : 'Start'))));
   }
 
@@ -96,6 +99,7 @@ function lesson(unit: Unit | null, list: Exercise[], start: number, review: bool
         h('p', { class: 'earned-xp' }, `+${rules.unitXp(p, unit!)} XP in this level`),
         f.level > startLevel ? h('p', { class: 'level-up' }, `Level up! You are level ${f.level}, ${rules.rank(f.level)}.`) : null,
         h('p', { class: 'strong' }, `${f.streak}-day streak`)),
+      tryIt(unit!),
       h('div', { class: 'dock stack' },
         next ? h('a', { class: 'button', href: boss ? `#/exam/${next}` : `#/unit/${next}` }, boss ? 'Face the boss' : 'Next level') : null,
         h('a', { class: 'button outline', href: '#/' }, 'Back to map')),
@@ -162,7 +166,7 @@ function exercisePage(o: {
   const live = h('div', { role: 'status' });
   const checkButton = h('button', { id: 'check', class: 'primary-action', onclick: () => void check() }, 'Check');
   const dock = h('div', { class: 'dock check-bar' }, checkButton);
-  const schema = schemaPane(exercise);
+  const schema = referencePane(exercise);
   const wide = twoPanes();
 
   const dismiss = () => {
@@ -174,7 +178,16 @@ function exercisePage(o: {
   input.el.addEventListener('change', (e) => { if ((e.target as Element).matches('input[type=radio]')) dismiss(); });
   input.el.addEventListener('focusin', (e) => { if ((e.target as Element).matches('textarea, input[type=text]')) dismiss(); });
 
-  const focusAnswer = () => (input.el.querySelector<HTMLElement>('textarea, input[type=text], input:checked, input') ?? checkButton).focus();
+  const focusAnswer = () => (input.el.querySelector<HTMLElement>('textarea, input[type=text], input:checked, input, select, .steps button:enabled') ?? checkButton).focus();
+
+  /** Puts the right answer into the inputs, where that is more than one tap. */
+  function copyAnswer() {
+    const put = (label: string, set: () => void) => ({ label, run: () => { set(); dismiss(); } });
+    if (input.editor) return put('Copy into editor', () => input.editor!.set(exercise.solution!));
+    if (exercise.type === 'build') return put('Fill in the answer', () => input.pick!(exercise.answers![0].join()));
+    if (exercise.type === 'order') return put('Show in this order', () => input.pick!(exercise.steps!.map((_, i) => i).join()));
+    return undefined;
+  }
 
   /** Seeing the answer gives up the XP, or in the review the chance to clear the mistake. */
   function answerButton(look: string) {
@@ -187,7 +200,7 @@ function exercisePage(o: {
         const answer = (grade && submitted.get(key)) || input.answer();
         if (review) revealedInReview.add(key);
         else if (!has(repository.progress.solved, exercise.id)) repository.update((x) => rules.recordReveal(x, exercise.id, now()));
-        openAnswerSheet(exercise, answer, grade, input.editor ? () => { input.editor!.set(exercise.solution!); dismiss(); } : undefined);
+        openAnswerSheet(exercise, answer, grade, copyAnswer());
         // The label no longer warns; the button stays, so that focus returns to it.
         document.querySelectorAll('.show-answer').forEach((b) => (b.textContent = 'Show answer'));
       },
@@ -217,7 +230,7 @@ function exercisePage(o: {
       }, solved || review ? 'Hint' : `Hint (-${rules.HINT_COST} XP)`) : null,
       // The way back to the answer once the panel is gone, as after a reload.
       !panel && (failed >= rules.REVEAL_AFTER || tries?.revealed || (review && revealedInReview.has(key))) ? answerButton('outline') : null,
-      schemaButton(exercise),
+      referenceButton(exercise),
       grade && !panel ? h('button', { class: 'quiet', onclick: () => { dismissed = null; drawn = null; refresh(); live.querySelector('button')?.focus(); } }, 'Show feedback') : null);
 
     fill(help, shown.hint.has(key) ? h('p', {}, rich(`Hint: ${exercise.hint}`)) : null);

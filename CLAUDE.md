@@ -1,13 +1,13 @@
 # SQLtip
 
-Gamified SQL and data analyst course: an Android app (Kotlin, Jetpack Compose, one `app` module, package `com.sqltip.app`) and a web app (`web/`, Vite + TypeScript, no framework) over the same content and rules. Offline and guest-first; optional Firebase accounts sync progress. Project `sqltip` (free Spark plan), site https://sqltip.web.app.
+Gamified SQL, data analyst and Power BI course: an Android app (Kotlin, Jetpack Compose, one `app` module, package `com.sqltip.app`) and a web app (`web/`, Vite + TypeScript, no framework) over the same content and rules. Offline and guest-first; optional Firebase accounts sync progress. Project `sqltip` (free Spark plan), site https://sqltip.web.app.
 
 ## Folders
 
-- `content/` course data for both tracks (`sql`, `analyst`) and the shared test fixtures (JSON)
+- `content/` course data for the tracks (`sql`, `analyst`, `powerbi`) and the shared test fixtures (JSON)
 - `app/src/main/kotlin/com/sqltip/app/`
   - `content/` JSON model and loader
-  - `engine/` SQLite wrapper, statement splitter, grader, error explainer
+  - `engine/` SQLite wrapper, statement splitter, grader, error explainer; `engine/dax/` the DAX interpreter
   - `progress/` progress model, merge, XP/streak/unlock rules, exam scoring
   - `sync/` account sync logic and the interfaces Firebase implements
   - `data/` Android storage, assets, Firebase
@@ -48,6 +48,7 @@ npm run test:e2e                 # same, plus: npx playwright install --only-she
 - Numbers stated in analyst prompts, options and explanations must match the data: check them when a dataset or exercise changes. Do not claim more than the data shows (no causes from observed data, no "no effect" from a non-significant test).
 - `merge(a, b)` must stay idempotent and commutative. Store facts; derive XP, stars, streaks and badges.
 - A change to the stored progress format bumps `VERSION` on both platforms; older clients must never overwrite newer data.
+- DAX: anything not modelled like real DAX answers `UNSUPPORTED`, never a value. Expected values in `content/dax-cases.json` come from SQL or by hand. Power BI names and claims are checked on Microsoft Learn (`docs/POWERBI-SOURCES.md`); no Microsoft logos; keep "not affiliated with Microsoft".
 - Accounts stay optional. One account's data must never reach another account.
 - Say "Log in", "Log out" and "Create account", not "Sign in". Google login is off unless configured (`googleWebClientId`, `VITE_GOOGLE_SIGN_IN`).
 - Web: no `innerHTML` with dynamic data (build nodes with `h()`); the CSP in `firebase.json` allows no inline script or style.
@@ -59,7 +60,7 @@ npm run test:e2e                 # same, plus: npx playwright install --only-she
 
 ## Adding an exercise or exam
 
-1. Edit `content/units/uNN.json` or `content/exams.json` ([format](docs/CONTENT.md)). Never reuse or change an id: saved progress is keyed on it.
+1. Edit `content/units/*.json` or `content/exams.json` ([format](docs/CONTENT.md)). Never reuse or change an id: saved progress is keyed on it.
 2. Run `./gradlew testDebugUnitTest` and `npm test` in `web/`. Both run every solution on every dataset variant.
 3. If you add a grading behaviour, add a case to `content/grading-cases.json`.
 

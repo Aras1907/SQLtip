@@ -4,11 +4,18 @@ import { answerText, datasetOf, datasets, exams, examsOf, units, unitsOf, type E
 import { Database } from '../src/engine/database';
 import { DEFAULT_TOLERANCE, gradeChoice, Grader } from '../src/engine/grader';
 import { codeOnly, split } from '../src/engine/sql';
+import { parseMeasure } from '../src/engine/dax/parser';
+import { acceptedOrders, previewSpec } from '../src/engine/steps';
 import { sqlite } from './sqlite';
 
 const grader = new Grader(sqlite, datasets);
 const all = [...units.flatMap((u) => u.exercises), ...exams.flatMap((e) => e.questions)];
-const sqlTasks = all.filter((e) => e.type !== 'choice' && e.type !== 'number');
+const sqlTasks = all.filter((e) => ['write', 'fix', 'blank'].includes(e.type));
+const daxTasks = all.filter((e) => e.type === 'dax');
+const builds = all.filter((e) => e.type === 'build');
+const orders = all.filter((e) => e.type === 'order');
+const picks = (answer: number[]) => answer.join(',');
+const product = (slots: number[]): number[][] => slots.reduce<number[][]>((all, n) => all.flatMap((a) => Array.from({ length: n }, (_, i) => [...a, i])), [[]]);
 const numbers = all.filter((e) => e.type === 'number');
 const query = (e: Exercise, sql: string) => new Database(sqlite, datasetOf(e)).use((db) => db.run(sql)!);
 const variants = (e: Exercise) => [null, ...(datasetOf(e).variants ?? []).map((v) => v.id)];
@@ -19,7 +26,9 @@ describe('content', () => {
     const ids = (prefix: string) => Array.from({ length: 12 }, (_, i) => `${prefix}${String(i + 1).padStart(2, '0')}`);
     expect(unitsOf('sql').map((u) => u.id)).toEqual(ids('u'));
     expect(unitsOf('analyst').map((u) => u.id)).toEqual(ids('a'));
-    expect(units).toHaveLength(24);
+    expect(unitsOf('powerbi').map((u) => u.id)).toEqual(ids('b'));
+    expect(units).toHaveLength(36);
+    expect(examsOf('powerbi').map((e) => e.id)).toEqual(['bi-1', 'bi-2', 'bi-pro']);
     expect(units.every((u) => u.exercises.length >= 5)).toBe(true);
     expect(examsOf('sql').map((e) => e.id)).toEqual(['bronze', 'silver', 'gold', 'pro']);
     expect(examsOf('analyst').map((e) => e.id)).toEqual(['analyst-1', 'analyst-2', 'analyst-pro']);
@@ -99,8 +108,68 @@ describe('content', () => {
     expect(failures).toEqual([]);
   });
 
+  it('accepts every DAX solution on every variant and rejects every DAX starter', () => {
+    const failures = daxTasks.flatMap((e) => {
+      const g = grader.grade(e, e.solution!);
+      if (g.code !== 'CORRECT') return [`${e.id}: ${g.code} ${g.message} ${g.tip ?? ''}`];
+      return e.starter && grader.grade(e, e.starter).code === 'CORRECT' ? [`${e.id}: the starter passes`] : [];
+    });
+    expect(failures).toEqual([]);
+  }, 120_000);
+
+  it('grades every combination of every build task, with a reason for each wrong option', () => {
+    const failures = builds.flatMap((e) => {
+      const accepted = new Set(e.answers!.map(picks));
+      const out: string[] = [];
+      if (e.slots!.length < 2 || e.slots!.length > 5) out.push(`${e.id}: ${e.slots!.length} slots`);
+      e.slots!.forEach((slot, i) => {
+        if (slot.options.length < 2 || new Set(slot.options.map((o) => o.text)).size !== slot.options.length) out.push(`${e.id}: options of ${slot.id}`);
+        slot.options.forEach((o) => {
+          if (!o.why) out.push(`${e.id}: ${o.text} has no why`);
+        });
+      });
+      for (const a of product(e.slots!.map((s) => s.options.length))) {
+        const code = grader.grade(e, picks(a)).code;
+        if (code !== (accepted.has(picks(a)) ? 'CORRECT' : 'WRONG_SLOT')) out.push(`${e.id}: ${picks(a)} gives ${code}`);
+        const spec = e.preview ? previewSpec(e, picks(a)) : null;
+        if (spec) query(e, spec.sql);
+      }
+      if (e.preview && !e.answers!.every((a) => previewSpec(e, picks(a)))) out.push(`${e.id}: a right answer draws nothing`);
+      return out;
+    });
+    expect(failures).toEqual([]);
+  }, 60_000);
+
+  it('gives every order task reachable steps and a start that is not an answer', () => {
+    const failures = orders.flatMap((e) => {
+      const n = e.steps!.length;
+      const right = acceptedOrders(e);
+      const out: string[] = [];
+      if (e.steps!.some((s) => !s.why || !s.text)) out.push(`${e.id}: a step has no why`);
+      if (right.some((o) => [...o].sort((a, b) => a - b).join() !== Array.from({ length: n }, (_, i) => i).join())) out.push(`${e.id}: an order misses a step`);
+      if (right.some((o) => grader.grade(e, picks(o)).code !== 'CORRECT')) out.push(`${e.id}: an order is refused`);
+      if (grader.grade(e, picks(e.start!)).code !== 'WRONG_ORDER') out.push(`${e.id}: start`);
+      return out;
+    });
+    expect(failures).toEqual([]);
+  });
+
+  it('shows every exercise type in Power BI, mostly DAX where planned', () => {
+    const bi = unitsOf('powerbi');
+    expect(bi.flatMap((u) => u.exercises).filter((e) => e.type === 'dax').length).toBeGreaterThanOrEqual(28);
+    const questions = examsOf('powerbi').flatMap((e) => e.questions);
+    expect(questions.filter((e) => e.type === 'dax').length / questions.length).toBeGreaterThanOrEqual(0.4);
+    expect(examsOf('powerbi').every((e) => e.passPercent === 80)).toBe(true);
+    for (const u of bi) {
+      expect(u.tryIt!.length, u.id).toBeGreaterThanOrEqual(3);
+      expect(u.tryIt!.length, u.id).toBeLessThanOrEqual(6);
+      expect(u.exercises.length, u.id).toBeLessThanOrEqual(6);
+    }
+  });
+
   it('runs the concept card examples and compiles the patterns', () => {
-    for (const u of units) new Database(sqlite, datasets.get(u.track === 'analyst' ? 'product' : 'shop')!).use((db) => split(u.card.example).forEach((s) => db.run(s)));
+    for (const u of units.filter((u) => u.track === 'powerbi')) if (u.card.example) parseMeasure(u.card.example);
+    for (const u of units.filter((u) => u.track !== 'powerbi')) new Database(sqlite, datasets.get(u.track === 'analyst' ? 'product' : 'shop')!).use((db) => split(u.card.example!).forEach((s) => db.run(s)));
     for (const e of all) {
       e.mistakes?.forEach((m) => new RegExp(m.pattern, 'i'));
       if (e.require) new RegExp(e.require.pattern, 'i');

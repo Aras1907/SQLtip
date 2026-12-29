@@ -1,0 +1,227 @@
+{
+ "version": 1,
+ "id": "b10",
+ "track": "powerbi",
+ "title": "Sharing and security",
+ "card": {
+  "text": "Publish to a workspace, where a team works together, and share the finished content as an app. Import models hold a copy of the data and need a refresh; DirectQuery asks the source each time. A gateway lets the service reach on-premises sources. Row-level security limits which rows a viewer sees."
+ },
+ "exercises": [
+  {
+   "type": "order",
+   "prompt": "Put the steps in order to give a report to the sales department as an app.",
+   "dataset": "retail",
+   "steps": [
+    {
+     "text": "Publish from Desktop to a workspace",
+     "why": "The service needs the content first."
+    },
+    {
+     "text": "Check the report in the workspace",
+     "why": "There is nothing in the workspace to check before you publish."
+    },
+    {
+     "text": "Create the app and add the content",
+     "why": "Check the content in the workspace before you package it."
+    },
+    {
+     "text": "Choose the audience and publish the app",
+     "why": "The app has to exist before it has an audience."
+    }
+   ],
+   "start": [
+    1,
+    0,
+    3,
+    2
+   ],
+   "hint": "Workspace first, app second.",
+   "explain": "A workspace is where you work; an app is what you hand out.",
+   "id": "b10-1"
+  },
+  {
+   "type": "build",
+   "prompt": "A manager of a region must see only that region's rows. Choose where to define the role, the filter for the North role and where to add the people.",
+   "dataset": "retail",
+   "slots": [
+    {
+     "id": "define",
+     "label": "Define the role in",
+     "options": [
+      {
+       "text": "Power BI Desktop, Modeling > Manage roles",
+       "why": "The role and its DAX filter are part of the model."
+      },
+      {
+       "text": "a page filter",
+       "why": "A reader can change or clear filters; a filter is not security."
+      },
+      {
+       "text": "a slicer",
+       "why": "A slicer does not restrict what someone may see."
+      }
+     ]
+    },
+    {
+     "id": "rule",
+     "label": "Filter for the North role",
+     "options": [
+      {
+       "text": "Store[Region] = \"North\"",
+       "why": "It keeps the North stores, and the filter flows to their sales."
+      },
+      {
+       "text": "Product[Category] = \"North\"",
+       "why": "Categories are not regions."
+      },
+      {
+       "text": "Sales[Amount] > 0",
+       "why": "That keeps every sale."
+      }
+     ]
+    },
+    {
+     "id": "members",
+     "label": "Add the people",
+     "options": [
+      {
+       "text": "in Power Query",
+       "why": "Power Query shapes data and knows nothing about readers."
+      },
+      {
+       "text": "in the semantic model's Security settings in the service",
+       "why": "Members are assigned after publishing."
+      },
+      {
+       "text": "in the report's text box",
+       "why": "Text restricts nothing."
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     0,
+     0,
+     1
+    ]
+   ],
+   "hint": "Define in Desktop, assign in the service.",
+   "explain": "Roles are defined in Desktop, members are added in the service, then test the role.",
+   "id": "b10-2"
+  },
+  {
+   "type": "choice",
+   "prompt": "For which workspace members does row-level security restrict the data?",
+   "dataset": "retail",
+   "options": [
+    {
+     "text": "Nobody inside a workspace",
+     "why": "It does apply to Viewers."
+    },
+    {
+     "text": "Only Contributors",
+     "why": "Contributors can edit, so it does not apply to them."
+    },
+    {
+     "text": "Viewers",
+     "why": "Yes. It does not apply to Admin, Member or Contributor.",
+     "correct": true
+    },
+    {
+     "text": "Everyone including Admins",
+     "why": "Admins can edit the model, so it does not apply to them."
+    }
+   ],
+   "hint": "Who cannot edit?",
+   "explain": "Give people the Viewer role if row-level security must hold.",
+   "id": "b10-3"
+  },
+  {
+   "type": "build",
+   "prompt": "An Import model reads from a SQL Server inside your company network. The report must have new data each morning. Choose how the service reaches the server and how the data stays current.",
+   "dataset": "retail",
+   "slots": [
+    {
+     "id": "bridge",
+     "label": "So the service can reach the server",
+     "options": [
+      {
+       "text": "publish the report again",
+       "why": "Publishing by hand is not an automatic refresh."
+      },
+      {
+       "text": "email the database password to readers",
+       "why": "That gives away access and refreshes nothing."
+      },
+      {
+       "text": "set up an on-premises data gateway",
+       "why": "It connects the service to sources inside your network."
+      }
+     ]
+    },
+    {
+     "id": "update",
+     "label": "To keep the data current",
+     "options": [
+      {
+       "text": "ask readers to press F5",
+       "why": "Reloading the page does not reload an Import model from the source."
+      },
+      {
+       "text": "add a slicer on date",
+       "why": "A slicer filters what was already loaded."
+      },
+      {
+       "text": "configure scheduled refresh",
+       "why": "The service reloads the data at set times."
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     2,
+     2
+    ]
+   ],
+   "hint": "Reach the source, then repeat on a timetable.",
+   "explain": "An on-premises source needs a gateway; an Import model needs refresh.",
+   "id": "b10-4"
+  },
+  {
+   "type": "choice",
+   "prompt": "Data changes every minute and the table is too large to load. Which storage mode fits?",
+   "dataset": "retail",
+   "options": [
+    {
+     "text": "A CSV export",
+     "why": "An export is a frozen copy."
+    },
+    {
+     "text": "A calculated table",
+     "why": "A calculated table is stored in the model."
+    },
+    {
+     "text": "Import with a daily refresh",
+     "why": "The data would be old for most of the day and must fit in the model."
+    },
+    {
+     "text": "DirectQuery",
+     "why": "Yes. Queries go to the source when the report is used.",
+     "correct": true
+    }
+   ],
+   "hint": "Load a copy or ask the source?",
+   "explain": "Import is usually faster; DirectQuery suits very large or very fresh data.",
+   "id": "b10-5"
+  }
+ ],
+ "tryIt": [
+  "In Desktop choose Modeling > Manage roles and create a role on `Store`.",
+  "Test it with View as on the Modeling tab.",
+  "Publish with Home > Publish to a workspace you may use.",
+  "In the service, open the semantic model's Security settings to add members."
+ ],
+ "advice": "Sharing needs an account for the Power BI service."
+}

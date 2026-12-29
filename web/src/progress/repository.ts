@@ -59,7 +59,8 @@ export class Repository {
 
   /** The course shown on the home screen. A choice of this device: never synced, kept on reset. */
   get track(): Track {
-    return this.store.get('track') === 'analyst' ? 'analyst' : 'sql';
+    const value = this.store.get('track');
+    return value === 'analyst' || value === 'powerbi' ? value : 'sql';
   }
   set track(value: Track) {
     this.store.put('track', value);

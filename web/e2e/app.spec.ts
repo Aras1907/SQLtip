@@ -230,7 +230,7 @@ test('analyst track: switch, number exercise with trap feedback, chart, exam, re
   await page.goto('/');
   const tracks = page.getByRole('group', { name: 'Course' });
   await expect(tracks.getByRole('button', { name: 'SQL' })).toHaveAttribute('aria-pressed', 'true');
-  await tracks.getByRole('button', { name: 'Data analyst' }).click();
+  await tracks.getByRole('button', { name: 'Analyst' }).click();
   await expect(mapNode(page, 'a01')).toHaveAccessibleName(/^1\. Questions and metrics, current level$/);
   await expect(mapNode(page, 'u01')).toHaveCount(0);
   await mapNode(page, 'a01').click();
@@ -260,7 +260,7 @@ test('analyst track: switch, number exercise with trap feedback, chart, exam, re
 
   await page.getByRole('link', { name: 'Close' }).click();
   await page.reload();
-  await expect(tracks.getByRole('button', { name: 'Data analyst' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(tracks.getByRole('button', { name: 'Analyst' })).toHaveAttribute('aria-pressed', 'true');
 
   await seedAnalyst(page, 3);
   await goTo(page, 'a04-1');
@@ -451,7 +451,7 @@ test('text stays readable on every chapter colour', async ({ browser }) => {
         const [x, y] = [a, b].map((n) => { const [r, g, bl] = rgb(n); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; }).sort((m, n) => n - m);
         return (x + 0.05) / (y + 0.05);
       };
-      return ['bronze', 'silver', 'gold', 'pro', 'analyst-1', 'analyst-2', 'analyst-pro'].map((accent) => {
+      return ['bronze', 'silver', 'gold', 'pro', 'analyst-1', 'analyst-2', 'analyst-pro', 'bi-1', 'bi-2', 'bi-pro'].map((accent) => {
         probe.className = `accent-${accent}`;
         return Math.min(contrast('--accent', '--on-accent'), contrast('--accent', '--bg'), contrast('--accent', '--card'), contrast('--text', '--soft'));
       });
@@ -460,6 +460,203 @@ test('text stays readable on every chapter colour', async ({ browser }) => {
     await context.close();
   }
 });
+
+const biUnit = (n: number) => content(`units/b${String(n).padStart(2, '0')}.json`);
+/** Power BI progress with the first [count] units solved and the given exams passed. */
+async function seedBi(page: Page, count: number, passed: string[] = []) {
+  const solved = Object.fromEntries(Array.from({ length: count }, (_, i) => biUnit(i + 1).exercises).flat().map((e: any) => [e.id, { xp: 10, penalty: 0, at: 1 }]));
+  const records = Object.fromEntries(passed.map((id) => [id, { best: 100, passedAt: 1, xp: 100, at: 1 }]));
+  await page.goto('/');
+  await page.evaluate((p) => {
+    localStorage.setItem('sqltip.progress', p);
+    localStorage.setItem('sqltip.track', 'powerbi');
+  }, JSON.stringify({ solved, exams: records }));
+  await page.reload();
+}
+const moveUp = (page: Page, text: string) => page.getByRole('button', { name: `Move up: ${text.replaceAll('`', '')}`, exact: true });
+/** Puts the steps of an order task into the first accepted order with the buttons, from the keyboard. */
+async function arrange(page: Page, exercise: any) {
+  for (const [target, step] of exercise.steps.entries()) {
+    const items = page.locator('.steps li .grow');
+    for (;;) {
+      const texts = await items.allInnerTexts();
+      const at = texts.indexOf(step.text.replaceAll('`', ''));
+      if (at <= target) break;
+      await moveUp(page, step.text).focus();
+      await page.keyboard.press('Enter');
+    }
+  }
+}
+async function answerBi(page: Page, exercise: any) {
+  if (exercise.type === 'order') return arrange(page, exercise);
+  if (exercise.type === 'build') {
+    for (const [i, slot] of exercise.slots.entries()) await page.locator('.slots select').nth(i).selectOption(String(exercise.answers[0][i]));
+    return;
+  }
+  return answer(page, exercise);
+}
+const noSideways = (page: Page, where: string) => expect.poll(
+  () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), { message: where }).toBeLessThanOrEqual(0);
+
+test('Power BI: a guest starts it, sees the card with CSV files and the data model with every row', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('group', { name: 'Course' }).getByRole('button', { name: 'Power BI' }).click();
+  await expect(page.getByText(/not affiliated with Microsoft/)).toBeVisible();
+  await mapNode(page, 'b01').click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Start' }).click();
+  const card = page.getByRole('region', { name: 'Try it in Power BI Desktop' });
+  await expect(card.getByRole('listitem')).toHaveCount(biUnit(1).tryIt.length);
+  const csv = await page.request.get((await card.getByRole('link', { name: 'Sales.csv' }).evaluate((a: HTMLAnchorElement) => a.href)));
+  expect(csv.ok()).toBe(true);
+  const lines = (await csv.text()).trim().split('\r\n');
+  expect(lines[0]).toBe('SaleID,Date,ProductID,StoreID,CustomerID,Quantity,NetPrice,Amount');
+  expect(lines).toHaveLength(1401);
+  await begin(page);
+  await expect(page.locator('textarea')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Schema' })).toHaveCount(0);
+
+  const pane = page.getByRole('region', { name: 'Data model' });
+  const sales = pane.locator('section', { has: page.getByRole('heading', { name: 'Sales', exact: true }) });
+  await expect(sales.getByText('1400 rows, the first 50 shown')).toBeVisible();
+  await expect(sales.locator('tbody tr')).toHaveCount(50);
+  await sales.getByRole('button', { name: 'Show all 1400 rows' }).click();
+  await expect(sales.locator('tbody tr')).toHaveCount(1400);
+});
+
+test('Power BI: one unit with a measure, a build and an order task, each wrong then right, from the keyboard', async ({ page }) => {
+  await seedBi(page, 10, ['bi-1', 'bi-2']);
+  const unitB = biUnit(11);
+  await page.goto('/#/unit/b11');
+  await begin(page);
+  const seen = new Set<string>();
+  for (const [i, exercise] of unitB.exercises.entries()) {
+    seen.add(exercise.type);
+    if (exercise.type === 'order') {
+      // Untouched, it does not count as a try.
+      await check(page);
+      await expect(feedback(page)).toHaveAttribute('data-code', 'EMPTY_INPUT');
+      await page.locator('.steps li').last().getByRole('button', { name: /^Move up/ }).focus();
+      await page.keyboard.press('Enter');
+      await page.getByRole('button', { name: 'Check', exact: true }).focus();
+      await page.keyboard.press('Enter');
+      await expect(feedback(page)).toHaveAttribute('data-code', 'WRONG_ORDER');
+      await expect(feedback(page)).toContainText('first one out of place');
+    } else if (exercise.type === 'build') {
+      await check(page);
+      await expect(feedback(page)).toHaveAttribute('data-code', 'EMPTY_INPUT');
+      for (const [n] of exercise.slots.entries()) {
+        const wrong = exercise.slots[n].options.findIndex((_: any, o: number) => !exercise.answers.some((a: number[]) => a[n] === o));
+        const select = page.locator('.slots select').nth(n);
+        await select.focus();
+        await select.selectOption(String(wrong));
+      }
+      await check(page);
+      await expect(feedback(page)).toHaveAttribute('data-code', 'WRONG_SLOT');
+      // A choice is a draft: it is still there after a reload.
+      const before = await page.locator('.slots select').first().inputValue();
+      await page.reload();
+      await begin(page);
+      for (let n = 0; n < i; n++) if (await page.locator('.slots select').count() === 0) await page.getByRole('button', { name: /^(Skip|Next)$/ }).click();
+      await expect(page.locator('.slots select').first()).toHaveValue(before);
+    } else {
+      await page.locator('textarea').fill('SUM(Sales[Amont])');
+      await page.locator('textarea').press('Control+Enter');
+      await expect(feedback(page)).toHaveAttribute('data-code', 'UNKNOWN_COLUMN');
+    }
+    await answerBi(page, exercise);
+    if (exercise.type === 'dax') await page.locator('textarea').press('Control+Enter');
+    else await check(page);
+    await expect(feedback(page), exercise.id).toHaveAttribute('data-code', 'CORRECT');
+    await next(page);
+  }
+  expect([...seen].sort()).toEqual(['build', 'dax', 'order']);
+  await expect(page.getByRole('heading', { name: 'Level complete', level: 1 })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Try it in Power BI Desktop' })).toBeVisible();
+});
+
+test('Power BI: an exam with every new type, passed', async ({ page }) => {
+  await seedBi(page, 8, ['bi-1']);
+  const exam = exams.find((e: any) => e.id === 'bi-2');
+  await page.getByRole('link', { name: /Power BI II/ }).click();
+  await page.getByRole('button', { name: 'Start exam' }).click();
+  for (const [i, q] of exam.questions.entries()) {
+    await page.getByRole('button', { name: new RegExp(`^Question ${i + 1}(,|$)`) }).click();
+    await expect(page.getByText(`Question ${i + 1} of ${exam.questions.length}`)).toBeVisible();
+    await answerBi(page, q);
+  }
+  await page.getByRole('button', { name: 'Submit exam' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Submit' }).click();
+  await expect(page.getByText('Passed with 100%')).toBeVisible({ timeout: 60_000 });
+  // Right answers are shown without a comparison.
+  await expect(page.getByRole('heading', { name: 'Your answer' })).toHaveCount(exams.find((e: any) => e.id === 'bi-2').questions.length);
+  await expect(page.locator('.answer-sheet')).toHaveCount(0);
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`Power BI: no sideways scrolling from 320 to 2560 px, ${colorScheme}`, async ({ browser }) => {
+    const context = await newContext(browser, { colorScheme });
+    const page = await context.newPage();
+    await seedBi(page, 10, ['bi-1', 'bi-2']);
+    const unitB = biUnit(11);
+    for (const width of [320, 390, 820, 1366, 1920, 2560]) {
+      await page.setViewportSize({ width, height: width < 700 ? 720 : 900 });
+      const shot = async (name: string) => {
+        await noSideways(page, `${name} at ${width}`);
+        await page.screenshot({ path: `${shots}bi-${name}-${width}-${colorScheme}.png`, animations: 'disabled' });
+      };
+      await seedBi(page, 10, ['bi-1', 'bi-2']);
+      await page.goto('/#/');
+      await expect(mapNode(page, 'b11')).toBeVisible();
+      await shot('map');
+      await page.getByRole('group', { name: 'Course' }).scrollIntoViewIfNeeded();
+      await shot('top');
+      await page.evaluate(() => sessionStorage.clear());
+      await page.goto('/#/unit/b11');
+      await page.locator('.begin, .prompt').first().waitFor();
+      await shot('briefing');
+      await begin(page);
+      const at = async (type: string) => {
+        for (let i = 0; i < unitB.exercises.findIndex((e: any) => e.type === type); i++) await page.getByRole('button', { name: /^(Skip|Next)$/ }).click();
+      };
+      for (const type of ['order', 'build', 'dax']) {
+        // A unit opens at its first unsolved exercise, so start each time from the same progress.
+        await seedBi(page, 10, ['bi-1', 'bi-2']);
+        await page.evaluate(() => sessionStorage.clear());
+        await page.goto('/#/unit/b11');
+        await begin(page);
+        await at(type);
+        const exercise = unitB.exercises.find((e: any) => e.type === type);
+        await shot(`${type}-empty`);
+        if (type === 'dax') await page.locator('textarea').fill('COUNTROWS(Sales)');
+        if (type === 'build') for (const [n, s] of exercise.slots.entries()) await page.locator('.slots select').nth(n).selectOption(String(s.options.length - 1 === exercise.answers[0][n] ? 0 : s.options.length - 1));
+        if (type === 'order') await page.locator('.steps li').last().getByRole('button', { name: /^Move up/ }).click();
+        await check(page);
+        await expect(feedback(page)).toBeVisible();
+        await shot(`${type}-wrong`);
+        await answerBi(page, exercise);
+        await check(page);
+        await expect(feedback(page)).toHaveAttribute('data-code', 'CORRECT');
+        await shot(`${type}-right`);
+      }
+      if (width < 1100) {
+        await page.getByRole('button', { name: 'Data model' }).click();
+        await expect(page.getByRole('dialog').getByRole('heading', { name: 'Sales', exact: true })).toBeVisible();
+        await shot('datamodel');
+        await page.keyboard.press('Escape');
+      }
+    }
+    await page.setViewportSize({ width: 390, height: 780 });
+    await seedBi(page, 12, ['bi-1', 'bi-2']);
+    await page.goto('/#/exam/bi-pro');
+    await page.getByRole('button', { name: 'Start exam' }).click();
+    for (const width of [320, 390, 820, 1366, 1920, 2560]) {
+      await page.setViewportSize({ width, height: 800 });
+      await noSideways(page, `exam at ${width}`);
+      await page.screenshot({ path: `${shots}bi-exam-${width}-${colorScheme}.png` });
+    }
+    await context.close();
+  });
+}
 
 const password = 'correct horse 42';
 const synced = (page: Page) => expect(page.locator('#sync-status')).toHaveAttribute('data-status', 'synced', { timeout: 15_000 });
@@ -1053,6 +1250,79 @@ for (const [name, size] of Object.entries({ phone, desktop })) {
     await page.screenshot({ path: `${shots}sheet-exam-${name}.png`, animations: 'disabled' });
   });
 }
+
+for (const [name, size] of Object.entries({ small, phone, desktop })) {
+  test(`answer sheet of Power BI tasks, ${name}: order, build and measure, each filled in from the sheet`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await seedBi(page, 10, ['bi-1', 'bi-2']);
+    await page.goto('/#/unit/b11');
+    await begin(page);
+    const [order, build, dax] = biUnit(11).exercises;
+    const mine = sheet(page).getByRole('region', { name: 'Your answer' });
+    const right = sheet(page).getByRole('region', { name: 'Correct answer' });
+    const shot = (what: string) => page.screenshot({ path: `${shots}sheet-bi-${what}-${name}.png`, animations: 'disabled' });
+    const solve = async (copy: string) => {
+      await page.getByRole('dialog').getByRole('button', { name: copy }).click();
+      await check(page);
+      await expect(feedback(page)).toContainText('Correct');
+      await next(page);
+    };
+
+    await moveUp(page, order.steps[order.start.at(-1)].text).click();
+    await check(page);
+    await page.getByRole('button', { name: 'Show answer (no XP)' }).click();
+    await expect(mine.getByRole('listitem')).toHaveCount(order.steps.length);
+    await expect(right.getByRole('listitem').first()).toContainText(order.steps[0].text);
+    await compared(page, sheet(page), size === desktop);
+    await shot('order');
+    await solve('Show in this order');
+
+    for (const i of build.slots.keys()) await page.locator('.slots select').nth(i).selectOption(String(build.answers[0][i] === 0 ? 1 : 0));
+    await check(page);
+    await page.getByRole('button', { name: 'Show answer (no XP)' }).click();
+    await expect(right).toContainText(build.slots[0].options[build.answers[0][0]].text);
+    await expect(mine).not.toContainText(build.slots[0].options[build.answers[0][0]].text);
+    await compared(page, sheet(page), size === desktop);
+    await shot('build');
+    await solve('Fill in the answer');
+
+    await answer(page, dax, 'SUM(Sales[Amount]');
+    await check(page);
+    await page.getByRole('button', { name: 'Show answer (no XP)' }).click();
+    // The measure did not run, so its error stands beside the result of the right one.
+    await expect(sheet(page).locator('.error')).toBeVisible();
+    await expect(sheet(page).getByRole('region', { name: 'Expected result' })).toContainText('Total');
+    await page.getByRole('button', { name: 'Close' }).click();
+    await answer(page, dax, 'COUNTROWS(Sales)');
+    await check(page);
+    await showAnswer(page).first().click();
+    await expect(sheet(page).getByRole('region', { name: 'Your result' })).toContainText('1400');
+    await expect(sheet(page).getByRole('region', { name: 'Expected result' })).toContainText('Row 1 is the first that differs');
+    await compared(page, sheet(page), size === desktop);
+    await shot('dax');
+    await solve('Copy into editor');
+    const { solved } = await stored(page);
+    for (const e of [order, build, dax]) expect(solved[e.id].xp ?? 0).toBe(0);
+  });
+}
+
+test('Power BI exam review: a sheet for every wrong or empty question', async ({ page }) => {
+  await seedBi(page, 8, ['bi-1']);
+  await page.goto('/#/exam/bi-2');
+  await page.getByRole('button', { name: 'Start exam' }).click();
+  const { questions } = exams.find((e: any) => e.id === 'bi-2');
+  await answerBi(page, questions[0]);
+  await page.getByRole('button', { name: /^Question 2/ }).click();
+  await answer(page, questions[1], 'COUNTROWS(Sales)');
+  await page.getByRole('button', { name: 'Submit exam' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Submit' }).click();
+  const sheets = page.locator('.answer-sheet');
+  await expect(sheets).toHaveCount(questions.length - 1);
+  await expect(sheets.getByRole('region', { name: 'Correct answer' })).toHaveCount(questions.length - 1);
+  await expect(sheets.first().getByRole('region', { name: 'Expected result' })).toContainText('Total');
+  await expect(sheets.nth(1)).toContainText('No answer');
+  await noSideways(page, 'review');
+});
 
 test('every prompt fits a 320 px screen', async ({ page }) => {
   await page.setViewportSize(small);

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0
+
+- Power BI course, chosen with the course switch beside SQL and Analyst: 12 units and three exams (Power BI I, II and Pro, 80% to pass) on a new retail star schema. It unlocks on its own; XP, level, streak and daily review are shared. SQLtip is not affiliated with Microsoft.
+- Three new exercise types: write a DAX measure (checked by the values it gives, on every variant of the data), fill the boxes of a dialog or visual with a live preview, and put steps in order. Feedback on every mistake.
+- A data model view with relationships, measures and every table with its row count.
+- "Try it in Power BI Desktop" steps in each unit, with the course data as CSV files on the website.
+- Two badges: Report builder and Power BI Pro.
+- The "Data analyst" switch is now labelled "Analyst".
+
 ## 1.3.1
 
 - A wrong answer now has a "Show answer" button. It shows your answer beside the right one, your result beside the expected result with the first differing row marked, and the explanation. It costs the XP, as before, and the button says so. The exam review shows the same for every question you got wrong or left empty.

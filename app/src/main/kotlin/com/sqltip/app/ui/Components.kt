@@ -95,6 +95,8 @@ import com.sqltip.app.engine.Database
 import com.sqltip.app.engine.QueryResult
 import com.sqltip.app.engine.Sql
 import com.sqltip.app.engine.TokenKind
+import com.sqltip.app.engine.dax.DaxKind
+import com.sqltip.app.engine.dax.DaxLexer
 import com.sqltip.app.engine.formatValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -160,7 +162,7 @@ fun Page(
 }
 
 @Stable
-class EditorState(initial: String, private val onText: (String) -> Unit) {
+class EditorState(initial: String, val dax: Boolean = false, private val onText: (String) -> Unit) {
     var value by mutableStateOf(TextFieldValue(initial, TextRange(initial.length)))
         private set
     var focused by mutableStateOf(false)
@@ -184,11 +186,16 @@ class EditorState(initial: String, private val onText: (String) -> Unit) {
 
 @Composable
 fun rememberEditor(key: String, initial: () -> String, onText: (String) -> Unit): EditorState =
-    remember(key) { EditorState(initial(), onText) }
+    remember(key) { EditorState(initial(), onText = onText) }
 
 private val snippets = listOf(
     "SELECT ", "FROM ", "WHERE ", "*", ", ", "'", "(", ")", "=", "<", ">", "AND ", "OR ", "JOIN ", "ON ",
     "GROUP BY ", "HAVING ", "ORDER BY ", "DESC", "LIMIT ", "COUNT(", "SUM(", "_", "%", ";", "||",
+)
+
+private val daxSnippets = listOf(
+    "SUM(", "CALCULATE(", "DIVIDE(", "(", ")", "[", "]", ",", "'", "\"", "=", "<", ">", "&&", "||", "+", "-", "*", "/",
+    "VAR ", "RETURN ", "COUNTROWS(", "DISTINCTCOUNT(", "FILTER(", "ALL(", "SUMX(", "RELATED(",
 )
 
 @Composable
@@ -203,7 +210,7 @@ fun QuickInsert(editor: EditorState?, runLabel: String? = null, onRun: () -> Uni
             Icon(Icons.Filled.PlayArrow, contentDescription = runLabel, tint = MaterialTheme.colorScheme.primary)
         }
         Row(Modifier.horizontalScroll(rememberScrollState())) {
-            snippets.forEach { s ->
+            (if (editor.dax) daxSnippets else snippets).forEach { s ->
             TextButton(onClick = { editor.insert(s) }, modifier = Modifier.widthIn(min = 48.dp)) {
                 Text(s.trim(), style = mono)
             }
@@ -213,13 +220,14 @@ fun QuickInsert(editor: EditorState?, runLabel: String? = null, onRun: () -> Uni
 }
 
 @Composable
-private fun highlighter(): VisualTransformation {
+private fun highlighter(dax: Boolean): VisualTransformation {
     val colors = MaterialTheme.colorScheme
     val dark = androidx.compose.foundation.isSystemInDarkTheme()
     val string = if (dark) Color(0xFFE6C07B) else Color(0xFF8A4B00)
     val number = if (dark) Color(0xFF9CC4FF) else Color(0xFF1D4E9E)
-    return remember(colors, dark) {
-        VisualTransformation { text -> TransformedText(highlight(text.text, colors.primary, string, number, colors.onSurfaceVariant), OffsetMapping.Identity) }
+    return remember(colors, dark, dax) {
+        val paint = if (dax) ::highlightDax else ::highlight
+        VisualTransformation { text -> TransformedText(paint(text.text, colors.primary, string, number, colors.onSurfaceVariant), OffsetMapping.Identity) }
     }
 }
 
@@ -232,6 +240,27 @@ private fun highlight(sql: String, keyword: Color, string: Color, number: Color,
             TokenKind.NUMBER -> SpanStyle(color = number)
             TokenKind.COMMENT -> SpanStyle(color = comment, fontStyle = FontStyle.Italic)
             else -> continue
+        }
+        builder.addStyle(style, t.start, t.start + t.text.length)
+    }
+    return builder.toAnnotatedString()
+}
+
+/** Function names and the words VAR, RETURN and IN stand out; texts, numbers and comments as in SQL. */
+private fun highlightDax(dax: String, keyword: Color, string: Color, number: Color, comment: Color): AnnotatedString {
+    val builder = AnnotatedString.Builder(dax)
+    val tokens = DaxLexer.tokens(dax)
+    tokens.forEachIndexed { i, t ->
+        val style = when (t.kind) {
+            DaxKind.WORD -> {
+                val call = tokens.drop(i + 1).firstOrNull { it.kind != DaxKind.SPACE }?.text == "("
+                if (!call && t.text.uppercase() !in listOf("VAR", "RETURN", "IN", "NOT", "TRUE", "FALSE")) return@forEachIndexed
+                SpanStyle(color = keyword, fontWeight = FontWeight.Bold)
+            }
+            DaxKind.STRING -> SpanStyle(color = string)
+            DaxKind.NUMBER -> SpanStyle(color = number)
+            DaxKind.COMMENT -> SpanStyle(color = comment, fontStyle = FontStyle.Italic)
+            else -> return@forEachIndexed
         }
         builder.addStyle(style, t.start, t.start + t.text.length)
     }
@@ -265,7 +294,7 @@ fun SqlEditor(editor: EditorState, modifier: Modifier = Modifier, label: String 
         textStyle = mono,
         minLines = if (cramped()) 1 else 4,
         maxLines = if (cramped()) 1 else Int.MAX_VALUE,
-        visualTransformation = highlighter(),
+        visualTransformation = highlighter(editor.dax),
         keyboardOptions = sqlKeyboard,
     )
 }
@@ -298,11 +327,11 @@ fun NumberField(editor: EditorState, unit: String, onDone: () -> Unit) {
 }
 
 @Composable
-fun CodeBlock(sql: String) {
+fun CodeBlock(sql: String, dax: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     val dark = androidx.compose.foundation.isSystemInDarkTheme()
     Text(
-        highlight(
+        (if (dax) ::highlightDax else ::highlight)(
             sql, colors.primary,
             if (dark) Color(0xFFE6C07B) else Color(0xFF8A4B00),
             if (dark) Color(0xFF9CC4FF) else Color(0xFF1D4E9E),

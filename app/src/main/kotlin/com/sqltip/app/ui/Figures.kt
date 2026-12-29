@@ -37,7 +37,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.ceil
 
 @Composable
-private fun rememberQuery(dataset: Dataset, sql: String): QueryResult? {
+internal fun rememberQuery(dataset: Dataset, sql: String): QueryResult? {
     val result by produceState<QueryResult?>(null, dataset.id, sql) {
         value = withContext(Dispatchers.Default) { runCatching { Database(dataset).use { it.run(sql) } }.getOrNull() }
     }
@@ -58,7 +58,7 @@ private const val MAX_VALUED_BARS = 10
 
 /** Title and axis names are ordinary text, so they follow the font size; the canvas holds the marks and values. */
 @Composable
-private fun Chart(spec: ChartSpec, data: ChartData) {
+internal fun Chart(spec: ChartSpec, data: ChartData) {
     val colors = MaterialTheme.colorScheme
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelSmall.copy(color = colors.onSurfaceVariant)

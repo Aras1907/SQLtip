@@ -9,6 +9,8 @@ import com.sqltip.app.engine.Database
 import com.sqltip.app.engine.Grader
 import com.sqltip.app.engine.QueryResult
 import com.sqltip.app.engine.Sql
+import com.sqltip.app.engine.Steps
+import com.sqltip.app.engine.dax.DaxParser
 import com.sqltip.app.engine.formatValue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -18,7 +20,10 @@ import org.junit.Test
 class ContentTest {
     private val grader = Grader(content.datasets)
     private val all = content.units.flatMap { it.exercises } + content.exams.flatMap { it.questions }
-    private val sqlTasks = all.filter { it.type != ExerciseType.choice && it.type != ExerciseType.number }
+    private val sqlTasks = all.filter { it.type in setOf(ExerciseType.write, ExerciseType.fix, ExerciseType.blank) }
+    private val daxTasks = all.filter { it.type == ExerciseType.dax }
+    private val builds = all.filter { it.type == ExerciseType.build }
+    private val orders = all.filter { it.type == ExerciseType.order }
     private val numbers = all.filter { it.type == ExerciseType.number }
 
     private fun check(failures: List<String>) = assertTrue(failures.joinToString("\n"), failures.isEmpty())
@@ -26,7 +31,9 @@ class ContentTest {
     @Test fun shape() {
         assertEquals((1..12).map { "u%02d".format(it) }, content.units(Track.SQL).map { it.id })
         assertEquals((1..12).map { "a%02d".format(it) }, content.units(Track.ANALYST).map { it.id })
-        assertEquals(content.units.size, 24)
+        assertEquals((1..12).map { "b%02d".format(it) }, content.units(Track.POWERBI).map { it.id })
+        assertEquals(content.units.size, 36)
+        assertEquals(listOf("bi-1", "bi-2", "bi-pro"), content.exams(Track.POWERBI).map { it.id })
         assertEquals(listOf("bronze", "silver", "gold", "pro"), content.exams(Track.SQL).map { it.id })
         assertEquals(listOf("analyst-1", "analyst-2", "analyst-pro"), content.exams(Track.ANALYST).map { it.id })
         content.units.forEach { assertTrue(it.id, it.exercises.size in 5..7) }
@@ -35,7 +42,7 @@ class ContentTest {
 
     @Test fun examQuestionsAreNotCopiedFromLessons() {
         val lessons = content.units.flatMap { it.exercises }
-        val copies = content.exams(Track.ANALYST).flatMap { it.questions }
+        val copies = (content.exams(Track.ANALYST) + content.exams(Track.POWERBI)).flatMap { it.questions }
             .filter { q -> lessons.any { it.prompt == q.prompt || (q.solution.isNotEmpty() && it.solution == q.solution) } }
         assertEquals(emptyList<String>(), copies.map { it.id })
     }
@@ -53,6 +60,56 @@ class ContentTest {
     @Test fun brokenStartersFail() = check(all.filter { it.type == ExerciseType.fix }.mapNotNull { e ->
         if (e.starter.isBlank() || grader.grade(e, e.starter).correct) "${e.id}: starter passes or is empty" else null
     })
+
+    @Test fun daxSolutionsPassAndStartersFail() = check(daxTasks.mapNotNull { e ->
+        val grade = grader.grade(e, e.solution)
+        when {
+            !grade.correct -> "${e.id}: ${grade.code} ${grade.message} ${grade.tip.orEmpty()}"
+            e.starter.isNotEmpty() && grader.grade(e, e.starter).correct -> "${e.id}: the starter passes"
+            else -> null
+        }
+    })
+
+    @Test fun everyBuildCombinationIsGradedAndExplained() = check(builds.flatMap { e ->
+        val accepted = e.answers.map { it.joinToString(",") }.toSet()
+        val failures = mutableListOf<String>()
+        if (e.slots.size !in 2..5) failures += "${e.id}: ${e.slots.size} slots"
+        e.slots.forEach { slot ->
+            if (slot.options.size < 2 || slot.options.map { it.text }.toSet().size != slot.options.size) failures += "${e.id}: options of ${slot.id}"
+            slot.options.filter { it.why.isBlank() }.forEach { failures += "${e.id}: ${it.text} has no why" }
+        }
+        val all = e.slots.fold(listOf(emptyList<Int>())) { acc, slot -> acc.flatMap { a -> slot.options.indices.map { a + it } } }
+        for (picks in all) {
+            val text = picks.joinToString(",")
+            val code = grader.grade(e, text).code
+            if (code != (if (text in accepted) Code.CORRECT else Code.WRONG_SLOT)) failures += "${e.id}: $text gives $code"
+            Steps.preview(e, text)?.let { query(e, it.sql) }
+        }
+        if (e.preview != null && e.answers.any { Steps.preview(e, it.joinToString(",")) == null }) failures += "${e.id}: a right answer draws nothing"
+        failures
+    })
+
+    @Test fun orderTasksUseEveryStepAndStartUnsolved() = check(orders.flatMap { e ->
+        val right = Steps.acceptedOrders(e)
+        val failures = mutableListOf<String>()
+        if (e.steps.any { it.text.isBlank() || it.why.isBlank() }) failures += "${e.id}: a step has no why"
+        if (right.any { it.sorted() != e.steps.indices.toList() }) failures += "${e.id}: an order misses a step"
+        if (right.any { !grader.grade(e, it.joinToString(",")).correct }) failures += "${e.id}: an order is refused"
+        if (grader.grade(e, e.start.joinToString(",")).code != Code.WRONG_ORDER) failures += "${e.id}: start"
+        failures
+    })
+
+    @Test fun powerBiHasTheExercisesAndTryItSteps() {
+        val units = content.units(Track.POWERBI)
+        assertTrue(units.sumOf { u -> u.exercises.count { it.type == ExerciseType.dax } } >= 28)
+        val questions = content.exams(Track.POWERBI).flatMap { it.questions }
+        assertTrue(questions.count { it.type == ExerciseType.dax } >= 0.4 * questions.size)
+        assertTrue(content.exams(Track.POWERBI).all { it.passPercent == 80 })
+        units.forEach {
+            assertTrue(it.id, it.tryIt.size in 3..6)
+            assertTrue(it.id, it.exercises.size in 5..6)
+        }
+    }
 
     @Test fun blanksAssemble() = check(all.filter { it.type == ExerciseType.blank }.mapNotNull { e ->
         if (e.template.split("___").size - 1 != e.blanks.size || e.blanks.isEmpty()) "${e.id}: gap count" else null
@@ -156,6 +213,10 @@ class ContentTest {
     })
 
     @Test fun cardExamplesRun() = check(content.units.mapNotNull { u ->
+        if (u.track == Track.POWERBI) {
+            return@mapNotNull u.card.example.takeIf { it.isNotEmpty() }
+                ?.let { runCatching { DaxParser.parse(it) }.exceptionOrNull() }?.let { "${u.id}: ${it.message}" }
+        }
         Database(content.dataset(if (u.track == Track.ANALYST) "product" else "shop")).use { db ->
             runCatching { Sql.split(u.card.example).forEach { db.run(it) } }.exceptionOrNull()?.let { "${u.id}: ${it.message}" }
         }

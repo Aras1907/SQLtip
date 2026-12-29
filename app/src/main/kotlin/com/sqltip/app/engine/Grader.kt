@@ -3,6 +3,9 @@ package com.sqltip.app.engine
 import com.sqltip.app.content.Dataset
 import com.sqltip.app.content.Exercise
 import com.sqltip.app.content.ExerciseType
+import com.sqltip.app.engine.dax.DaxGrading
+import com.sqltip.app.engine.dax.Model
+import com.sqltip.app.engine.dax.daxModel
 import java.sql.SQLException
 
 /** Stable feedback category codes, shared with content/grading-cases.json. Do not rename. */
@@ -13,6 +16,7 @@ enum class Code {
     MISSING_ROWS, DUPLICATE_ROWS, WRONG_ORDER, WRONG_VALUES, NO_CHANGE, WRONG_STATE, TRANSACTION_OPEN,
     MISSING_TECHNIQUE, INDEX_NOT_USED, HARDCODED, WRONG_CHOICE,
     NOT_A_NUMBER, AMBIGUOUS_NUMBER, WRONG_NUMBER, TYPICAL_MISTAKE,
+    UNKNOWN_MEASURE, NAKED_COLUMN, UNSUPPORTED, DAX_ERROR, WRONG_ROWS, WRONG_TOTAL, SAME_ON_EVERY_ROW, NEEDS_DIVIDE, WRONG_SLOT,
 }
 
 data class Grade(
@@ -71,10 +75,23 @@ class Grader(private val datasets: Map<String, Dataset>) {
         return Grade(Code.WRONG_NUMBER, "That is not the expected number. Check what you count, what you divide by and how you round.")
     }
 
-    /** Grades a submitted script for write, blank and fix exercises, or the text of a number exercise. */
+    private val models = java.util.concurrent.ConcurrentHashMap<String, List<Model>>()
+
+    /** The data model of a dataset: the sample rows first, then each variant. Content never changes, so each is read once. */
+    private fun models(dataset: Dataset): List<Model> = models.getOrPut(dataset.id) {
+        (listOf(null) + dataset.variants.map { it.id }).map { v -> Database(dataset, v).use { daxModel(it, dataset) } }
+    }
+
+    /** Grades what was submitted: a script, a measure, a number, or the choices of a "build" or "order" exercise. */
     fun grade(exercise: Exercise, sql: String): Grade {
         require(exercise.type != ExerciseType.choice)
-        if (exercise.type == ExerciseType.number) return gradeNumber(exercise, sql)
+        when (exercise.type) {
+            ExerciseType.number -> return gradeNumber(exercise, sql)
+            ExerciseType.build -> return Steps.gradeBuild(exercise, sql)
+            ExerciseType.order -> return Steps.gradeOrder(exercise, sql)
+            ExerciseType.dax -> return DaxGrading.grade(exercise, sql, models(datasets.getValue(exercise.dataset)))
+            else -> Unit
+        }
         val statements = Sql.split(sql)
         if (statements.isEmpty()) return Grade(Code.EMPTY_INPUT, "Write a query first.")
         if (!isScript(exercise)) {

@@ -1,0 +1,167 @@
+{
+ "version": 1,
+ "id": "b08",
+ "track": "powerbi",
+ "title": "Time intelligence",
+ "card": {
+  "text": "Time functions shift or widen the dates in the filter context. They need a date table without gaps. `TOTALYTD` adds up from 1 January. `SAMEPERIODLASTYEAR` moves the current dates back one year. `DATEADD` moves them by any number of days, months, quarters or years.",
+  "example": "Sales Last Quarter = CALCULATE(SUM(Sales[Amount]), DATEADD(Dates[Date], -1, QUARTER))"
+ },
+ "exercises": [
+  {
+   "type": "dax",
+   "prompt": "Write the measure `Sales YTD`: the sum of `Sales[Amount]` from 1 January to the end of the row's month.",
+   "dataset": "retail",
+   "solution": "Sales YTD = TOTALYTD(SUM(Sales[Amount]), Dates[Date])",
+   "hint": "`TOTALYTD` takes the calculation and the date column.",
+   "explain": "Each row adds everything from the start of the year.",
+   "rows": "Dates[Month]",
+   "filters": [
+    {
+     "column": "Dates[Year]",
+     "values": [
+      2025
+     ]
+    }
+   ],
+   "id": "b08-1"
+  },
+  {
+   "type": "dax",
+   "prompt": "Write the measure `Sales LY`: `[Total Sales]` for the same month one year earlier.",
+   "dataset": "retail",
+   "solution": "Sales LY = CALCULATE([Total Sales], SAMEPERIODLASTYEAR(Dates[Date]))",
+   "hint": "Give `CALCULATE` a shifted set of dates.",
+   "explain": "The month of the row, moved back a year.",
+   "rows": "Dates[Month]",
+   "filters": [
+    {
+     "column": "Dates[Year]",
+     "values": [
+      2025
+     ]
+    }
+   ],
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "id": "b08-2"
+  },
+  {
+   "type": "dax",
+   "prompt": "Write the measure `YoY %`: (this year's `[Total Sales]` minus last year's) divided by last year's. Use `DIVIDE`. Return a fraction (0.25 means 25%) and do not round.",
+   "dataset": "retail",
+   "solution": "YoY % = VAR thisYear = [Total Sales] VAR lastYear = CALCULATE([Total Sales], SAMEPERIODLASTYEAR(Dates[Date])) RETURN DIVIDE(thisYear - lastYear, lastYear)",
+   "hint": "(this year minus last year) divided by last year.",
+   "explain": "Growth is the change divided by where you started.",
+   "rows": "Product[Category]",
+   "filters": [
+    {
+     "column": "Dates[Year]",
+     "values": [
+      2025
+     ]
+    }
+   ],
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "mistakes": [
+    {
+     "pattern": "divide\\(\\s*(now|current|cur|thisyear|ty|\\[total sales\\]),\\s*\\w+\\s*\\)",
+     "feedback": "That is this year as a multiple of last year. Subtract before dividing."
+    }
+   ],
+   "require": {
+    "pattern": "divide\\(",
+    "message": "Use `DIVIDE`: there may be no sales last year."
+   },
+   "id": "b08-3"
+  },
+  {
+   "type": "dax",
+   "prompt": "Write the measure `Previous Month`: `[Total Sales]` of the month before the row's month. The January row shows December of the year before.",
+   "dataset": "retail",
+   "solution": "Previous Month = CALCULATE([Total Sales], DATEADD(Dates[Date], -1, MONTH))",
+   "hint": "`DATEADD(column, number, unit)`: a negative number goes back.",
+   "explain": "The first month of 2025 reaches back into 2024.",
+   "rows": "Dates[Month]",
+   "filters": [
+    {
+     "column": "Dates[Year]",
+     "values": [
+      2025
+     ]
+    }
+   ],
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "id": "b08-4"
+  },
+  {
+   "type": "dax",
+   "prompt": "Write the measure `Running Total`: all `[Total Sales]` from the first day in `Dates` to the end of the row's month. It does not start again in January.",
+   "dataset": "retail",
+   "solution": "Running Total = CALCULATE([Total Sales], FILTER(ALL(Dates[Date]), Dates[Date] <= MAX(Dates[Date])))",
+   "hint": "Take all dates, keep those up to the latest date of the row.",
+   "explain": "`ALL` removes the month filter, and `FILTER` keeps the dates up to the row's last day.",
+   "rows": "Dates[YearMonth]",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "mistakes": [
+    {
+     "pattern": "totalytd",
+     "feedback": "`TOTALYTD` starts again every January."
+    }
+   ],
+   "id": "b08-5"
+  },
+  {
+   "type": "choice",
+   "prompt": "The `Dates` table lists only the days that had a sale, and `SAMEPERIODLASTYEAR` gives wrong results. Why?",
+   "dataset": "retail",
+   "options": [
+    {
+     "text": "Time intelligence needs a date table with every day, without gaps",
+     "why": "Yes. Missing days break the shifting of periods.",
+     "correct": true
+    },
+    {
+     "text": "Dates tables must have one row per month",
+     "why": "A date table has one row per day."
+    },
+    {
+     "text": "Sales must be sorted by date",
+     "why": "Row order does not matter to DAX."
+    },
+    {
+     "text": "The relationship must be in both directions",
+     "why": "Direction is not the problem here."
+    }
+   ],
+   "hint": "What does a marked date table promise?",
+   "explain": "Use a complete date table and mark it as date table.",
+   "id": "b08-6"
+  }
+ ],
+ "tryIt": [
+  "Mark `Dates` as date table.",
+  "Create `Sales LY` with `SAMEPERIODLASTYEAR`.",
+  "Put `Month`, `Total Sales` and `Sales LY` in a Matrix, and add a slicer on `Year`.",
+  "Create `YoY %` and format it as a percentage."
+ ]
+}

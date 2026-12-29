@@ -199,7 +199,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     /** What the solution returns on the sample data. */
     fun expectedResult(exercise: Exercise): QueryResult? = try {
-        Database(content.dataset(exercise.dataset)).use { it.run(exercise.solution) }
+        if (exercise.type == ExerciseType.dax) grader.grade(exercise, exercise.solution).actual else Database(content.dataset(exercise.dataset)).use { it.run(exercise.solution) }
     } catch (e: Exception) {
         null
     }

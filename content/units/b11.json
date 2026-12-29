@@ -1,0 +1,191 @@
+{
+ "version": 1,
+ "id": "b11",
+ "track": "powerbi",
+ "title": "Performance",
+ "card": {
+  "text": "Measure before you change: Performance Analyzer shows how long each visual takes and how much of it is the DAX query. Keep models small: remove columns you do not need, especially with many different values. Filter columns, not whole tables, in `CALCULATE`."
+ },
+ "exercises": [
+  {
+   "type": "order",
+   "prompt": "A report page is slow. Put the steps in order to find the cause and check your fix.",
+   "dataset": "retail",
+   "steps": [
+    {
+     "text": "Open Optimize > Performance analyzer",
+     "why": "The tool records what happens."
+    },
+    {
+     "text": "Select Start recording",
+     "why": "Only actions after this are measured."
+    },
+    {
+     "text": "Refresh the visuals on the page",
+     "why": "Each visual now logs its times."
+    },
+    {
+     "text": "Find the slowest visual and see which part takes long",
+     "why": "There are no times to compare until you have recorded and refreshed."
+    },
+    {
+     "text": "Change the measure or visual and record again",
+     "why": "Only a new recording shows that the change helped."
+    }
+   ],
+   "start": [
+    3,
+    0,
+    2,
+    4,
+    1
+   ],
+   "hint": "Record, look, then change.",
+   "explain": "Performance analyzer splits a visual's time into DAX query, visual display and other.",
+   "id": "b11-1"
+  },
+  {
+   "type": "build",
+   "prompt": "The model is too large. For each case, choose how to make it smaller.",
+   "dataset": "retail",
+   "slots": [
+    {
+     "id": "columns",
+     "label": "For a free-text note column that no report uses",
+     "options": [
+      {
+       "text": "hide it in Report view",
+       "why": "A hidden column still takes space."
+      },
+      {
+       "text": "remove it in Power Query",
+       "why": "Unused columns, above all with many different values, cost the most for nothing."
+      },
+      {
+       "text": "sort it",
+       "why": "Sorting does not remove data."
+      }
+     ]
+    },
+    {
+     "id": "dates",
+     "label": "For the automatic hidden date tables",
+     "options": [
+      {
+       "text": "add a second date table",
+       "why": "More tables make it larger."
+      },
+      {
+       "text": "change the dates to text",
+       "why": "Text dates break time intelligence."
+      },
+      {
+       "text": "turn off Auto date/time",
+       "why": "The hidden tables add size for each date column."
+      }
+     ]
+    },
+    {
+     "id": "rows",
+     "label": "For ten years of history that nobody looks at",
+     "options": [
+      {
+       "text": "filter them on every report page",
+       "why": "They are still loaded and stored."
+      },
+      {
+       "text": "filter the rows before loading",
+       "why": "Fewer rows mean a smaller, faster model."
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     1,
+     2,
+     1
+    ]
+   ],
+   "hint": "What is loaded must be stored.",
+   "explain": "Load only the columns and rows the reports need.",
+   "id": "b11-2"
+  },
+  {
+   "type": "dax",
+   "prompt": "Rewrite the measure so it gives the same numbers: use `CALCULATE` with a condition on `Sales[Quantity]`, and remove `FILTER`.",
+   "dataset": "retail",
+   "solution": "Bulk Sales = CALCULATE(SUM(Sales[Amount]), Sales[Quantity] >= 3)",
+   "hint": "A condition on the column is enough.",
+   "explain": "Filtering a column is cheaper than iterating the whole table.",
+   "rows": "Product[Category]",
+   "starter": "Bulk Sales = SUMX(FILTER(Sales, Sales[Quantity] >= 3), Sales[Amount])",
+   "require": {
+    "pattern": "^(?!.*filter\\().*calculate\\(",
+    "message": "The result is right, but filter the column directly in `CALCULATE`, without `FILTER`."
+   },
+   "id": "b11-3"
+  },
+  {
+   "type": "dax",
+   "prompt": "This measure calculates last year's sales three times. Rewrite it so it gives the same numbers: store last year's sales in a `VAR` and divide with `DIVIDE`.",
+   "dataset": "retail",
+   "solution": "Growth = VAR before = CALCULATE([Total Sales], SAMEPERIODLASTYEAR(Dates[Date])) RETURN DIVIDE([Total Sales] - before, before)",
+   "hint": "Store last year's sales in a `VAR`.",
+   "explain": "A variable is calculated once and reused.",
+   "rows": "Customer[Segment]",
+   "filters": [
+    {
+     "column": "Dates[Year]",
+     "values": [
+      2025
+     ]
+    }
+   ],
+   "starter": "Growth = IF(CALCULATE([Total Sales], SAMEPERIODLASTYEAR(Dates[Date])) = 0, BLANK(), ([Total Sales] - CALCULATE([Total Sales], SAMEPERIODLASTYEAR(Dates[Date]))) / CALCULATE([Total Sales], SAMEPERIODLASTYEAR(Dates[Date])))",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "require": {
+    "pattern": "^(?=.*\\bvar\\b)(?=.*divide\\()",
+    "message": "The result is right. Now store last year's value in a `VAR` and divide with `DIVIDE`."
+   },
+   "id": "b11-4"
+  },
+  {
+   "type": "dax",
+   "prompt": "Rewrite the measure so it gives the same numbers with one plain aggregation of `Sales[Amount]`, not row by row.",
+   "dataset": "retail",
+   "solution": "Fast Sales = SUM(Sales[Amount])",
+   "hint": "One function over one column.",
+   "explain": "A plain aggregation is the cheapest choice when the column exists.",
+   "rows": "Store[Region]",
+   "starter": "Fast Sales = SUMX(Sales, Sales[Amount] + 0)",
+   "require": {
+    "pattern": "sum\\(",
+    "message": "The result is right, but use the plain `SUM`."
+   },
+   "id": "b11-5"
+  },
+  {
+   "type": "dax",
+   "prompt": "The measure must count the different products that have at least one sale. The starter counts all products. Fix it.",
+   "dataset": "retail",
+   "solution": "Sold Products = DISTINCTCOUNT(Sales[ProductID])",
+   "hint": "Count the keys in the fact table.",
+   "explain": "The fact table knows what was sold; no iteration over products is needed.",
+   "rows": "Product[Category]",
+   "starter": "Sold Products = COUNTROWS(Product)",
+   "id": "b11-6"
+  }
+ ],
+ "tryIt": [
+  "Open Optimize > Performance analyzer and select Start recording.",
+  "Refresh the visuals and expand the slowest one.",
+  "In Power Query, remove a column you do not use.",
+  "Check File > Options and settings > Options for the Auto date/time setting."
+ ]
+}

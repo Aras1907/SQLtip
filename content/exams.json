@@ -972,6 +972,1082 @@
      "id": "analyst-pro-10"
     }
    ]
+  },
+  {
+   "id": "bi-1",
+   "track": "powerbi",
+   "title": "Power BI I exam",
+   "minutes": 18,
+   "passPercent": 80,
+   "units": [
+    "b01",
+    "b02",
+    "b03",
+    "b04"
+   ],
+   "xp": 150,
+   "questions": [
+    {
+     "type": "choice",
+     "prompt": "A colleague with no Windows computer only needs to read your report. What do they use?",
+     "dataset": "retail",
+     "options": [
+      {
+       "text": "Power BI Desktop",
+       "why": "Desktop runs on Windows and is for building."
+      },
+      {
+       "text": "Model view",
+       "why": "It is a view inside Desktop."
+      },
+      {
+       "text": "Power Query Editor",
+       "why": "It prepares data."
+      },
+      {
+       "text": "The Power BI service in a browser, or the mobile app",
+       "why": "Yes. Reading needs no Desktop.",
+       "correct": true
+      }
+     ],
+     "hint": "Reading, not building.",
+     "explain": "Published reports are read in the service and the mobile apps.",
+     "id": "bi-1-1"
+    },
+    {
+     "type": "build",
+     "prompt": "A column has the wrong data type, and a relationship is missing. Choose where to fix each problem.",
+     "dataset": "retail",
+     "slots": [
+      {
+       "id": "type",
+       "label": "Fix the type in",
+       "options": [
+        {
+         "text": "a visual filter",
+         "why": "A filter changes no types."
+        },
+        {
+         "text": "the Power BI mobile app",
+         "why": "It cannot edit the model."
+        },
+        {
+         "text": "Power Query Editor",
+         "why": "Types are set where the data is prepared, so each refresh repeats it."
+        }
+       ]
+      },
+      {
+       "id": "rel",
+       "label": "Add the relationship in",
+       "options": [
+        {
+         "text": "the Filters pane",
+         "why": "It only filters."
+        },
+        {
+         "text": "Power Query Editor",
+         "why": "Power Query shapes tables but does not relate them in the model."
+        },
+        {
+         "text": "Model view",
+         "why": "Relationships are drawn and edited there."
+        }
+       ]
+      }
+     ],
+     "answers": [
+      [
+       2,
+       2
+      ]
+     ],
+     "hint": "Prepare in one place, relate in another.",
+     "explain": "Power Query for data, Model view for relationships.",
+     "id": "bi-1-2"
+    },
+    {
+     "type": "choice",
+     "prompt": "You delete a column in Power Query Editor. What happens?",
+     "dataset": "retail",
+     "options": [
+      {
+       "text": "Nothing: the source file is changed",
+       "why": "Power Query never edits the source."
+      },
+      {
+       "text": "A step that removes the column, replayed at every refresh",
+       "why": "Yes. Steps are a recipe.",
+       "correct": true
+      },
+      {
+       "text": "A new relationship",
+       "why": "Relationships are not query steps."
+      },
+      {
+       "text": "A measure",
+       "why": "Measures are written in DAX in the model."
+      }
+     ],
+     "hint": "The source stays as it is.",
+     "explain": "Every transformation is a recorded step.",
+     "id": "bi-1-3"
+    },
+    {
+     "type": "order",
+     "prompt": "A sheet has a title line above the column names, and one column for each month. Put the steps in order to get one row for each month with a correct data type.",
+     "dataset": "retail",
+     "steps": [
+      {
+       "text": "Remove the top title row",
+       "why": "The title must go before the header can be used."
+      },
+      {
+       "text": "Use first row as headers",
+       "why": "Remove the title row first, or it becomes the header."
+      },
+      {
+       "text": "Unpivot the month columns",
+       "why": "The columns need their names before you can pick the month columns."
+      },
+      {
+       "text": "Set the type of the new value column",
+       "why": "The value column exists only after unpivoting."
+      }
+     ],
+     "start": [
+      2,
+      0,
+      3,
+      1
+     ],
+     "hint": "Junk, header, shape, types.",
+     "explain": "Each step depends on the one before.",
+     "id": "bi-1-4"
+    },
+    {
+     "type": "build",
+     "prompt": "In Power Query, add the store's region to each row of `Sales`. No sales row may be lost. Choose the command, the key column and the join kind.",
+     "dataset": "retail",
+     "slots": [
+      {
+       "id": "command",
+       "label": "Command",
+       "options": [
+        {
+         "text": "Append queries",
+         "why": "It adds rows."
+        },
+        {
+         "text": "Merge queries",
+         "why": "It adds columns by key."
+        }
+       ]
+      },
+      {
+       "id": "key",
+       "label": "Key",
+       "options": [
+        {
+         "text": "City",
+         "why": "Sales has no city column."
+        },
+        {
+         "text": "Date",
+         "why": "Stores are not matched by date."
+        },
+        {
+         "text": "StoreID",
+         "why": "Both tables hold it."
+        }
+       ]
+      },
+      {
+       "id": "join",
+       "label": "Join kind",
+       "options": [
+        {
+         "text": "Right anti",
+         "why": "Only unmatched stores would stay."
+        },
+        {
+         "text": "Left outer",
+         "why": "All sales stay."
+        },
+        {
+         "text": "Inner",
+         "why": "Unmatched sales would be lost without warning."
+        }
+       ]
+      }
+     ],
+     "answers": [
+      [
+       1,
+       2,
+       1
+      ]
+     ],
+     "hint": "Keep all sales.",
+     "explain": "A left outer merge on the key.",
+     "id": "bi-1-5"
+    },
+    {
+     "type": "choice",
+     "prompt": "Which relationship between `Sales` and `Dates` is correct?",
+     "dataset": "retail",
+     "options": [
+      {
+       "text": "Sales[Date] to Dates[Month], many to many",
+       "why": "Month names repeat; this gives wrong results."
+      },
+      {
+       "text": "Sales[SaleID] to Dates[Date], one to one",
+       "why": "A sale ID is not a date."
+      },
+      {
+       "text": "Sales[Date] to Dates[Date], many to one, single direction",
+       "why": "Yes. The date filters the sales.",
+       "correct": true
+      },
+      {
+       "text": "Sales[Amount] to Dates[Year], many to one",
+       "why": "Amounts are not keys."
+      }
+     ],
+     "hint": "Key to key.",
+     "explain": "Many sales share one day.",
+     "id": "bi-1-6"
+    },
+    {
+     "type": "number",
+     "prompt": "How many rows does the `Sales` table have?",
+     "dataset": "retail",
+     "answer": 1400.0,
+     "solution": "SELECT COUNT(*) FROM Sales",
+     "hint": "Count the rows of the fact table.",
+     "explain": "The fact table has one row per event.",
+     "traps": [
+      {
+       "value": 731.0,
+       "feedback": "That is the number of days in the date table."
+      },
+      {
+       "value": 3360.0,
+       "feedback": "That adds up the units, not the rows."
+      }
+     ],
+     "id": "bi-1-7"
+    },
+    {
+     "type": "build",
+     "prompt": "Build one visual that compares `Total Sales` between store regions.",
+     "dataset": "retail",
+     "slots": [
+      {
+       "id": "visual",
+       "label": "Visual type",
+       "options": [
+        {
+         "text": "Clustered column chart",
+         "why": "A sorted column chart shows the ranking.",
+         "chart": "bar"
+        },
+        {
+         "text": "Card",
+         "why": "One number cannot rank."
+        },
+        {
+         "text": "Line chart",
+         "why": "Regions have no order for a line.",
+         "chart": "line"
+        }
+       ]
+      },
+      {
+       "id": "x",
+       "label": "X-axis",
+       "options": [
+        {
+         "text": "Product[Product]",
+         "why": "Products, not regions.",
+         "sql": "p.Product"
+        },
+        {
+         "text": "Store[Region]",
+         "why": "The groups.",
+         "sql": "t.Region"
+        },
+        {
+         "text": "Dates[Year]",
+         "why": "Years, not regions.",
+         "sql": "d.Year"
+        }
+       ]
+      },
+      {
+       "id": "y",
+       "label": "Y-axis",
+       "options": [
+        {
+         "text": "Total Sales",
+         "why": "The measure to rank by.",
+         "sql": "SUM(s.Amount)"
+        },
+        {
+         "text": "Count of Store[StoreID]",
+         "why": "That counts stores.",
+         "sql": "COUNT(DISTINCT t.StoreID)"
+        }
+       ]
+      }
+     ],
+     "answers": [
+      [
+       0,
+       1,
+       0
+      ]
+     ],
+     "hint": "Groups and one measure.",
+     "explain": "A column chart of the measure by region.",
+     "preview": {
+      "from": "Sales s JOIN Product p ON p.ProductID = s.ProductID JOIN Dates d ON d.Date = s.Date JOIN Store t ON t.StoreID = s.StoreID",
+      "kind": "visual",
+      "x": "x",
+      "y": "y"
+     },
+     "id": "bi-1-8"
+    },
+    {
+     "type": "choice",
+     "prompt": "Only one chart on a page must leave out the Office category. All other visuals keep it. Where do you put the filter?",
+     "dataset": "retail",
+     "options": [
+      {
+       "text": "Filters on this page",
+       "why": "All visuals of the page would change."
+      },
+      {
+       "text": "Filters on all pages",
+       "why": "The whole report would change."
+      },
+      {
+       "text": "Filters on this visual",
+       "why": "Yes.",
+       "correct": true
+      },
+      {
+       "text": "A slicer",
+       "why": "A slicer changes the other visuals too."
+      }
+     ],
+     "hint": "The smallest level that fits.",
+     "explain": "Visual level filters affect one visual.",
+     "id": "bi-1-9"
+    },
+    {
+     "type": "choice",
+     "prompt": "A visual shows the month names in alphabetical order. What puts them in calendar order in every visual?",
+     "dataset": "retail",
+     "options": [
+      {
+       "text": "Sort the Month column by the month number column",
+       "why": "Yes. The setting belongs to the column.",
+       "correct": true
+      },
+      {
+       "text": "Rename the months to numbers",
+       "why": "Readers lose the names."
+      },
+      {
+       "text": "Sort each visual by sales",
+       "why": "That is a different order."
+      },
+      {
+       "text": "Add a month slicer",
+       "why": "A slicer does not order the axis."
+      }
+     ],
+     "hint": "Fix the column, not the visual.",
+     "explain": "Sort by column applies everywhere.",
+     "id": "bi-1-10"
+    }
+   ]
+  },
+  {
+   "id": "bi-2",
+   "track": "powerbi",
+   "title": "Power BI II exam",
+   "minutes": 30,
+   "passPercent": 80,
+   "units": [
+    "b05",
+    "b06",
+    "b07",
+    "b08"
+   ],
+   "xp": 200,
+   "questions": [
+    {
+     "type": "dax",
+     "prompt": "Write the measure `Units`: the sum of `Sales[Quantity]`.",
+     "dataset": "retail",
+     "solution": "Units = SUM(Sales[Quantity])",
+     "hint": "One column to add up.",
+     "explain": "Units are the sum of the quantity column.",
+     "rows": "Product[Category]",
+     "id": "bi-2-1"
+    },
+    {
+     "type": "dax",
+     "prompt": "Write the measure `Units per Order`: the sum of `Sales[Quantity]` divided by the number of rows in `Sales`. Use `DIVIDE` and do not round.",
+     "dataset": "retail",
+     "solution": "Units per Order = DIVIDE(SUM(Sales[Quantity]), COUNTROWS(Sales))",
+     "hint": "Units divided by the number of sales.",
+     "explain": "A ratio of two aggregations.",
+     "rows": "Store[Region]",
+     "require": {
+      "pattern": "divide\\(",
+      "message": "Use `DIVIDE`."
+     },
+     "id": "bi-2-2"
+    },
+    {
+     "type": "dax",
+     "prompt": "Write the measure `Education Sales`: the sum of `Sales[Amount]` for customers where `Customer[Segment]` is `Education`.",
+     "dataset": "retail",
+     "solution": "Education Sales = CALCULATE(SUM(Sales[Amount]), Customer[Segment] = \"Education\")",
+     "hint": "Filter the customer dimension inside `CALCULATE`.",
+     "explain": "The segment filter flows to the sales.",
+     "rows": "Store[Region]",
+     "id": "bi-2-3"
+    },
+    {
+     "type": "dax",
+     "prompt": "Write the measure `Region Share`: the `[Total Sales]` of the row's region divided by the `[Total Sales]` of all regions. Use `DIVIDE`. Return a fraction (0.25 means 25%) and do not round.",
+     "dataset": "retail",
+     "solution": "Region Share = DIVIDE([Total Sales], CALCULATE([Total Sales], ALL(Store[Region])))",
+     "hint": "Remove the region filter in the denominator.",
+     "explain": "`ALL` on the column gives the total of all regions.",
+     "rows": "Store[Region]",
+     "measures": [
+      {
+       "name": "Total Sales",
+       "dax": "SUM(Sales[Amount])"
+      }
+     ],
+     "require": {
+      "pattern": "divide\\(",
+      "message": "Use `DIVIDE`."
+     },
+     "id": "bi-2-4"
+    },
+    {
+     "type": "dax",
+     "prompt": "Write the measure `Cost`. For every sale, multiply `Sales[Quantity]` by the product's `UnitCost`, then add up the results.",
+     "dataset": "retail",
+     "solution": "Cost = SUMX(Sales, Sales[Quantity] * RELATED(Product[UnitCost]))",
+     "hint": "Row by row, with a value from Product.",
+     "explain": "`SUMX` with `RELATED`.",
+     "rows": "Product[Category]",
+     "id": "bi-2-5"
+    },
+    {
+     "type": "dax",
+     "prompt": "Write the measure `Orders LY`: the number of rows in `Sales` for the same period one year earlier.",
+     "dataset": "retail",
+     "solution": "Orders LY = CALCULATE(COUNTROWS(Sales), SAMEPERIODLASTYEAR(Dates[Date]))",
+     "hint": "Shift the dates back.",
+     "explain": "The dates of each row move back one year.",
+     "rows": "Product[Category]",
+     "filters": [
+      {
+       "column": "Dates[Year]",
+       "values": [
+        2025
+       ]
+      }
+     ],
+     "id": "bi-2-6"
+    },
+    {
+     "type": "dax",
+     "prompt": "Write the measure `Orders YTD`: the number of rows in `Sales` from 1 January to the end of the row's quarter.",
+     "dataset": "retail",
+     "solution": "Orders YTD = TOTALYTD(COUNTROWS(Sales), Dates[Date])",
+     "hint": "Year to date works with any calculation.",
+     "explain": "`TOTALYTD` adds up from the start of the year.",
+     "rows": "Dates[Quarter]",
+     "filters": [
+      {
+       "column": "Dates[Year]",
+       "values": [
+        2025
+       ]
+      }
+     ],
+     "id": "bi-2-7"
+    },
+    {
+     "type": "dax",
+     "prompt": "Write the measure `Best Product Sales`. On each category row, show the `[Total Sales]` of the one product in that category that sold most. The Total row shows the sales of the best product of all.",
+     "dataset": "retail",
+     "solution": "Best Product Sales = SUMX(FILTER(VALUES(Product[Product]), RANKX(VALUES(Product[Product]), [Total Sales]) = 1), [Total Sales])",
+     "hint": "Keep the product that ranks first among those of the row.",
+     "explain": "`RANKX` inside `FILTER` finds the top product of each category.",
+     "rows": "Product[Category]",
+     "measures": [
+      {
+       "name": "Total Sales",
+       "dax": "SUM(Sales[Amount])"
+      }
+     ],
+     "id": "bi-2-8"
+    },
+    {
+     "type": "choice",
+     "prompt": "A matrix total of `DISTINCTCOUNT(Sales[CustomerID])` is smaller than the sum of its rows. Why?",
+     "dataset": "retail",
+     "options": [
+      {
+       "text": "The total is evaluated without the row filter, so a customer counts once",
+       "why": "Yes.",
+       "correct": true
+      },
+      {
+       "text": "The visual rounds the total down",
+       "why": "Nothing is rounded here."
+      },
+      {
+       "text": "It is a bug that needs `SUM`",
+       "why": "The number is right."
+      },
+      {
+       "text": "Some rows are filtered out of the total",
+       "why": "The total has fewer filters, not more."
+      }
+     ],
+     "hint": "How is a total calculated?",
+     "explain": "A total is the measure in the total's own filter context.",
+     "id": "bi-2-9"
+    },
+    {
+     "type": "build",
+     "prompt": "You need a number that is calculated again for each visual, using the reader's filters. Choose what to create and which command starts it.",
+     "dataset": "retail",
+     "slots": [
+      {
+       "id": "kind",
+       "label": "Create a",
+       "options": [
+        {
+         "text": "calculated column",
+         "why": "It stores a value per row at refresh."
+        },
+        {
+         "text": "measure",
+         "why": "It is calculated for each cell of each visual."
+        },
+        {
+         "text": "new table",
+         "why": "A table is not a calculation for visuals."
+        }
+       ]
+      },
+      {
+       "id": "where",
+       "label": "Start it with",
+       "options": [
+        {
+         "text": "Format > Edit interactions",
+         "why": "That is about visuals."
+        },
+        {
+         "text": "Power Query > Add Column",
+         "why": "That creates a column while loading."
+        },
+        {
+         "text": "Modeling > New measure",
+         "why": "It opens the formula bar."
+        }
+       ]
+      }
+     ],
+     "answers": [
+      [
+       1,
+       2
+      ]
+     ],
+     "hint": "Visuals ask measures.",
+     "explain": "Measures answer visuals.",
+     "id": "bi-2-10"
+    },
+    {
+     "type": "choice",
+     "prompt": "`[Total Sales] / [Orders]` shows Infinity on some rows. What is the best fix?",
+     "dataset": "retail",
+     "options": [
+      {
+       "text": "Use SUM instead",
+       "why": "That is a different calculation."
+      },
+      {
+       "text": "Use DIVIDE([Total Sales], [Orders])",
+       "why": "Yes. It gives BLANK when the denominator is zero or blank.",
+       "correct": true
+      },
+      {
+       "text": "Filter those rows on every page",
+       "why": "The problem stays in the measure."
+      },
+      {
+       "text": "Format the measure as a whole number",
+       "why": "Formatting does not change the calculation."
+      }
+     ],
+     "hint": "Which function is safe?",
+     "explain": "`DIVIDE` handles a zero denominator.",
+     "id": "bi-2-11"
+    },
+    {
+     "type": "order",
+     "prompt": "Put the steps in order to add a year-over-year measure to a new model.",
+     "dataset": "retail",
+     "steps": [
+      {
+       "text": "Load a complete date table",
+       "why": "Time functions need it."
+      },
+      {
+       "text": "Mark it as date table and relate it to Sales",
+       "why": "Load the table before you can mark and relate it."
+      },
+      {
+       "text": "Write the base measure for sales",
+       "why": "Set up the date table first."
+      },
+      {
+       "text": "Write the measure for last year and then the growth",
+       "why": "It builds on the base measure, so write that first."
+      }
+     ],
+     "start": [
+      3,
+      2,
+      0,
+      1
+     ],
+     "hint": "Date table first.",
+     "explain": "Model before measures, simple before complex.",
+     "id": "bi-2-12"
+    }
+   ]
+  },
+  {
+   "id": "bi-pro",
+   "track": "powerbi",
+   "title": "Power BI Pro exam",
+   "minutes": 45,
+   "passPercent": 80,
+   "units": [
+    "b09",
+    "b10",
+    "b11",
+    "b12"
+   ],
+   "xp": 300,
+   "questions": [
+    {
+     "type": "dax",
+     "prompt": "Write the measure `Margin %`: (sales minus cost) divided by sales. Sales is the sum of `Sales[Amount]`. Cost is `Sales[Quantity]` times the product's `UnitCost`, added up over all sales. Use `DIVIDE`. Return a fraction (0.25 means 25%) and do not round.",
+     "dataset": "retail",
+     "solution": "Margin % = VAR s = SUM(Sales[Amount]) VAR c = SUMX(Sales, Sales[Quantity] * RELATED(Product[UnitCost])) RETURN DIVIDE(s - c, s)",
+     "hint": "Two variables, then `DIVIDE`.",
+     "explain": "Margin is a ratio of sums.",
+     "rows": "Product[Category]",
+     "require": {
+      "pattern": "divide\\(",
+      "message": "Use `DIVIDE`."
+     },
+     "id": "bi-pro-1"
+    },
+    {
+     "type": "dax",
+     "prompt": "Write the measure `Discounted Sales`: the sum of `Sales[Amount]` for the sales whose `NetPrice` is lower than the product's `ListPrice`.",
+     "dataset": "retail",
+     "solution": "Discounted Sales = SUMX(FILTER(Sales, Sales[NetPrice] < RELATED(Product[ListPrice])), Sales[Amount])",
+     "hint": "Compare two prices row by row.",
+     "explain": "The test needs a row context to fetch the list price.",
+     "rows": "Store[Region]",
+     "id": "bi-pro-2"
+    },
+    {
+     "type": "dax",
+     "prompt": "Write the measure `Running Sales`: the sum of `Sales[Amount]` from January 2024 to the end of the row's month. It does not start again in January 2025.",
+     "dataset": "retail",
+     "solution": "Running Sales = CALCULATE(SUM(Sales[Amount]), FILTER(ALL(Dates[Date]), Dates[Date] <= MAX(Dates[Date])))",
+     "hint": "All dates up to the latest one of the row.",
+     "explain": "The running total does not restart in January.",
+     "rows": "Dates[YearMonth]",
+     "id": "bi-pro-3"
+    },
+    {
+     "type": "dax",
+     "prompt": "Write the measure `MoM %`: (the month's `[Total Sales]` minus the previous month's) divided by the previous month's. Use `DIVIDE`. Return a fraction (0.25 means 25%) and do not round.",
+     "dataset": "retail",
+     "solution": "MoM % = VAR before = CALCULATE([Total Sales], DATEADD(Dates[Date], -1, MONTH)) RETURN DIVIDE([Total Sales] - before, before)",
+     "hint": "Move the dates back one month.",
+     "explain": "Change divided by the earlier value.",
+     "rows": "Dates[Month]",
+     "filters": [
+      {
+       "column": "Dates[Year]",
+       "values": [
+        2025
+       ]
+      }
+     ],
+     "measures": [
+      {
+       "name": "Total Sales",
+       "dax": "SUM(Sales[Amount])"
+      }
+     ],
+     "require": {
+      "pattern": "divide\\(",
+      "message": "Use `DIVIDE`."
+     },
+     "id": "bi-pro-4"
+    },
+    {
+     "type": "dax",
+     "prompt": "Write the measure `Repeat Buyers`: the number of customers with more than 35 rows in `Sales`.",
+     "dataset": "retail",
+     "solution": "Repeat Buyers = COUNTROWS(FILTER(VALUES(Sales[CustomerID]), CALCULATE(COUNTROWS(Sales)) > 35))",
+     "hint": "Count each customer's sales inside `FILTER`.",
+     "explain": "`CALCULATE` turns the current customer into a filter.",
+     "rows": "Customer[Segment]",
+     "id": "bi-pro-5"
+    },
+    {
+     "type": "dax",
+     "prompt": "Write the measure `Top Region Sales`. Only the region with the highest `[Total Sales]` shows its sales. The other region rows are blank. The Total row shows the sales of all regions.",
+     "dataset": "retail",
+     "solution": "Top Region Sales = IF(RANKX(ALL(Store[Region]), [Total Sales]) = 1, [Total Sales])",
+     "hint": "Rank all regions, then test the rank.",
+     "explain": "A measure may return nothing for rows you do not want.",
+     "rows": "Store[Region]",
+     "measures": [
+      {
+       "name": "Total Sales",
+       "dax": "SUM(Sales[Amount])"
+      }
+     ],
+     "id": "bi-pro-6"
+    },
+    {
+     "type": "dax",
+     "prompt": "Write the measure `Growth Share`: the category's change in `[Total Sales]` from 2024 to 2025, divided by the change of all products together. Use `DIVIDE`. Return a fraction (0.25 means 25%) and do not round.",
+     "dataset": "retail",
+     "solution": "Growth Share = VAR rowChange = [Total Sales] - CALCULATE([Total Sales], SAMEPERIODLASTYEAR(Dates[Date])) VAR totalChange = CALCULATE([Total Sales] - CALCULATE([Total Sales], SAMEPERIODLASTYEAR(Dates[Date])), REMOVEFILTERS(Product)) RETURN DIVIDE(rowChange, totalChange)",
+     "hint": "The same change twice: once for the row, once without the product filters.",
+     "explain": "Remove the product filters for the denominator only.",
+     "rows": "Product[Category]",
+     "filters": [
+      {
+       "column": "Dates[Year]",
+       "values": [
+        2025
+       ]
+      }
+     ],
+     "measures": [
+      {
+       "name": "Total Sales",
+       "dax": "SUM(Sales[Amount])"
+      }
+     ],
+     "require": {
+      "pattern": "divide\\(",
+      "message": "Use `DIVIDE`."
+     },
+     "id": "bi-pro-7"
+    },
+    {
+     "type": "dax",
+     "prompt": "Write the measure `Active Products`: the number of different products sold by stores where `Store[Region]` is `West`.",
+     "dataset": "retail",
+     "solution": "Active Products = CALCULATE(DISTINCTCOUNT(Sales[ProductID]), Store[Region] = \"West\")",
+     "hint": "Count keys in the fact table with one filter.",
+     "explain": "The store filter reaches the fact table.",
+     "rows": "Product[Category]",
+     "filters": [
+      {
+       "column": "Dates[Year]",
+       "values": [
+        2025
+       ]
+      }
+     ],
+     "id": "bi-pro-8"
+    },
+    {
+     "type": "dax",
+     "prompt": "Write the measure `Avg Monthly Orders`: count the rows of `Sales` for each month in `Dates[YearMonth]`, then average those monthly counts. Do not round.",
+     "dataset": "retail",
+     "solution": "Avg Monthly Orders = AVERAGEX(VALUES(Dates[YearMonth]), CALCULATE(COUNTROWS(Sales)))",
+     "hint": "Iterate months and count inside `CALCULATE`.",
+     "explain": "Without `CALCULATE` every month would count all sales.",
+     "rows": "Store[Region]",
+     "id": "bi-pro-9"
+    },
+    {
+     "type": "dax",
+     "prompt": "Write the measure `Label`. If exactly one year is selected, it returns that year. Otherwise it returns the text `All years`. It must follow the `Dates[Year]` filter, so do not type a year.",
+     "dataset": "retail",
+     "solution": "Label = SELECTEDVALUE(Dates[Year], \"All years\")",
+     "hint": "One function returns the single value or an alternative.",
+     "explain": "Useful for titles that follow the slicers.",
+     "rows": "Store[Region]",
+     "filters": [
+      {
+       "column": "Dates[Year]",
+       "values": [
+        2025
+       ]
+      }
+     ],
+     "require": {
+      "pattern": "selectedvalue\\(|hasonevalue\\(|values\\(|max\\(|min\\(",
+      "message": "The value is right for this filter. Let the measure read the selected year from `Dates[Year]`."
+     },
+     "id": "bi-pro-10"
+    },
+    {
+     "type": "build",
+     "prompt": "The readers of each store may see only the rows of their store. Choose the feature, the workspace role for readers and how to check the result.",
+     "dataset": "retail",
+     "slots": [
+      {
+       "id": "tool",
+       "label": "Use",
+       "options": [
+        {
+         "text": "a bookmark",
+         "why": "It only saves a view."
+        },
+        {
+         "text": "a hidden page",
+         "why": "Hiding is not security."
+        },
+        {
+         "text": "row-level security",
+         "why": "It filters the data by role."
+        }
+       ]
+      },
+      {
+       "id": "role",
+       "label": "Workspace role for readers",
+       "options": [
+        {
+         "text": "Member",
+         "why": "Row-level security does not apply to Members."
+        },
+        {
+         "text": "Contributor",
+         "why": "Row-level security does not apply to Contributors."
+        },
+        {
+         "text": "Viewer",
+         "why": "The rules apply to Viewers."
+        }
+       ]
+      },
+      {
+       "id": "test",
+       "label": "Check it with",
+       "options": [
+        {
+         "text": "Performance analyzer",
+         "why": "It measures time."
+        },
+        {
+         "text": "View as / Test as role",
+         "why": "It shows what a role sees."
+        },
+        {
+         "text": "Edit interactions",
+         "why": "It is about visuals."
+        }
+       ]
+      }
+     ],
+     "answers": [
+      [
+       2,
+       2,
+       1
+      ]
+     ],
+     "hint": "Restrict, assign, test.",
+     "explain": "Define roles, give readers the Viewer role, test the roles.",
+     "id": "bi-pro-11"
+    },
+    {
+     "type": "order",
+     "prompt": "Put the steps in order to speed up a slow report.",
+     "dataset": "retail",
+     "steps": [
+      {
+       "text": "Record the page with Performance analyzer",
+       "why": "Measure first."
+      },
+      {
+       "text": "Pick the visual with the longest time",
+       "why": "There are no times to compare until you have recorded."
+      },
+      {
+       "text": "Simplify its measure or visual",
+       "why": "Find the slow visual before you change anything."
+      },
+      {
+       "text": "Record again and compare",
+       "why": "Change something first, then compare."
+      }
+     ],
+     "start": [
+      2,
+      1,
+      3,
+      0
+     ],
+     "hint": "Measure, change, measure.",
+     "explain": "Never optimise blind.",
+     "id": "bi-pro-12"
+    },
+    {
+     "type": "choice",
+     "prompt": "Which change is most likely to make an Import model smaller?",
+     "dataset": "retail",
+     "options": [
+      {
+       "text": "Adding a calculated column",
+       "why": "That makes it larger."
+      },
+      {
+       "text": "Hiding the column",
+       "why": "It is still stored."
+      },
+      {
+       "text": "Renaming tables",
+       "why": "Names cost nothing."
+      },
+      {
+       "text": "Removing an unused column with a different value on every row",
+       "why": "Yes. Such columns compress badly.",
+       "correct": true
+      }
+     ],
+     "hint": "What is stored?",
+     "explain": "High-cardinality columns are expensive.",
+     "id": "bi-pro-13"
+    },
+    {
+     "type": "build",
+     "prompt": "A right-click on a product in any chart must lead to a page with details about that product. Choose the feature and where the `Product` field goes.",
+     "dataset": "retail",
+     "slots": [
+      {
+       "id": "feature",
+       "label": "Use",
+       "options": [
+        {
+         "text": "drillthrough",
+         "why": "Right-click opens a page filtered to the item."
+        },
+        {
+         "text": "Edit interactions",
+         "why": "It works within one page."
+        },
+        {
+         "text": "a slicer on every page",
+         "why": "A slicer does not jump to a detail page."
+        }
+       ]
+      },
+      {
+       "id": "well",
+       "label": "Put `Product` into",
+       "options": [
+        {
+         "text": "Filters on all pages",
+         "why": "That filters the whole report."
+        },
+        {
+         "text": "the Legend of each chart",
+         "why": "A legend only splits series."
+        },
+        {
+         "text": "the Drillthrough filters of the detail page",
+         "why": "That makes the page a target for products."
+        }
+       ]
+      }
+     ],
+     "answers": [
+      [
+       0,
+       2
+      ]
+     ],
+     "hint": "A right-click that leads to details.",
+     "explain": "Drillthrough.",
+     "id": "bi-pro-14"
+    },
+    {
+     "type": "choice",
+     "prompt": "A published report must show new data every morning from a database on a company server. What is needed?",
+     "dataset": "retail",
+     "options": [
+      {
+       "text": "Only scheduled refresh",
+       "why": "The service cannot reach a server inside the network without a gateway."
+      },
+      {
+       "text": "A new bookmark",
+       "why": "Bookmarks do not load data."
+      },
+      {
+       "text": "A gateway and scheduled refresh",
+       "why": "Yes.",
+       "correct": true
+      },
+      {
+       "text": "Only a gateway",
+       "why": "Without a schedule an Import model is not reloaded."
+      }
+     ],
+     "hint": "Reach and repeat.",
+     "explain": "Gateway for access, refresh for freshness.",
+     "id": "bi-pro-15"
+    },
+    {
+     "type": "number",
+     "prompt": "By how many percent did the sum of `Sales[Amount]` grow from 2024 to 2025? Type the percent number, rounded to 1 decimal.",
+     "dataset": "retail",
+     "answer": 31.45,
+     "solution": "SELECT 100.0 * (SUM(CASE WHEN d.Year = 2025 THEN s.Amount ELSE 0 END) - SUM(CASE WHEN d.Year = 2024 THEN s.Amount ELSE 0 END)) / SUM(CASE WHEN d.Year = 2024 THEN s.Amount ELSE 0 END) FROM Sales s JOIN Dates d ON d.Date = s.Date",
+     "hint": "The change divided by the earlier year.",
+     "explain": "Growth compares the change with where you started.",
+     "tolerance": 0.05,
+     "unit": "%",
+     "data": "SELECT d.Year, SUM(s.Amount) AS sales FROM Sales s JOIN Dates d ON d.Date = s.Date GROUP BY d.Year ORDER BY d.Year",
+     "id": "bi-pro-16"
+    }
+   ]
   }
  ]
 }

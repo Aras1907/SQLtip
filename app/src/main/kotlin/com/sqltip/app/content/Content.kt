@@ -1,6 +1,10 @@
 package com.sqltip.app.content
 
 import com.sqltip.app.engine.Numbers
+import com.sqltip.app.engine.Steps
+import com.sqltip.app.engine.dax.MeasureSource
+import com.sqltip.app.engine.dax.ModelSpec
+import com.sqltip.app.engine.dax.VisualFilter
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -12,7 +16,15 @@ data class Manifest(val version: Int, val datasets: String, val units: List<Stri
 data class Variant(val id: String, val sql: String)
 
 @Serializable
-data class Dataset(val id: String, val description: String, val schema: String, val data: String, val variants: List<Variant> = emptyList())
+data class Dataset(
+    val id: String,
+    val description: String,
+    val schema: String,
+    val data: String,
+    val variants: List<Variant> = emptyList(),
+    /** Relationships and the date table, for measures. */
+    val model: ModelSpec = ModelSpec(),
+)
 
 @Serializable
 data class DatasetFile(val version: Int, val datasets: List<Dataset>)
@@ -27,7 +39,21 @@ data class Mistake(val pattern: String, val feedback: String)
 data class Require(val pattern: String, val message: String)
 
 @Serializable
-enum class ExerciseType { write, blank, fix, choice, number }
+enum class ExerciseType { write, blank, fix, choice, number, dax, build, order }
+
+/** A choice for one box of a "build" exercise. [sql] and [chart] feed the live preview. */
+@Serializable
+data class SlotOption(val text: String, val why: String, val sql: String? = null, val chart: ChartKind? = null)
+
+@Serializable
+data class Slot(val id: String, val label: String, val options: List<SlotOption>)
+
+/** Which boxes of a "build" exercise name the chart type and axes, and which must have a drawable choice. */
+@Serializable
+data class Preview(val from: String, val kind: String, val x: String, val y: String, val need: List<String> = emptyList())
+
+@Serializable
+data class Step(val text: String, val why: String)
 
 /** A typical wrong result of a "number" exercise, with what went wrong. */
 @Serializable
@@ -40,10 +66,11 @@ enum class ChartKind { bar, line, scatter, histogram }
 @Serializable
 data class ChartSpec(val kind: ChartKind, val title: String, val x: String, val y: String, val sql: String, val yMin: Double? = null)
 
-/** The two courses. Unlocking works inside each one. */
+/** The three courses. Unlocking works inside each one. */
 object Track {
     const val SQL = "sql"
     const val ANALYST = "analyst"
+    const val POWERBI = "powerbi"
 }
 
 @Serializable
@@ -82,6 +109,18 @@ data class Exercise(
     /** Query whose result is shown as a table of data to work with. */
     val data: String = "",
     val chart: ChartSpec? = null,
+    /** "dax": the matrix's row field, the filters on the visual and the measures the model already has. */
+    val rows: String = "",
+    val filters: List<VisualFilter> = emptyList(),
+    val measures: List<MeasureSource> = emptyList(),
+    /** "build": the boxes, the accepted combinations (the first is shown as the solution) and an optional preview. */
+    val slots: List<Slot> = emptyList(),
+    val answers: List<List<Int>> = emptyList(),
+    val preview: Preview? = null,
+    /** "order": the steps in a right order, other right orders and the order shown at the start. */
+    val steps: List<Step> = emptyList(),
+    val orders: List<List<Int>> = emptyList(),
+    val start: List<Int> = emptyList(),
 ) {
     fun assemble(filled: List<String>): String {
         val parts = template.split("___")
@@ -93,10 +132,20 @@ data class Exercise(
         }
     }
 
+    /** A "build" or "order" answer (indices joined by commas) in words. */
+    fun describe(answer: String): String {
+        val chosen = Steps.indices(answer)
+        return if (type == ExerciseType.build) {
+            slots.indices.joinToString("\n") { "${slots[it].label}: ${slots[it].options.getOrNull(chosen.getOrElse(it) { -1 })?.text ?: "-"}" }
+        } else chosen.mapNotNull(steps::getOrNull).mapIndexed { i, step -> "${i + 1}. ${step.text}" }.joinToString("\n")
+    }
+
     /** The reference answer as text, for "show solution" and exam review. */
     val answerText: String
         get() = when (type) {
             ExerciseType.choice -> options.first { it.correct }.text
+            ExerciseType.build -> describe(answers[0].joinToString(","))
+            ExerciseType.order -> describe(steps.indices.joinToString(","))
             ExerciseType.number -> Numbers.format(answer!!) + when (unit) {
                 "" -> ""
                 "%" -> "%"
@@ -107,7 +156,7 @@ data class Exercise(
 }
 
 @Serializable
-data class Card(val text: String, val example: String, val note: String = "")
+data class Card(val text: String, val example: String = "", val note: String = "")
 
 @Serializable
 data class CourseUnit(
@@ -119,6 +168,8 @@ data class CourseUnit(
     val track: String = Track.SQL,
     /** Shown as a quiet note; never a lock. */
     val advice: String = "",
+    /** Steps to try the same thing in Power BI Desktop. */
+    val tryIt: List<String> = emptyList(),
 )
 
 @Serializable

@@ -10,6 +10,8 @@ export interface WorkerLike {
   terminate(): void;
 }
 
+export const DAX_TIMEOUT_MS = 12_000;
+
 /**
  * Sends one request at a time to a worker. A request that takes too long is a runaway query:
  * the worker is terminated, a new one is started and the request resolves as timed out.
@@ -59,13 +61,15 @@ export class Runner {
 
   private async send<R extends Request>(request: R): Promise<Response<R>> {
     await this.start();
+    // A measure is evaluated on every variant and bounds its own work, so it gets longer than one query.
+    const limit = request.kind === 'grade' && request.exercise.type === 'dax' ? Math.max(this.timeoutMs, DAX_TIMEOUT_MS) : this.timeoutMs;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.settle = null;
         this.stop();
         void this.start();
         resolve(timedOut(request) as Response<R>);
-      }, this.timeoutMs);
+      }, limit);
       this.settle = (message) => {
         clearTimeout(timer);
         this.settle = null;

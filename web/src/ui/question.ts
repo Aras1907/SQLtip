@@ -5,9 +5,13 @@ import type { Answer } from '../progress/exams';
 import { add, codeBlock, dialog, fill, h, resultTable, rich } from './dom';
 import { draft, runner, setDraft } from './context';
 import { figures } from './figures';
+import { buildInput, measureContext, orderInput } from './interactive';
 
 const snippets = ['SELECT ', 'FROM ', 'WHERE ', '*', ', ', "'", '(', ')', '=', '<', '>', 'AND ', 'OR ', 'JOIN ', 'ON ',
   'GROUP BY ', 'HAVING ', 'ORDER BY ', 'DESC', 'LIMIT ', 'COUNT(', 'SUM(', '_', '%', ';', '||'];
+
+const daxSnippets = ['SUM(', 'CALCULATE(', 'DIVIDE(', '(', ')', '[', ']', ',', "'", '"', '=', '<', '>', '&&', '||', '+', '-', '*', '/',
+  'VAR ', 'RETURN ', 'COUNTROWS(', 'DISTINCTCOUNT(', 'FILTER(', 'ALL(', 'SUMX(', 'RELATED('];
 
 /** Smart punctuation from keyboards would be a syntax error. */
 function straighten(field: HTMLInputElement | HTMLTextAreaElement) {
@@ -22,7 +26,7 @@ const plain = { autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', 
 
 export interface Editor { el: HTMLElement; area: HTMLTextAreaElement; set(text: string): void }
 
-export function editor(label: string, initial: string, changed: (text: string) => void, run?: () => void): Editor {
+export function editor(label: string, initial: string, changed: (text: string) => void, run?: () => void, dax = false): Editor {
   const area = h('textarea', { ...plain, rows: 6, class: 'sql' });
   area.value = initial;
   const input = () => { straighten(area); changed(area.value); };
@@ -40,14 +44,20 @@ export function editor(label: string, initial: string, changed: (text: string) =
   };
   const el = h('div', { class: 'editor' },
     h('label', {}, h('span', {}, label), area),
-    h('div', { class: 'snippets', role: 'group', 'aria-label': 'Insert SQL' },
-      snippets.map((s) => h('button', { type: 'button', class: 'quiet', onpointerdown: (e: Event) => e.preventDefault(), onclick: () => insert(s) }, s.trim()))),
+    h('div', { class: 'snippets', role: 'group', 'aria-label': dax ? 'Insert DAX' : 'Insert SQL' },
+      (dax ? daxSnippets : snippets).map((s) => h('button', { type: 'button', class: 'quiet', onpointerdown: (e: Event) => e.preventDefault(), onclick: () => insert(s) }, s.trim()))),
     run && h('p', { class: 'small keys' }, 'Ctrl+Enter or Cmd+Enter runs.'),
   );
   return { el, area, set: (text) => { area.value = text; input(); } };
 }
 
-export interface AnswerInput { el: HTMLElement; editor?: Editor; answer(): Answer }
+export interface AnswerInput {
+  el: HTMLElement;
+  editor?: Editor;
+  answer(): Answer;
+  /** Sets the choices of a "build" or "order" question, as indices joined by commas. */
+  pick?(picks: string): void;
+}
 
 export function question(
   key: string,
@@ -60,7 +70,9 @@ export function question(
   let edit: Editor | undefined;
   const gaps: HTMLInputElement[] = [];
   let number: HTMLInputElement | undefined;
-  const answer = (): Answer => ({ text: edit?.area.value ?? number?.value ?? '', blanks: gaps.map((g) => g.value), choice });
+  let interactive: { el: HTMLElement; set(picks: string): void } | undefined;
+  let picks = exercise.type === 'build' || exercise.type === 'order' ? draft(key) ?? initial?.text ?? '' : '';
+  const answer = (): Answer => ({ text: edit?.area.value ?? number?.value ?? picks, blanks: gaps.map((g) => g.value), choice });
   const notify = () => changed?.(answer());
   const el = h('div', { class: 'question' }, h(options.heading ?? 'h2', { class: 'prompt', tabindex: -1 }, rich(exercise.prompt)));
   add(el, figures(exercise));
@@ -77,6 +89,19 @@ export function question(
     edit = editor(exercise.type === 'fix' ? 'Fix this SQL' : 'Your SQL', draft(key) ?? initial?.text ?? exercise.starter ?? '',
       (text) => { setDraft(key, text); notify(); }, run);
     el.append(edit.el);
+  } else if (exercise.type === 'dax') {
+    edit = editor('Your DAX measure', draft(key) ?? initial?.text ?? exercise.starter ?? '', (text) => { setDraft(key, text); notify(); }, run, true);
+    add(el, [measureContext(exercise), edit.el]);
+  } else if (exercise.type === 'build' || exercise.type === 'order') {
+    const changedPicks = (next: string) => {
+      picks = next;
+      setDraft(key, next);
+      // Closes the feedback panel, as typing does.
+      el.dispatchEvent(new Event('input'));
+      notify();
+    };
+    interactive = (exercise.type === 'build' ? buildInput : orderInput)(exercise, picks, changedPicks);
+    el.append(interactive.el);
   } else if (exercise.type === 'blank') {
     el.append(codeBlock(exercise.template!));
     for (let i = 0; i < gapCount; i++) {
@@ -97,7 +122,8 @@ export function question(
         return h('label', { class: 'option' }, radio, h('span', {}, rich(o.text)));
       })));
   }
-  return { el, editor: edit, answer };
+  const made = interactive;
+  return { el, editor: edit, answer, pick: made && ((next) => made.set(next)) };
 }
 
 /** One table of the schema: every row, or the first page of a long table and a button for the rest. */

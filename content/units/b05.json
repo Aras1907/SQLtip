@@ -1,0 +1,131 @@
+{
+ "version": 1,
+ "id": "b05",
+ "track": "powerbi",
+ "title": "First measures",
+ "card": {
+  "text": "A measure is calculated when a visual asks for it, using the filters of that cell. A calculated column is computed row by row on refresh and stored. Use measures to add up, count and divide. `DIVIDE` returns BLANK instead of an error result when the denominator is zero.",
+  "example": "Total Units = SUM(Sales[Quantity])"
+ },
+ "exercises": [
+  {
+   "type": "dax",
+   "prompt": "Write the measure `Total Sales`: the sum of `Sales[Amount]`.",
+   "dataset": "retail",
+   "solution": "Total Sales = SUM(Sales[Amount])",
+   "hint": "`SUM` takes one column, written as `Table[Column]`.",
+   "explain": "One measure works in every visual: each cell filters the rows it adds.",
+   "rows": "Product[Category]",
+   "id": "b05-1"
+  },
+  {
+   "type": "dax",
+   "prompt": "Write the measure `Orders`: the number of rows in the `Sales` table.",
+   "dataset": "retail",
+   "solution": "Orders = COUNTROWS(Sales)",
+   "hint": "One function counts the rows of a table.",
+   "explain": "`COUNTROWS` counts the rows left by the filters.",
+   "rows": "Store[Region]",
+   "mistakes": [
+    {
+     "pattern": "sum\\s*\\(\\s*sales\\[saleid",
+     "feedback": "Adding up IDs gives a meaningless number. Count the rows instead."
+    }
+   ],
+   "id": "b05-2"
+  },
+  {
+   "type": "dax",
+   "prompt": "Write the measure `Buyers`: the number of different customers that appear in `Sales`. Count each customer once.",
+   "dataset": "retail",
+   "solution": "Buyers = DISTINCTCOUNT(Sales[CustomerID])",
+   "hint": "A customer with many orders counts once.",
+   "explain": "`DISTINCTCOUNT` on the fact table's key counts who really bought. Note that the total is not the sum of the rows.",
+   "rows": "Store[Region]",
+   "mistakes": [
+    {
+     "pattern": "countrows\\s*\\(\\s*customer",
+     "feedback": "That counts all customers in the list, including those who never bought."
+    }
+   ],
+   "id": "b05-3"
+  },
+  {
+   "type": "dax",
+   "prompt": "Write the measure `Average Price`: the sum of `Sales[Amount]` divided by the sum of `Sales[Quantity]`. Use `DIVIDE` and do not round.",
+   "dataset": "retail",
+   "solution": "Average Price = DIVIDE(SUM(Sales[Amount]), SUM(Sales[Quantity]))",
+   "hint": "Divide one sum by the other.",
+   "explain": "A ratio of sums, not an average of ratios. It is right at every level, including the total.",
+   "rows": "Product[Product]",
+   "mistakes": [
+    {
+     "pattern": "average\\s*\\(\\s*sales\\[netprice",
+     "feedback": "`AVERAGE` of the price ignores how many units each sale had."
+    }
+   ],
+   "require": {
+    "pattern": "divide\\(",
+    "message": "Use `DIVIDE`, which is safe when the denominator is zero."
+   },
+   "id": "b05-4"
+  },
+  {
+   "type": "dax",
+   "prompt": "Write the measure `Sales per Order`: `[Total Sales]` divided by `[Orders]`. Use `DIVIDE` and do not round.",
+   "dataset": "retail",
+   "solution": "Sales per Order = DIVIDE([Total Sales], [Orders])",
+   "hint": "Refer to a measure by its name in square brackets.",
+   "explain": "Measures can build on measures.",
+   "rows": "Customer[Segment]",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    },
+    {
+     "name": "Orders",
+     "dax": "COUNTROWS(Sales)"
+    }
+   ],
+   "require": {
+    "pattern": "divide\\(",
+    "message": "Use `DIVIDE`, which is safe when the denominator is zero."
+   },
+   "id": "b05-5"
+  },
+  {
+   "type": "choice",
+   "prompt": "Each sale needs a value, `High` or `Low`, that the reader can pick in a slicer. What do you create?",
+   "dataset": "retail",
+   "options": [
+    {
+     "text": "A new relationship",
+     "why": "A relationship connects tables; it creates no values."
+    },
+    {
+     "text": "A visual filter",
+     "why": "A filter cannot create the bands."
+    },
+    {
+     "text": "A calculated column",
+     "why": "Yes. A slicer needs a value stored on each row.",
+     "correct": true
+    },
+    {
+     "text": "A measure",
+     "why": "A measure has no value per row to put in a slicer."
+    }
+   ],
+   "hint": "Slicers list values of a column.",
+   "explain": "Columns group and filter; measures calculate.",
+   "id": "b05-6"
+  }
+ ],
+ "tryIt": [
+  "Select the Sales table, then Modeling > New measure.",
+  "Type `Total Sales = SUM(Sales[Amount])` in the formula bar and press Enter.",
+  "Put `Category` and `Total Sales` into a Matrix visual.",
+  "Add `Orders = COUNTROWS(Sales)` and compare."
+ ]
+}

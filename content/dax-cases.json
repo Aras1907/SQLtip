@@ -1,0 +1,2999 @@
+{
+ "version": 1,
+ "datasets": [
+  {
+   "id": "tiny",
+   "description": "Two tables with blanks.",
+   "schema": "CREATE TABLE Item (ItemID INTEGER PRIMARY KEY, Name TEXT NOT NULL);\nCREATE TABLE Line (LineID INTEGER PRIMARY KEY, ItemID INTEGER NOT NULL REFERENCES Item(ItemID), Qty INTEGER, Price INTEGER NOT NULL);",
+   "data": "INSERT INTO Item VALUES (1, 'Apple'), (2, 'Pear'), (3, 'Plum');\nINSERT INTO Line VALUES (1, 1, 2, 10), (2, 1, NULL, 20), (3, 1, 4, 0), (4, 2, NULL, 5);",
+   "model": {
+    "relationships": [
+     {
+      "from": "Line[ItemID]",
+      "to": "Item[ItemID]"
+     }
+    ]
+   }
+  }
+ ],
+ "cases": [
+  {
+   "id": "sum-total",
+   "dax": "SUM(Sales[Amount])",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [],
+    "total": 291345
+   }
+  },
+  {
+   "id": "sum-by-category",
+   "dax": "Total = SUM ( Sales[Amount] )",
+   "rows": "Product[Category]",
+   "sql": "SELECT p.Category, SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      94455
+     ],
+     [
+      "Kitchen",
+      52289
+     ],
+     [
+      "Office",
+      72531
+     ],
+     [
+      "Outdoor",
+      72070
+     ]
+    ],
+    "total": 291345
+   }
+  },
+  {
+   "id": "sum-by-region",
+   "dax": "SUM(Sales[Amount])",
+   "rows": "Store[Region]",
+   "sql": "SELECT st.Region, SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      "North",
+      101295
+     ],
+     [
+      "South",
+      109606
+     ],
+     [
+      "West",
+      80444
+     ]
+    ],
+    "total": 291345
+   }
+  },
+  {
+   "id": "month-sort-order",
+   "dax": "SUM(Sales[Amount])",
+   "rows": "Dates[Month]",
+   "filters": [
+    {
+     "column": "Dates[Year]",
+     "values": [
+      2025
+     ]
+    }
+   ],
+   "sql": "SELECT d.Month, SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE d.Year=2025 GROUP BY 1 ORDER BY MIN(d.MonthNo)",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE d.Year=2025",
+   "expect": {
+    "rows": [
+     [
+      "Jan",
+      13319
+     ],
+     [
+      "Feb",
+      12919
+     ],
+     [
+      "Mar",
+      13032
+     ],
+     [
+      "Apr",
+      14982
+     ],
+     [
+      "May",
+      13452
+     ],
+     [
+      "Jun",
+      13912
+     ],
+     [
+      "Jul",
+      13719
+     ],
+     [
+      "Aug",
+      15003
+     ],
+     [
+      "Sep",
+      13823
+     ],
+     [
+      "Oct",
+      13041
+     ],
+     [
+      "Nov",
+      14131
+     ],
+     [
+      "Dec",
+      14134
+     ]
+    ],
+    "total": 165467
+   }
+  },
+  {
+   "id": "sum-by-year",
+   "dax": "SUM(Sales[Amount])",
+   "rows": "Dates[Year]",
+   "sql": "SELECT d.Year, SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      2024,
+      125878
+     ],
+     [
+      2025,
+      165467
+     ]
+    ],
+    "total": 291345
+   }
+  },
+  {
+   "id": "average-by-category",
+   "dax": "AVERAGE(Sales[Quantity])",
+   "rows": "Product[Category]",
+   "sql": "SELECT p.Category, AVG(s.Quantity) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT AVG(s.Quantity) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      2.408450704225352
+     ],
+     [
+      "Kitchen",
+      2.3978201634877383
+     ],
+     [
+      "Office",
+      2.389041095890411
+     ],
+     [
+      "Outdoor",
+      2.4049586776859506
+     ]
+    ],
+    "total": 2.4
+   }
+  },
+  {
+   "id": "min-by-product",
+   "dax": "MIN(Sales[NetPrice])",
+   "rows": "Product[Product]",
+   "sql": "SELECT p.Product, MIN(s.NetPrice) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT MIN(s.NetPrice) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      "Backpack",
+      90
+     ],
+     [
+      "Blender",
+      81
+     ],
+     [
+      "Desk Chair",
+      216
+     ],
+     [
+      "Desk Lamp",
+      36
+     ],
+     [
+      "Headphones",
+      72
+     ],
+     [
+      "Kettle",
+      45
+     ],
+     [
+      "Microphone",
+      81
+     ],
+     [
+      "Monitor Arm",
+      63
+     ],
+     [
+      "Speaker",
+      108
+     ],
+     [
+      "Tent",
+      180
+     ],
+     [
+      "Toaster",
+      54
+     ]
+    ],
+    "total": 36
+   }
+  },
+  {
+   "id": "max-by-product",
+   "dax": "MAX(Sales[NetPrice])",
+   "rows": "Product[Product]",
+   "sql": "SELECT p.Product, MAX(s.NetPrice) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT MAX(s.NetPrice) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      "Backpack",
+      100
+     ],
+     [
+      "Blender",
+      90
+     ],
+     [
+      "Desk Chair",
+      240
+     ],
+     [
+      "Desk Lamp",
+      40
+     ],
+     [
+      "Headphones",
+      80
+     ],
+     [
+      "Kettle",
+      50
+     ],
+     [
+      "Microphone",
+      90
+     ],
+     [
+      "Monitor Arm",
+      70
+     ],
+     [
+      "Speaker",
+      120
+     ],
+     [
+      "Tent",
+      200
+     ],
+     [
+      "Toaster",
+      60
+     ]
+    ],
+    "total": 240
+   }
+  },
+  {
+   "id": "countrows-by-segment",
+   "dax": "COUNTROWS(Sales)",
+   "rows": "Customer[Segment]",
+   "sql": "SELECT cu.Segment, COUNT(*) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT COUNT(*) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      "Business",
+      555
+     ],
+     [
+      "Consumer",
+      549
+     ],
+     [
+      "Education",
+      296
+     ]
+    ],
+    "total": 1400
+   }
+  },
+  {
+   "id": "distinct-customers-by-region",
+   "dax": "DISTINCTCOUNT(Sales[CustomerID])",
+   "rows": "Store[Region]",
+   "sql": "SELECT st.Region, COUNT(DISTINCT s.CustomerID) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT COUNT(DISTINCT s.CustomerID) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      "North",
+      38
+     ],
+     [
+      "South",
+      38
+     ],
+     [
+      "West",
+      38
+     ]
+    ],
+    "total": 38
+   }
+  },
+  {
+   "id": "single-direction",
+   "dax": "DISTINCTCOUNT(Product[ProductID])",
+   "rows": "Store[Region]",
+   "sql": "SELECT DISTINCT Region, (SELECT COUNT(*) FROM Product) FROM Store ORDER BY 1",
+   "totalSql": "SELECT COUNT(*) FROM Product",
+   "expect": {
+    "rows": [
+     [
+      "North",
+      12
+     ],
+     [
+      "South",
+      12
+     ],
+     [
+      "West",
+      12
+     ]
+    ],
+    "total": 12
+   }
+  },
+  {
+   "id": "sold-products",
+   "dax": "DISTINCTCOUNT(Sales[ProductID])",
+   "rows": "Product[Category]",
+   "sql": "SELECT p.Category, COUNT(DISTINCT s.ProductID) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT COUNT(DISTINCT s.ProductID) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      3
+     ],
+     [
+      "Kitchen",
+      3
+     ],
+     [
+      "Office",
+      3
+     ],
+     [
+      "Outdoor",
+      2
+     ]
+    ],
+    "total": 11
+   }
+  },
+  {
+   "id": "blank-rows-left-out",
+   "dax": "SUM(Sales[Amount])",
+   "rows": "Product[Product]",
+   "sql": "SELECT p.Product, SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      "Backpack",
+      43030
+     ],
+     [
+      "Blender",
+      13401
+     ],
+     [
+      "Desk Chair",
+      35376
+     ],
+     [
+      "Desk Lamp",
+      17212
+     ],
+     [
+      "Headphones",
+      46224
+     ],
+     [
+      "Kettle",
+      21650
+     ],
+     [
+      "Microphone",
+      12843
+     ],
+     [
+      "Monitor Arm",
+      19943
+     ],
+     [
+      "Speaker",
+      35388
+     ],
+     [
+      "Tent",
+      29040
+     ],
+     [
+      "Toaster",
+      17238
+     ]
+    ],
+    "total": 291345
+   }
+  },
+  {
+   "id": "store-not-open-yet",
+   "dax": "SUM(Sales[Amount])",
+   "rows": "Store[Store]",
+   "filters": [
+    {
+     "column": "Dates[Year]",
+     "values": [
+      2024
+     ]
+    }
+   ],
+   "sql": "SELECT st.Store, SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE d.Year=2024 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE d.Year=2024",
+   "expect": {
+    "rows": [
+     [
+      "Harbour",
+      24624
+     ],
+     [
+      "Northgate",
+      24691
+     ],
+     [
+      "Old Town",
+      24762
+     ],
+     [
+      "Parkside",
+      27504
+     ],
+     [
+      "Riverside",
+      24297
+     ]
+    ],
+    "total": 125878
+   }
+  },
+  {
+   "id": "count-dimension",
+   "dax": "COUNTROWS(Product)",
+   "rows": "Product[Category]",
+   "sql": "SELECT Category, COUNT(*) FROM Product GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT COUNT(*) FROM Product",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      3
+     ],
+     [
+      "Kitchen",
+      3
+     ],
+     [
+      "Office",
+      3
+     ],
+     [
+      "Outdoor",
+      3
+     ]
+    ],
+    "total": 12
+   }
+  },
+  {
+   "id": "filtered-dimension",
+   "dax": "COUNTROWS(FILTER(Product, Product[ListPrice] > 100))",
+   "rows": "Product[Category]",
+   "sql": "SELECT Category, COUNT(*) FROM Product WHERE ListPrice>100 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT COUNT(*) FROM Product WHERE ListPrice>100",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      1
+     ],
+     [
+      "Office",
+      1
+     ],
+     [
+      "Outdoor",
+      2
+     ]
+    ],
+    "total": 4
+   }
+  },
+  {
+   "id": "average-price",
+   "dax": "DIVIDE(SUM(Sales[Amount]), SUM(Sales[Quantity]))",
+   "rows": "Product[Category]",
+   "sql": "SELECT p.Category, 1.0*SUM(s.Amount)/SUM(s.Quantity) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT 1.0*SUM(s.Amount)/SUM(s.Quantity) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      92.06140350877193
+     ],
+     [
+      "Kitchen",
+      59.419318181818184
+     ],
+     [
+      "Office",
+      83.17775229357798
+     ],
+     [
+      "Outdoor",
+      123.83161512027492
+     ]
+    ],
+    "total": 86.70982142857143
+   }
+  },
+  {
+   "id": "divide-by-zero",
+   "dax": "DIVIDE(1, 0)",
+   "note": "DIVIDE returns BLANK for a zero denominator",
+   "expect": {
+    "rows": [],
+    "total": null
+   }
+  },
+  {
+   "id": "divide-by-blank",
+   "dax": "DIVIDE(1, BLANK())",
+   "note": "and for a BLANK denominator",
+   "expect": {
+    "rows": [],
+    "total": null
+   }
+  },
+  {
+   "id": "divide-alternate",
+   "dax": "DIVIDE(1, 0, -1)",
+   "note": "the third argument replaces BLANK",
+   "expect": {
+    "rows": [],
+    "total": -1
+   }
+  },
+  {
+   "id": "divide-blank-numerator",
+   "dax": "DIVIDE(BLANK(), 4)",
+   "note": "BLANK divided by 4",
+   "expect": {
+    "rows": [],
+    "total": null
+   }
+  },
+  {
+   "id": "slash-by-zero",
+   "dax": "1 / 0",
+   "note": "the / operator does not guard against zero",
+   "expect": {
+    "rows": [],
+    "total": "Infinity"
+   }
+  },
+  {
+   "id": "blank-plus",
+   "dax": "BLANK() + 5",
+   "note": "BLANK adds as zero",
+   "expect": {
+    "rows": [],
+    "total": 5
+   }
+  },
+  {
+   "id": "blank-minus",
+   "dax": "5 - BLANK()",
+   "note": "BLANK subtracts as zero",
+   "expect": {
+    "rows": [],
+    "total": 5
+   }
+  },
+  {
+   "id": "blank-times",
+   "dax": "BLANK() * 5",
+   "note": "BLANK times anything is BLANK",
+   "expect": {
+    "rows": [],
+    "total": null
+   }
+  },
+  {
+   "id": "blank-over",
+   "dax": "BLANK() / 5",
+   "note": "BLANK divided is BLANK",
+   "expect": {
+    "rows": [],
+    "total": null
+   }
+  },
+  {
+   "id": "over-blank",
+   "dax": "5 / BLANK()",
+   "note": "dividing by BLANK is dividing by zero",
+   "expect": {
+    "rows": [],
+    "total": "Infinity"
+   }
+  },
+  {
+   "id": "blank-negated",
+   "dax": "-BLANK()",
+   "note": "the sign of BLANK is BLANK",
+   "expect": {
+    "rows": [],
+    "total": null
+   }
+  },
+  {
+   "id": "blank-equals-zero",
+   "dax": "BLANK() = 0",
+   "note": "= treats BLANK as 0",
+   "expect": {
+    "rows": [],
+    "total": true
+   }
+  },
+  {
+   "id": "blank-strict-equals",
+   "dax": "BLANK() == 0",
+   "note": "== does not",
+   "expect": {
+    "rows": [],
+    "total": false
+   }
+  },
+  {
+   "id": "blank-equals-empty-text",
+   "dax": "BLANK() = \"\"",
+   "note": "= treats BLANK as an empty text",
+   "expect": {
+    "rows": [],
+    "total": true
+   }
+  },
+  {
+   "id": "if-without-else",
+   "dax": "IF(1 > 2, 5)",
+   "note": "IF without a third argument gives BLANK",
+   "expect": {
+    "rows": [],
+    "total": null
+   }
+  },
+  {
+   "id": "precedence",
+   "dax": "2 + 3 * 4 ^ 2",
+   "note": "power, then times, then plus",
+   "expect": {
+    "rows": [],
+    "total": 50
+   }
+  },
+  {
+   "id": "power-before-sign",
+   "dax": "-2 ^ 2",
+   "note": "^ binds tighter than the sign",
+   "expect": {
+    "rows": [],
+    "total": -4
+   }
+  },
+  {
+   "id": "comments",
+   "dax": "// first\n1 + /* two */ 2 -- three",
+   "note": "all three comment forms",
+   "expect": {
+    "rows": [],
+    "total": 3
+   }
+  },
+  {
+   "id": "logic",
+   "dax": "IF(TRUE() && NOT(FALSE) || 1 = 2, 1, 0)",
+   "note": "logical operators",
+   "expect": {
+    "rows": [],
+    "total": 1
+   }
+  },
+  {
+   "id": "no-name-needed",
+   "dax": "Price check = 2 * 21",
+   "note": "a name is allowed",
+   "expect": {
+    "rows": [],
+    "total": 42
+   }
+  },
+  {
+   "id": "text-ignores-case",
+   "dax": "CALCULATE(COUNTROWS(Product), Product[Category] = \"AUDIO\")",
+   "totalSql": "SELECT COUNT(*) FROM Product WHERE Category='Audio'",
+   "expect": {
+    "rows": [],
+    "total": 3
+   }
+  },
+  {
+   "id": "empty-sum-is-blank",
+   "dax": "CALCULATE(SUM(Sales[Amount]), Product[Product] = \"Camp Stove\")",
+   "note": "Camp Stove was never sold",
+   "expect": {
+    "rows": [],
+    "total": null
+   }
+  },
+  {
+   "id": "empty-count-is-blank",
+   "dax": "CALCULATE(COUNTROWS(Sales), Product[Product] = \"Camp Stove\")",
+   "note": "COUNTROWS of nothing is BLANK",
+   "expect": {
+    "rows": [],
+    "total": null
+   }
+  },
+  {
+   "id": "isblank-empty",
+   "dax": "CALCULATE(ISBLANK(SUM(Sales[Amount])), Product[Product] = \"Camp Stove\")",
+   "note": "ISBLANK sees it",
+   "expect": {
+    "rows": [],
+    "total": true
+   }
+  },
+  {
+   "id": "average-skips-blank",
+   "dax": "AVERAGE(Line[Qty])",
+   "note": "(2 + 4) / 2",
+   "dataset": "tiny",
+   "rows": "Item[Name]",
+   "expect": {
+    "rows": [
+     [
+      "Apple",
+      3
+     ]
+    ],
+    "total": 3
+   }
+  },
+  {
+   "id": "countrows-counts-blank",
+   "dax": "COUNTROWS(Line)",
+   "note": "all four lines",
+   "dataset": "tiny",
+   "rows": "Item[Name]",
+   "expect": {
+    "rows": [
+     [
+      "Apple",
+      3
+     ],
+     [
+      "Pear",
+      1
+     ]
+    ],
+    "total": 4
+   }
+  },
+  {
+   "id": "distinctcount-counts-blank",
+   "dax": "DISTINCTCOUNT(Line[Qty])",
+   "note": "2, BLANK and 4",
+   "dataset": "tiny",
+   "rows": "Item[Name]",
+   "expect": {
+    "rows": [
+     [
+      "Apple",
+      3
+     ],
+     [
+      "Pear",
+      1
+     ]
+    ],
+    "total": 3
+   }
+  },
+  {
+   "id": "sumx-with-blanks",
+   "dax": "SUMX(Line, Line[Qty] * Line[Price])",
+   "note": "2*10 + BLANK + 4*0 + BLANK",
+   "dataset": "tiny",
+   "rows": "Item[Name]",
+   "expect": {
+    "rows": [
+     [
+      "Apple",
+      20
+     ]
+    ],
+    "total": 20
+   }
+  },
+  {
+   "id": "averagex-skips-blank",
+   "dax": "AVERAGEX(Line, Line[Qty] * Line[Price])",
+   "note": "(20 + 0) / 2; BLANK results are not counted",
+   "dataset": "tiny",
+   "expect": {
+    "rows": [],
+    "total": 10
+   }
+  },
+  {
+   "id": "all-blank-is-blank",
+   "dax": "SUM(Line[Qty])",
+   "note": "Pear has only a BLANK quantity, so its row is left out",
+   "dataset": "tiny",
+   "rows": "Item[Name]",
+   "expect": {
+    "rows": [
+     [
+      "Apple",
+      6
+     ]
+    ],
+    "total": 6
+   }
+  },
+  {
+   "id": "calculate-adds-filter",
+   "dax": "CALCULATE(SUM(Sales[Amount]), Store[Region] = \"North\")",
+   "rows": "Product[Category]",
+   "sql": "SELECT p.Category, SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE st.Region='North' GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE st.Region='North'",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      32505
+     ],
+     [
+      "Kitchen",
+      18343
+     ],
+     [
+      "Office",
+      23217
+     ],
+     [
+      "Outdoor",
+      27230
+     ]
+    ],
+    "total": 101295
+   }
+  },
+  {
+   "id": "calculate-replaces-filter",
+   "dax": "CALCULATE(SUM(Sales[Amount]), Product[Category] = \"Audio\")",
+   "rows": "Product[Category]",
+   "sql": "SELECT Category, (SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE p.Category='Audio') FROM Product GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE p.Category='Audio'",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      94455
+     ],
+     [
+      "Kitchen",
+      94455
+     ],
+     [
+      "Office",
+      94455
+     ],
+     [
+      "Outdoor",
+      94455
+     ]
+    ],
+    "total": 94455
+   }
+  },
+  {
+   "id": "keepfilters",
+   "dax": "CALCULATE(SUM(Sales[Amount]), KEEPFILTERS(Product[Category] = \"Audio\"))",
+   "rows": "Product[Category]",
+   "sql": "SELECT p.Category, SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE p.Category='Audio' GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE p.Category='Audio'",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      94455
+     ]
+    ],
+    "total": 94455
+   }
+  },
+  {
+   "id": "share-with-all-column",
+   "dax": "DIVIDE([Total Sales], CALCULATE([Total Sales], ALL(Product[Category])))",
+   "rows": "Product[Category]",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "sql": "SELECT p.Category, 1.0*SUM(s.Amount)/(SELECT SUM(Amount) FROM Sales) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT 1.0",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      0.32420326417134326
+     ],
+     [
+      "Kitchen",
+      0.1794745061696614
+     ],
+     [
+      "Office",
+      0.24895227307830922
+     ],
+     [
+      "Outdoor",
+      0.24736995658068614
+     ]
+    ],
+    "total": 1.0
+   }
+  },
+  {
+   "id": "share-with-all-table",
+   "dax": "DIVIDE([Total Sales], CALCULATE([Total Sales], ALL(Product)))",
+   "rows": "Product[Product]",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "sql": "SELECT p.Product, 1.0*SUM(s.Amount)/(SELECT SUM(Amount) FROM Sales) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT 1.0",
+   "expect": {
+    "rows": [
+     [
+      "Backpack",
+      0.14769431430091473
+     ],
+     [
+      "Blender",
+      0.0459970138495598
+     ],
+     [
+      "Desk Chair",
+      0.12142305514081243
+     ],
+     [
+      "Desk Lamp",
+      0.05907772572036589
+     ],
+     [
+      "Headphones",
+      0.15865726200895844
+     ],
+     [
+      "Kettle",
+      0.0743105253222125
+     ],
+     [
+      "Microphone",
+      0.04408175873963857
+     ],
+     [
+      "Monitor Arm",
+      0.0684514922171309
+     ],
+     [
+      "Speaker",
+      0.12146424342274623
+     ],
+     [
+      "Tent",
+      0.09967564227977141
+     ],
+     [
+      "Toaster",
+      0.0591669669978891
+     ]
+    ],
+    "total": 1.0
+   }
+  },
+  {
+   "id": "share-with-removefilters",
+   "dax": "DIVIDE([Total Sales], CALCULATE([Total Sales], REMOVEFILTERS(Product)))",
+   "rows": "Product[Product]",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "sql": "SELECT p.Product, 1.0*SUM(s.Amount)/(SELECT SUM(Amount) FROM Sales) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT 1.0",
+   "expect": {
+    "rows": [
+     [
+      "Backpack",
+      0.14769431430091473
+     ],
+     [
+      "Blender",
+      0.0459970138495598
+     ],
+     [
+      "Desk Chair",
+      0.12142305514081243
+     ],
+     [
+      "Desk Lamp",
+      0.05907772572036589
+     ],
+     [
+      "Headphones",
+      0.15865726200895844
+     ],
+     [
+      "Kettle",
+      0.0743105253222125
+     ],
+     [
+      "Microphone",
+      0.04408175873963857
+     ],
+     [
+      "Monitor Arm",
+      0.0684514922171309
+     ],
+     [
+      "Speaker",
+      0.12146424342274623
+     ],
+     [
+      "Tent",
+      0.09967564227977141
+     ],
+     [
+      "Toaster",
+      0.0591669669978891
+     ]
+    ],
+    "total": 1.0
+   }
+  },
+  {
+   "id": "removing-another-column",
+   "dax": "CALCULATE(SUM(Sales[Amount]), REMOVEFILTERS(Product[Category]))",
+   "rows": "Product[Product]",
+   "sql": "SELECT p.Product, SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      "Backpack",
+      43030
+     ],
+     [
+      "Blender",
+      13401
+     ],
+     [
+      "Desk Chair",
+      35376
+     ],
+     [
+      "Desk Lamp",
+      17212
+     ],
+     [
+      "Headphones",
+      46224
+     ],
+     [
+      "Kettle",
+      21650
+     ],
+     [
+      "Microphone",
+      12843
+     ],
+     [
+      "Monitor Arm",
+      19943
+     ],
+     [
+      "Speaker",
+      35388
+     ],
+     [
+      "Tent",
+      29040
+     ],
+     [
+      "Toaster",
+      17238
+     ]
+    ],
+    "total": 291345
+   }
+  },
+  {
+   "id": "all-on-unrelated-column",
+   "dax": "CALCULATE(SUM(Sales[Amount]), ALL(Product[Category]))",
+   "rows": "Store[Region]",
+   "sql": "SELECT st.Region, SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      "North",
+      101295
+     ],
+     [
+      "South",
+      109606
+     ],
+     [
+      "West",
+      80444
+     ]
+    ],
+    "total": 291345
+   }
+  },
+  {
+   "id": "removefilters-everything",
+   "dax": "CALCULATE(COUNTROWS(Sales), REMOVEFILTERS())",
+   "rows": "Store[Region]",
+   "sql": "SELECT DISTINCT Region, (SELECT COUNT(*) FROM Sales) FROM Store ORDER BY 1",
+   "totalSql": "SELECT COUNT(*) FROM Sales",
+   "expect": {
+    "rows": [
+     [
+      "North",
+      1400
+     ],
+     [
+      "South",
+      1400
+     ],
+     [
+      "West",
+      1400
+     ]
+    ],
+    "total": 1400
+   }
+  },
+  {
+   "id": "two-filters",
+   "dax": "CALCULATE(SUM(Sales[Amount]), Store[Region] = \"North\", Product[Category] = \"Audio\")",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE st.Region='North' AND p.Category='Audio'",
+   "expect": {
+    "rows": [],
+    "total": 32505
+   }
+  },
+  {
+   "id": "in-list",
+   "dax": "CALCULATE(SUM(Sales[Amount]), Store[Region] IN {\"North\", \"South\"})",
+   "rows": "Product[Category]",
+   "sql": "SELECT p.Category, SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE st.Region IN ('North','South') GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE st.Region IN ('North','South')",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      66271
+     ],
+     [
+      "Kitchen",
+      36199
+     ],
+     [
+      "Office",
+      55561
+     ],
+     [
+      "Outdoor",
+      52870
+     ]
+    ],
+    "total": 210901
+   }
+  },
+  {
+   "id": "or-on-one-column",
+   "dax": "CALCULATE(SUM(Sales[Amount]), Store[Region] = \"North\" || Store[Region] = \"West\")",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE st.Region IN ('North','West')",
+   "expect": {
+    "rows": [],
+    "total": 181739
+   }
+  },
+  {
+   "id": "not-in",
+   "dax": "CALCULATE(SUM(Sales[Amount]), NOT Store[Region] IN {\"North\"})",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE st.Region<>'North'",
+   "expect": {
+    "rows": [],
+    "total": 190050
+   }
+  },
+  {
+   "id": "filter-fact",
+   "dax": "CALCULATE(SUM(Sales[Amount]), FILTER(Sales, Sales[Quantity] >= 3))",
+   "rows": "Product[Category]",
+   "sql": "SELECT p.Category, SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE s.Quantity>=3 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE s.Quantity>=3",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      67248
+     ],
+     [
+      "Kitchen",
+      36832
+     ],
+     [
+      "Office",
+      50739
+     ],
+     [
+      "Outdoor",
+      50970
+     ]
+    ],
+    "total": 205789
+   }
+  },
+  {
+   "id": "filter-all-dimension-replaces",
+   "dax": "CALCULATE(SUM(Sales[Amount]), FILTER(ALL(Product), Product[ListPrice] > 100))",
+   "rows": "Product[Category]",
+   "sql": "SELECT Category, (SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE p.ListPrice>100) FROM Product GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE p.ListPrice>100",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      99804
+     ],
+     [
+      "Kitchen",
+      99804
+     ],
+     [
+      "Office",
+      99804
+     ],
+     [
+      "Outdoor",
+      99804
+     ]
+    ],
+    "total": 99804
+   }
+  },
+  {
+   "id": "filter-dimension-keeps",
+   "dax": "CALCULATE(SUM(Sales[Amount]), FILTER(Product, Product[ListPrice] > 100))",
+   "rows": "Product[Category]",
+   "sql": "SELECT p.Category, SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE p.ListPrice>100 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE p.ListPrice>100",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      35388
+     ],
+     [
+      "Office",
+      35376
+     ],
+     [
+      "Outdoor",
+      29040
+     ]
+    ],
+    "total": 99804
+   }
+  },
+  {
+   "id": "all-fact-removes-dimensions",
+   "dax": "CALCULATE(COUNTROWS(Sales), ALL(Sales))",
+   "rows": "Product[Category]",
+   "sql": "SELECT DISTINCT Category, (SELECT COUNT(*) FROM Sales) FROM Product ORDER BY 1",
+   "totalSql": "SELECT COUNT(*) FROM Sales",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      1400
+     ],
+     [
+      "Kitchen",
+      1400
+     ],
+     [
+      "Office",
+      1400
+     ],
+     [
+      "Outdoor",
+      1400
+     ]
+    ],
+    "total": 1400
+   }
+  },
+  {
+   "id": "expanded-table",
+   "dax": "CALCULATE(DISTINCTCOUNT(Product[ProductID]), FILTER(Sales, Sales[Quantity] = 4))",
+   "rows": "Store[Region]",
+   "sql": "SELECT st.Region, COUNT(DISTINCT s.ProductID) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE s.Quantity=4 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT COUNT(DISTINCT s.ProductID) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE s.Quantity=4",
+   "expect": {
+    "rows": [
+     [
+      "North",
+      11
+     ],
+     [
+      "South",
+      11
+     ],
+     [
+      "West",
+      11
+     ]
+    ],
+    "total": 11
+   }
+  },
+  {
+   "id": "table-as-filter",
+   "dax": "CALCULATE(COUNTROWS(Customer), Sales)",
+   "rows": "Store[Region]",
+   "sql": "SELECT st.Region, COUNT(DISTINCT s.CustomerID) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT COUNT(DISTINCT s.CustomerID) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      "North",
+      38
+     ],
+     [
+      "South",
+      38
+     ],
+     [
+      "West",
+      38
+     ]
+    ],
+    "total": 38
+   }
+  },
+  {
+   "id": "calculate-transition-only",
+   "dax": "SUMX(VALUES(Product[Category]), CALCULATE(DISTINCTCOUNT(Sales[CustomerID])))",
+   "totalSql": "SELECT SUM(n) FROM (SELECT COUNT(DISTINCT s.CustomerID) n FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date GROUP BY p.Category)",
+   "expect": {
+    "rows": [],
+    "total": 152
+   }
+  },
+  {
+   "id": "sumx",
+   "dax": "SUMX(Sales, Sales[Quantity] * Sales[NetPrice])",
+   "rows": "Product[Category]",
+   "sql": "SELECT p.Category, SUM(s.Quantity*s.NetPrice) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Quantity*s.NetPrice) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      94455
+     ],
+     [
+      "Kitchen",
+      52289
+     ],
+     [
+      "Office",
+      72531
+     ],
+     [
+      "Outdoor",
+      72070
+     ]
+    ],
+    "total": 291345
+   }
+  },
+  {
+   "id": "related-cost",
+   "dax": "SUMX(Sales, Sales[Quantity] * RELATED(Product[UnitCost]))",
+   "rows": "Product[Category]",
+   "sql": "SELECT p.Category, SUM(s.Quantity*p.UnitCost) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Quantity*p.UnitCost) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      55780
+     ],
+     [
+      "Kitchen",
+      31630
+     ],
+     [
+      "Office",
+      41130
+     ],
+     [
+      "Outdoor",
+      40860
+     ]
+    ],
+    "total": 169400
+   }
+  },
+  {
+   "id": "margin",
+   "dax": "SUMX(Sales, Sales[Quantity] * (Sales[NetPrice] - RELATED(Product[UnitCost])))",
+   "rows": "Store[Region]",
+   "sql": "SELECT st.Region, SUM(s.Quantity*(s.NetPrice-p.UnitCost)) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Quantity*(s.NetPrice-p.UnitCost)) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      "North",
+      41700
+     ],
+     [
+      "South",
+      45956
+     ],
+     [
+      "West",
+      34289
+     ]
+    ],
+    "total": 121945
+   }
+  },
+  {
+   "id": "average-of-months",
+   "dax": "AVERAGEX(VALUES(Dates[YearMonth]), [Total Sales])",
+   "rows": "Product[Category]",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "sql": "SELECT Category, AVG(v) FROM (SELECT p.Category, d.YearMonth, SUM(s.Amount) v FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date GROUP BY 1,2) GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT AVG(v) FROM (SELECT d.YearMonth, SUM(s.Amount) v FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date GROUP BY 1)",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      3935.625
+     ],
+     [
+      "Kitchen",
+      2178.7083333333335
+     ],
+     [
+      "Office",
+      3022.125
+     ],
+     [
+      "Outdoor",
+      3002.9166666666665
+     ]
+    ],
+    "total": 12139.375
+   }
+  },
+  {
+   "id": "average-per-buyer",
+   "dax": "AVERAGEX(Customer, [Total Sales])",
+   "rows": "Customer[Segment]",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "sql": "SELECT Segment, AVG(v) FROM (SELECT cu.Segment, s.CustomerID, SUM(s.Amount) v FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date GROUP BY 1,2) GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT AVG(v) FROM (SELECT s.CustomerID, SUM(s.Amount) v FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date GROUP BY 1)",
+   "expect": {
+    "rows": [
+     [
+      "Business",
+      7594.933333333333
+     ],
+     [
+      "Consumer",
+      7654.533333333334
+     ],
+     [
+      "Education",
+      7825.375
+     ]
+    ],
+    "total": 7666.973684210527
+   }
+  },
+  {
+   "id": "sum-over-stores",
+   "dax": "SUMX(Store, [Total Sales])",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [],
+    "total": 291345
+   }
+  },
+  {
+   "id": "no-transition-without-calculate",
+   "dax": "SUMX(VALUES(Product[Category]), DISTINCTCOUNT(Sales[CustomerID]))",
+   "totalSql": "SELECT 4*COUNT(DISTINCT CustomerID) FROM Sales",
+   "expect": {
+    "rows": [],
+    "total": 152
+   }
+  },
+  {
+   "id": "transition-with-measure",
+   "dax": "SUMX(VALUES(Product[Category]), [Buyers])",
+   "measures": [
+    {
+     "name": "Buyers",
+     "dax": "DISTINCTCOUNT(Sales[CustomerID])"
+    }
+   ],
+   "totalSql": "SELECT SUM(n) FROM (SELECT COUNT(DISTINCT s.CustomerID) n FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date GROUP BY p.Category)",
+   "expect": {
+    "rows": [],
+    "total": 152
+   }
+  },
+  {
+   "id": "transition-on-fact-rows",
+   "dax": "SUMX(Sales, [Total Sales])",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [],
+    "total": 291345
+   }
+  },
+  {
+   "id": "count-big-customers",
+   "dax": "COUNTROWS(FILTER(Customer, [Total Sales] > 9000))",
+   "rows": "Customer[Segment]",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "sql": "SELECT Segment, COUNT(*) FROM (SELECT cu.Segment, s.CustomerID FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date GROUP BY 1,2 HAVING SUM(s.Amount)>9000) GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT COUNT(*) FROM (SELECT CustomerID FROM Sales GROUP BY 1 HAVING SUM(Amount)>9000)",
+   "expect": {
+    "rows": [
+     [
+      "Education",
+      1
+     ]
+    ],
+    "total": 1
+   }
+  },
+  {
+   "id": "rankx",
+   "dax": "RANKX(ALL(Product[Product]), [Total Sales])",
+   "rows": "Product[Product]",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "sql": "SELECT Product, RANK() OVER (ORDER BY v DESC) FROM (SELECT p.Product, COALESCE(SUM(s.Amount), 0) v FROM Product p LEFT JOIN Sales s USING(ProductID) GROUP BY 1) ORDER BY 1",
+   "totalSql": "SELECT 1",
+   "expect": {
+    "rows": [
+     [
+      "Backpack",
+      2
+     ],
+     [
+      "Blender",
+      10
+     ],
+     [
+      "Camp Stove",
+      12
+     ],
+     [
+      "Desk Chair",
+      4
+     ],
+     [
+      "Desk Lamp",
+      9
+     ],
+     [
+      "Headphones",
+      1
+     ],
+     [
+      "Kettle",
+      6
+     ],
+     [
+      "Microphone",
+      11
+     ],
+     [
+      "Monitor Arm",
+      7
+     ],
+     [
+      "Speaker",
+      3
+     ],
+     [
+      "Tent",
+      5
+     ],
+     [
+      "Toaster",
+      8
+     ]
+    ],
+    "total": 1
+   }
+  },
+  {
+   "id": "rankx-ascending",
+   "dax": "RANKX(ALL(Product[Category]), [Total Sales], , ASC)",
+   "rows": "Product[Category]",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "sql": "SELECT Category, RANK() OVER (ORDER BY v) FROM (SELECT p.Category, SUM(s.Amount) v FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date GROUP BY 1) ORDER BY 1",
+   "totalSql": "SELECT 5",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      4
+     ],
+     [
+      "Kitchen",
+      1
+     ],
+     [
+      "Office",
+      3
+     ],
+     [
+      "Outdoor",
+      2
+     ]
+    ],
+    "total": 5
+   }
+  },
+  {
+   "id": "variable-keeps-its-value",
+   "dax": "VAR x = SUM(Sales[Amount]) RETURN CALCULATE(x, Product[Category] = \"Audio\")",
+   "rows": "Product[Category]",
+   "sql": "SELECT p.Category, SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      94455
+     ],
+     [
+      "Kitchen",
+      52289
+     ],
+     [
+      "Office",
+      72531
+     ],
+     [
+      "Outdoor",
+      72070
+     ]
+    ],
+    "total": 291345
+   }
+  },
+  {
+   "id": "variables",
+   "dax": "VAR Sales25 = CALCULATE([Total Sales], Dates[Year] = 2025) VAR Sales24 = CALCULATE([Total Sales], Dates[Year] = 2024) RETURN DIVIDE(Sales25 - Sales24, Sales24)",
+   "rows": "Store[Region]",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "sql": "SELECT st.Region, 1.0*(SUM(CASE WHEN d.Year=2025 THEN s.Amount ELSE 0 END)-SUM(CASE WHEN d.Year=2024 THEN s.Amount ELSE 0 END))/SUM(CASE WHEN d.Year=2024 THEN s.Amount ELSE 0 END) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT 1.0*(SUM(CASE WHEN d.Year=2025 THEN s.Amount ELSE 0 END)-SUM(CASE WHEN d.Year=2024 THEN s.Amount ELSE 0 END))/SUM(CASE WHEN d.Year=2024 THEN s.Amount ELSE 0 END) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date",
+   "expect": {
+    "rows": [
+     [
+      "North",
+      0.06775128602923165
+     ],
+     [
+      "South",
+      0.21937391163487627
+     ],
+     [
+      "West",
+      0.9248109365910413
+     ]
+    ],
+    "total": 0.3145029314097777
+   }
+  },
+  {
+   "id": "variable-in-filter",
+   "dax": "VAR top_price = MAX(Product[ListPrice]) RETURN CALCULATE(SUM(Sales[Amount]), Product[ListPrice] = top_price)",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE p.ListPrice=240",
+   "expect": {
+    "rows": [],
+    "total": 35376
+   }
+  },
+  {
+   "id": "hasonevalue",
+   "dax": "IF(HASONEVALUE(Product[Category]), [Total Sales])",
+   "rows": "Product[Category]",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "sql": "SELECT p.Category, SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT NULL",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      94455
+     ],
+     [
+      "Kitchen",
+      52289
+     ],
+     [
+      "Office",
+      72531
+     ],
+     [
+      "Outdoor",
+      72070
+     ]
+    ],
+    "total": null
+   }
+  },
+  {
+   "id": "selectedvalue",
+   "dax": "SELECTEDVALUE(Product[Category], \"Many\")",
+   "rows": "Product[Category]",
+   "sql": "SELECT DISTINCT Category, Category FROM Product ORDER BY 1",
+   "totalSql": "SELECT 'Many'",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      "Audio"
+     ],
+     [
+      "Kitchen",
+      "Kitchen"
+     ],
+     [
+      "Office",
+      "Office"
+     ],
+     [
+      "Outdoor",
+      "Outdoor"
+     ]
+    ],
+    "total": "Many"
+   }
+  },
+  {
+   "id": "switch-true",
+   "dax": "SWITCH(TRUE(), [Total Sales] > 80000, \"High\", [Total Sales] > 60000, \"Mid\", \"Low\")",
+   "rows": "Product[Category]",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "sql": "SELECT p.Category, CASE WHEN SUM(s.Amount)>80000 THEN 'High' WHEN SUM(s.Amount)>60000 THEN 'Mid' ELSE 'Low' END FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT 'High'",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      "High"
+     ],
+     [
+      "Kitchen",
+      "Low"
+     ],
+     [
+      "Office",
+      "Mid"
+     ],
+     [
+      "Outdoor",
+      "Mid"
+     ]
+    ],
+    "total": "High"
+   }
+  },
+  {
+   "id": "switch-values",
+   "dax": "SWITCH(SELECTEDVALUE(Store[Region]), \"North\", 1, \"South\", 2, 0)",
+   "rows": "Store[Region]",
+   "sql": "SELECT DISTINCT Region, CASE Region WHEN 'North' THEN 1 WHEN 'South' THEN 2 ELSE 0 END FROM Store ORDER BY 1",
+   "totalSql": "SELECT 0",
+   "expect": {
+    "rows": [
+     [
+      "North",
+      1
+     ],
+     [
+      "South",
+      2
+     ],
+     [
+      "West",
+      0
+     ]
+    ],
+    "total": 0
+   }
+  },
+  {
+   "id": "totalytd",
+   "dax": "TOTALYTD(SUM(Sales[Amount]), Dates[Date])",
+   "rows": "Dates[Month]",
+   "filters": [
+    {
+     "column": "Dates[Year]",
+     "values": [
+      2025
+     ]
+    }
+   ],
+   "sql": "SELECT d.Month, (SELECT SUM(x.Amount) FROM Sales x WHERE x.Date>='2025-01-01' AND x.Date<=MAX(d.Date)) FROM Dates d WHERE d.Year=2025 GROUP BY 1 ORDER BY MIN(d.MonthNo)",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE d.Year=2025",
+   "expect": {
+    "rows": [
+     [
+      "Jan",
+      13319
+     ],
+     [
+      "Feb",
+      26238
+     ],
+     [
+      "Mar",
+      39270
+     ],
+     [
+      "Apr",
+      54252
+     ],
+     [
+      "May",
+      67704
+     ],
+     [
+      "Jun",
+      81616
+     ],
+     [
+      "Jul",
+      95335
+     ],
+     [
+      "Aug",
+      110338
+     ],
+     [
+      "Sep",
+      124161
+     ],
+     [
+      "Oct",
+      137202
+     ],
+     [
+      "Nov",
+      151333
+     ],
+     [
+      "Dec",
+      165467
+     ]
+    ],
+    "total": 165467
+   }
+  },
+  {
+   "id": "totalytd-restarts-each-year",
+   "dax": "TOTALYTD([Total Sales], Dates[Date])",
+   "rows": "Dates[YearMonth]",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "sql": "SELECT d.YearMonth, (SELECT SUM(x.Amount) FROM Sales x WHERE x.Date>=substr(d.YearMonth,1,4)||'-01-01' AND x.Date<=MAX(d.Date)) FROM Dates d GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE d.Year=2025",
+   "expect": {
+    "rows": [
+     [
+      "2024-01",
+      11299
+     ],
+     [
+      "2024-02",
+      22188
+     ],
+     [
+      "2024-03",
+      31707
+     ],
+     [
+      "2024-04",
+      42354
+     ],
+     [
+      "2024-05",
+      52730
+     ],
+     [
+      "2024-06",
+      62553
+     ],
+     [
+      "2024-07",
+      73421
+     ],
+     [
+      "2024-08",
+      83979
+     ],
+     [
+      "2024-09",
+      93893
+     ],
+     [
+      "2024-10",
+      104599
+     ],
+     [
+      "2024-11",
+      115080
+     ],
+     [
+      "2024-12",
+      125878
+     ],
+     [
+      "2025-01",
+      13319
+     ],
+     [
+      "2025-02",
+      26238
+     ],
+     [
+      "2025-03",
+      39270
+     ],
+     [
+      "2025-04",
+      54252
+     ],
+     [
+      "2025-05",
+      67704
+     ],
+     [
+      "2025-06",
+      81616
+     ],
+     [
+      "2025-07",
+      95335
+     ],
+     [
+      "2025-08",
+      110338
+     ],
+     [
+      "2025-09",
+      124161
+     ],
+     [
+      "2025-10",
+      137202
+     ],
+     [
+      "2025-11",
+      151333
+     ],
+     [
+      "2025-12",
+      165467
+     ]
+    ],
+    "total": 165467
+   }
+  },
+  {
+   "id": "sply-by-month",
+   "dax": "CALCULATE([Total Sales], SAMEPERIODLASTYEAR(Dates[Date]))",
+   "rows": "Dates[YearMonth]",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "sql": "SELECT d.YearMonth, (SELECT SUM(x.Amount) FROM Sales x WHERE substr(x.Date,1,7)=printf('%d-%s', d.Year-1, substr(d.YearMonth,6,2))) FROM Dates d GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE d.Year=2024",
+   "expect": {
+    "rows": [
+     [
+      "2025-01",
+      11299
+     ],
+     [
+      "2025-02",
+      10889
+     ],
+     [
+      "2025-03",
+      9519
+     ],
+     [
+      "2025-04",
+      10647
+     ],
+     [
+      "2025-05",
+      10376
+     ],
+     [
+      "2025-06",
+      9823
+     ],
+     [
+      "2025-07",
+      10868
+     ],
+     [
+      "2025-08",
+      10558
+     ],
+     [
+      "2025-09",
+      9914
+     ],
+     [
+      "2025-10",
+      10706
+     ],
+     [
+      "2025-11",
+      10481
+     ],
+     [
+      "2025-12",
+      10798
+     ]
+    ],
+    "total": 125878
+   }
+  },
+  {
+   "id": "sply-by-year",
+   "dax": "CALCULATE([Total Sales], SAMEPERIODLASTYEAR(Dates[Date]))",
+   "rows": "Dates[Year]",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "sql": "SELECT 2025, (SELECT SUM(Amount) FROM Sales WHERE Date<'2025-01-01')",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE d.Year=2024",
+   "expect": {
+    "rows": [
+     [
+      2025,
+      125878
+     ]
+    ],
+    "total": 125878
+   }
+  },
+  {
+   "id": "sply-leap-february",
+   "dax": "CALCULATE(SUM(Sales[Amount]), SAMEPERIODLASTYEAR(Dates[Date]))",
+   "filters": [
+    {
+     "column": "Dates[YearMonth]",
+     "values": [
+      "2025-02"
+     ]
+    }
+   ],
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE d.Date BETWEEN '2024-02-01' AND '2024-02-29'",
+   "expect": {
+    "rows": [],
+    "total": 10889
+   }
+  },
+  {
+   "id": "sply-filtered-year",
+   "dax": "CALCULATE(SUM(Sales[Amount]), SAMEPERIODLASTYEAR(Dates[Date]))",
+   "rows": "Product[Category]",
+   "filters": [
+    {
+     "column": "Dates[Year]",
+     "values": [
+      2025
+     ]
+    }
+   ],
+   "sql": "SELECT p.Category, SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE d.Year=2024 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE d.Year=2024",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      40379
+     ],
+     [
+      "Kitchen",
+      22705
+     ],
+     [
+      "Office",
+      31414
+     ],
+     [
+      "Outdoor",
+      31380
+     ]
+    ],
+    "total": 125878
+   }
+  },
+  {
+   "id": "dateadd-month-crosses-year",
+   "dax": "CALCULATE([Total Sales], DATEADD(Dates[Date], -1, MONTH))",
+   "rows": "Dates[YearMonth]",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "sql": "SELECT d.YearMonth, (SELECT SUM(x.Amount) FROM Sales x WHERE substr(x.Date,1,7)=substr(date(d.YearMonth||'-01','-1 month'),1,7)) FROM Dates d GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE d.Date<='2025-11-30'",
+   "expect": {
+    "rows": [
+     [
+      "2024-02",
+      11299
+     ],
+     [
+      "2024-03",
+      10889
+     ],
+     [
+      "2024-04",
+      9519
+     ],
+     [
+      "2024-05",
+      10647
+     ],
+     [
+      "2024-06",
+      10376
+     ],
+     [
+      "2024-07",
+      9823
+     ],
+     [
+      "2024-08",
+      10868
+     ],
+     [
+      "2024-09",
+      10558
+     ],
+     [
+      "2024-10",
+      9914
+     ],
+     [
+      "2024-11",
+      10706
+     ],
+     [
+      "2024-12",
+      10481
+     ],
+     [
+      "2025-01",
+      10798
+     ],
+     [
+      "2025-02",
+      13319
+     ],
+     [
+      "2025-03",
+      12919
+     ],
+     [
+      "2025-04",
+      13032
+     ],
+     [
+      "2025-05",
+      14982
+     ],
+     [
+      "2025-06",
+      13452
+     ],
+     [
+      "2025-07",
+      13912
+     ],
+     [
+      "2025-08",
+      13719
+     ],
+     [
+      "2025-09",
+      15003
+     ],
+     [
+      "2025-10",
+      13823
+     ],
+     [
+      "2025-11",
+      13041
+     ],
+     [
+      "2025-12",
+      14131
+     ]
+    ],
+    "total": 277211
+   }
+  },
+  {
+   "id": "dateadd-quarter",
+   "dax": "CALCULATE(SUM(Sales[Amount]), DATEADD(Dates[Date], -1, QUARTER))",
+   "rows": "Dates[Quarter]",
+   "filters": [
+    {
+     "column": "Dates[Year]",
+     "values": [
+      2025
+     ]
+    }
+   ],
+   "sql": "SELECT 'Q1', (SELECT SUM(Amount) FROM Sales WHERE Date BETWEEN '2024-10-01' AND '2024-12-31') UNION ALL SELECT 'Q2', (SELECT SUM(Amount) FROM Sales WHERE Date BETWEEN '2025-01-01' AND '2025-03-31') UNION ALL SELECT 'Q3', (SELECT SUM(Amount) FROM Sales WHERE Date BETWEEN '2025-04-01' AND '2025-06-30') UNION ALL SELECT 'Q4', (SELECT SUM(Amount) FROM Sales WHERE Date BETWEEN '2025-07-01' AND '2025-09-30')",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE d.Date BETWEEN '2024-10-01' AND '2025-09-30'",
+   "expect": {
+    "rows": [
+     [
+      "Q1",
+      31985
+     ],
+     [
+      "Q2",
+      39270
+     ],
+     [
+      "Q3",
+      42346
+     ],
+     [
+      "Q4",
+      42545
+     ]
+    ],
+    "total": 156146
+   }
+  },
+  {
+   "id": "dateadd-forward",
+   "dax": "CALCULATE(SUM(Sales[Amount]), DATEADD(Dates[Date], 1, YEAR))",
+   "rows": "Dates[Year]",
+   "sql": "SELECT 2024, (SELECT SUM(Amount) FROM Sales WHERE Date>='2025-01-01')",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE d.Year=2025",
+   "expect": {
+    "rows": [
+     [
+      2024,
+      165467
+     ]
+    ],
+    "total": 165467
+   }
+  },
+  {
+   "id": "dateadd-days",
+   "dax": "CALCULATE(SUM(Sales[Amount]), DATEADD(Dates[Date], -1, DAY))",
+   "filters": [
+    {
+     "column": "Dates[YearMonth]",
+     "values": [
+      "2025-01"
+     ]
+    }
+   ],
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE d.Date BETWEEN '2024-12-31' AND '2025-01-30'",
+   "expect": {
+    "rows": [],
+    "total": 13279
+   }
+  },
+  {
+   "id": "yoy-growth",
+   "dax": "VAR thisYear = [Total Sales] VAR before = CALCULATE([Total Sales], SAMEPERIODLASTYEAR(Dates[Date])) RETURN DIVIDE(thisYear - before, before)",
+   "rows": "Product[Category]",
+   "filters": [
+    {
+     "column": "Dates[Year]",
+     "values": [
+      2025
+     ]
+    }
+   ],
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "sql": "SELECT p.Category, 1.0*(SUM(CASE WHEN d.Year=2025 THEN s.Amount ELSE 0 END)-SUM(CASE WHEN d.Year=2024 THEN s.Amount ELSE 0 END))/SUM(CASE WHEN d.Year=2024 THEN s.Amount ELSE 0 END) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1 GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT 1.0*(SUM(CASE WHEN d.Year=2025 THEN s.Amount ELSE 0 END)-SUM(CASE WHEN d.Year=2024 THEN s.Amount ELSE 0 END))/SUM(CASE WHEN d.Year=2024 THEN s.Amount ELSE 0 END) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      "Audio",
+      0.3392109760023775
+     ],
+     [
+      "Kitchen",
+      0.30297291345518607
+     ],
+     [
+      "Office",
+      0.30887502387470556
+     ],
+     [
+      "Outdoor",
+      0.29668578712555765
+     ]
+    ],
+    "total": 0.3145029314097777
+   }
+  },
+  {
+   "id": "running-total",
+   "dax": "CALCULATE(SUM(Sales[Amount]), FILTER(ALL(Dates[Date]), Dates[Date] <= MAX(Dates[Date])))",
+   "rows": "Dates[YearMonth]",
+   "sql": "SELECT d.YearMonth, (SELECT SUM(x.Amount) FROM Sales x WHERE x.Date<=MAX(d.Date)) FROM Dates d GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      "2024-01",
+      11299
+     ],
+     [
+      "2024-02",
+      22188
+     ],
+     [
+      "2024-03",
+      31707
+     ],
+     [
+      "2024-04",
+      42354
+     ],
+     [
+      "2024-05",
+      52730
+     ],
+     [
+      "2024-06",
+      62553
+     ],
+     [
+      "2024-07",
+      73421
+     ],
+     [
+      "2024-08",
+      83979
+     ],
+     [
+      "2024-09",
+      93893
+     ],
+     [
+      "2024-10",
+      104599
+     ],
+     [
+      "2024-11",
+      115080
+     ],
+     [
+      "2024-12",
+      125878
+     ],
+     [
+      "2025-01",
+      139197
+     ],
+     [
+      "2025-02",
+      152116
+     ],
+     [
+      "2025-03",
+      165148
+     ],
+     [
+      "2025-04",
+      180130
+     ],
+     [
+      "2025-05",
+      193582
+     ],
+     [
+      "2025-06",
+      207494
+     ],
+     [
+      "2025-07",
+      221213
+     ],
+     [
+      "2025-08",
+      236216
+     ],
+     [
+      "2025-09",
+      250039
+     ],
+     [
+      "2025-10",
+      263080
+     ],
+     [
+      "2025-11",
+      277211
+     ],
+     [
+      "2025-12",
+      291345
+     ]
+    ],
+    "total": 291345
+   }
+  },
+  {
+   "id": "all-dates-removes-year",
+   "dax": "CALCULATE(SUM(Sales[Amount]), ALL(Dates))",
+   "rows": "Dates[Year]",
+   "sql": "SELECT DISTINCT Year, (SELECT SUM(Amount) FROM Sales) FROM Dates ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      2024,
+      291345
+     ],
+     [
+      2025,
+      291345
+     ]
+    ],
+    "total": 291345
+   }
+  },
+  {
+   "id": "unknown-table",
+   "dax": "SUM(Sale[Amount])",
+   "error": "UNKNOWN_TABLE",
+   "includes": "Did you mean `Sales`?"
+  },
+  {
+   "id": "unknown-column",
+   "dax": "SUM(Sales[Amout])",
+   "error": "UNKNOWN_COLUMN",
+   "includes": "Did you mean `Amount`?"
+  },
+  {
+   "id": "unknown-column-elsewhere",
+   "dax": "SUM(Sales[Category])",
+   "error": "UNKNOWN_COLUMN",
+   "includes": "It is in `Product`"
+  },
+  {
+   "id": "unknown-measure",
+   "dax": "[Total Sale] * 2",
+   "error": "UNKNOWN_MEASURE",
+   "includes": "Did you mean `[Total Sales]`?",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ]
+  },
+  {
+   "id": "unknown-name-in-unused-branch",
+   "dax": "IF(FALSE(), SUM(Sales[Amout]), 1)",
+   "error": "UNKNOWN_COLUMN"
+  },
+  {
+   "id": "naked-column",
+   "dax": "Sales[Amount]",
+   "error": "NAKED_COLUMN",
+   "includes": "SUM"
+  },
+  {
+   "id": "naked-column-needs-related",
+   "dax": "SUMX(Sales, Product[UnitCost])",
+   "error": "NAKED_COLUMN",
+   "includes": "RELATED(Product[UnitCost])"
+  },
+  {
+   "id": "column-without-table",
+   "dax": "SUM([Amount])",
+   "error": "DAX_ERROR",
+   "includes": "Sales[Amount]"
+  },
+  {
+   "id": "missing-parenthesis",
+   "dax": "DIVIDE(SUM(Sales[Amount]), SUM(Sales[Quantity])",
+   "error": "SYNTAX_ERROR",
+   "includes": "parenthesis"
+  },
+  {
+   "id": "extra-parenthesis",
+   "dax": "SUM(Sales[Amount]))",
+   "error": "SYNTAX_ERROR",
+   "includes": "without a matching"
+  },
+  {
+   "id": "semicolon",
+   "dax": "DIVIDE(1; 2)",
+   "error": "SYNTAX_ERROR",
+   "includes": "comma"
+  },
+  {
+   "id": "sql-instead",
+   "dax": "SELECT SUM(Amount) FROM Sales",
+   "error": "SYNTAX_ERROR",
+   "includes": "That is SQL"
+  },
+  {
+   "id": "name-in-brackets",
+   "dax": "[Total] = SUM(Sales[Amount])",
+   "error": "SYNTAX_ERROR",
+   "includes": "without square brackets"
+  },
+  {
+   "id": "missing-equals",
+   "dax": "Total SUM(Sales[Amount])",
+   "error": "SYNTAX_ERROR",
+   "includes": "`=`"
+  },
+  {
+   "id": "leading-equals",
+   "dax": "= SUM(Sales[Amount])",
+   "error": "SYNTAX_ERROR",
+   "includes": "name before"
+  },
+  {
+   "id": "nothing-after-name",
+   "dax": "Total =",
+   "error": "SYNTAX_ERROR",
+   "includes": "Nothing follows"
+  },
+  {
+   "id": "bang-equals",
+   "dax": "CALCULATE(SUM(Sales[Amount]), Store[Region] != \"West\")",
+   "error": "SYNTAX_ERROR",
+   "includes": "<>"
+  },
+  {
+   "id": "infix-and",
+   "dax": "CALCULATE(SUM(Sales[Amount]), Store[Region] = \"West\" AND Sales[Quantity] = 1)",
+   "error": "SYNTAX_ERROR",
+   "includes": "&&"
+  },
+  {
+   "id": "unclosed-text",
+   "dax": "CALCULATE(SUM(Sales[Amount]), Store[Region] = \"West)",
+   "error": "SYNTAX_ERROR",
+   "includes": "closing \""
+  },
+  {
+   "id": "single-quoted-text",
+   "dax": "CALCULATE(SUM(Sales[Amount]), Store[Region] = 'West')",
+   "error": "UNKNOWN_TABLE",
+   "includes": "double quotes"
+  },
+  {
+   "id": "comment-only",
+   "dax": "// nothing",
+   "error": "SYNTAX_ERROR"
+  },
+  {
+   "id": "typo-function",
+   "dax": "SUMM(Sales[Amount])",
+   "error": "UNKNOWN_FUNCTION",
+   "includes": "Did you mean `SUM`?"
+  },
+  {
+   "id": "unsupported-maxx",
+   "dax": "MAXX(Sales, Sales[Amount])",
+   "error": "UNSUPPORTED",
+   "includes": "does not support `MAXX`"
+  },
+  {
+   "id": "unsupported-allselected",
+   "dax": "CALCULATE(SUM(Sales[Amount]), ALLSELECTED(Product))",
+   "error": "UNSUPPORTED",
+   "includes": "ALLSELECTED"
+  },
+  {
+   "id": "unsupported-countx",
+   "dax": "COUNTX(Sales, Sales[Amount])",
+   "error": "UNSUPPORTED"
+  },
+  {
+   "id": "unsupported-userelationship",
+   "dax": "CALCULATE(SUM(Sales[Amount]), USERELATIONSHIP(Sales[Date], Dates[Date]))",
+   "error": "UNSUPPORTED"
+  },
+  {
+   "id": "unsupported-ampersand",
+   "dax": "\"a\" & \"b\"",
+   "error": "UNSUPPORTED"
+  },
+  {
+   "id": "unsupported-evaluate",
+   "dax": "EVALUATE Sales",
+   "error": "UNSUPPORTED"
+  },
+  {
+   "id": "unsupported-dateadd-on-fact",
+   "dax": "CALCULATE(SUM(Sales[Amount]), DATEADD(Sales[Date], -1, YEAR))",
+   "error": "UNSUPPORTED",
+   "includes": "Dates[Date]"
+  },
+  {
+   "id": "unsupported-gaps",
+   "dax": "CALCULATE(SUM(Sales[Amount]), SAMEPERIODLASTYEAR(Dates[Date]))",
+   "error": "UNSUPPORTED",
+   "includes": "gaps",
+   "rows": "Dates[Month]"
+  },
+  {
+   "id": "two-tables-in-one-filter",
+   "dax": "CALCULATE(SUM(Sales[Amount]), Store[Region] = \"West\" || Product[Category] = \"Audio\")",
+   "error": "DAX_ERROR",
+   "includes": "two tables"
+  },
+  {
+   "id": "measure-in-boolean-filter",
+   "dax": "CALCULATE(SUM(Sales[Amount]), Sales[Amount] > [Total Sales])",
+   "error": "DAX_ERROR",
+   "includes": "measure",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ]
+  },
+  {
+   "id": "aggregation-in-boolean-filter",
+   "dax": "CALCULATE(SUM(Sales[Amount]), Dates[Date] <= MAX(Dates[Date]))",
+   "rows": "Dates[YearMonth]",
+   "sql": "SELECT d.YearMonth, (SELECT SUM(x.Amount) FROM Sales x WHERE x.Date<=MAX(d.Date)) FROM Dates d GROUP BY 1 ORDER BY 1",
+   "totalSql": "SELECT SUM(s.Amount) FROM Sales s JOIN Product p USING(ProductID) JOIN Store st USING(StoreID) JOIN Customer cu USING(CustomerID) JOIN Dates d ON d.Date=s.Date WHERE 1",
+   "expect": {
+    "rows": [
+     [
+      "2024-01",
+      11299
+     ],
+     [
+      "2024-02",
+      22188
+     ],
+     [
+      "2024-03",
+      31707
+     ],
+     [
+      "2024-04",
+      42354
+     ],
+     [
+      "2024-05",
+      52730
+     ],
+     [
+      "2024-06",
+      62553
+     ],
+     [
+      "2024-07",
+      73421
+     ],
+     [
+      "2024-08",
+      83979
+     ],
+     [
+      "2024-09",
+      93893
+     ],
+     [
+      "2024-10",
+      104599
+     ],
+     [
+      "2024-11",
+      115080
+     ],
+     [
+      "2024-12",
+      125878
+     ],
+     [
+      "2025-01",
+      139197
+     ],
+     [
+      "2025-02",
+      152116
+     ],
+     [
+      "2025-03",
+      165148
+     ],
+     [
+      "2025-04",
+      180130
+     ],
+     [
+      "2025-05",
+      193582
+     ],
+     [
+      "2025-06",
+      207494
+     ],
+     [
+      "2025-07",
+      221213
+     ],
+     [
+      "2025-08",
+      236216
+     ],
+     [
+      "2025-09",
+      250039
+     ],
+     [
+      "2025-10",
+      263080
+     ],
+     [
+      "2025-11",
+      277211
+     ],
+     [
+      "2025-12",
+      291345
+     ]
+    ],
+    "total": 291345
+   }
+  },
+  {
+   "id": "iterator-in-boolean-filter",
+   "dax": "CALCULATE(SUM(Sales[Amount]), Sales[Quantity] >= SUMX(Sales, 1))",
+   "error": "UNSUPPORTED",
+   "includes": "VAR"
+  },
+  {
+   "id": "related-without-rows",
+   "dax": "RELATED(Product[UnitCost])",
+   "error": "DAX_ERROR",
+   "includes": "row context"
+  },
+  {
+   "id": "table-as-value",
+   "dax": "FILTER(Sales, Sales[Quantity] > 1)",
+   "error": "DAX_ERROR",
+   "includes": "table"
+  },
+  {
+   "id": "sum-of-expression",
+   "dax": "SUM(Sales[Quantity] * Sales[NetPrice])",
+   "error": "DAX_ERROR",
+   "includes": "SUMX"
+  },
+  {
+   "id": "sum-of-text",
+   "dax": "SUM(Product[Category])",
+   "error": "DAX_ERROR",
+   "includes": "text"
+  },
+  {
+   "id": "number-against-text",
+   "dax": "IF(1 = \"1\", 1, 0)",
+   "error": "DAX_ERROR",
+   "includes": "Cannot compare"
+  },
+  {
+   "id": "circular",
+   "dax": "Loop = [Loop] + 1",
+   "error": "DAX_ERROR",
+   "includes": "itself"
+  },
+  {
+   "id": "too-much-work",
+   "dax": "SUMX(Sales, SUMX(Sales, Sales[Amount]))",
+   "error": "TIMEOUT",
+   "includes": "too much work"
+  },
+  {
+   "id": "too-deep",
+   "dax": "((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))",
+   "error": "UNSUPPORTED",
+   "includes": "nesting"
+  },
+  {
+   "id": "too-long",
+   "dax": "1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1",
+   "error": "UNSUPPORTED"
+  }
+ ]
+}

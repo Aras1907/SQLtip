@@ -1,0 +1,244 @@
+{
+ "version": 1,
+ "id": "b12",
+ "track": "powerbi",
+ "title": "Case study: a sales review",
+ "card": {
+  "text": "The head of sales asks: \"How did 2025 go compared with 2024, which regions and products drove it, and where should we look next?\" Turn the question into measures, then visuals, then a page that reads from top to bottom."
+ },
+ "exercises": [
+  {
+   "type": "order",
+   "prompt": "The head of sales asks how 2025 went compared with 2024. Put your work steps in order.",
+   "dataset": "retail",
+   "steps": [
+    {
+     "text": "Agree what the question means: which periods and which measures",
+     "why": "Without this you may build the wrong thing."
+    },
+    {
+     "text": "Check the model: relationships and the date table",
+     "why": "First agree what the question means, then check the model for it."
+    },
+    {
+     "text": "Write and check the measures",
+     "why": "Write measures once you know the model is sound."
+    },
+    {
+     "text": "Build the page, headline first and details below",
+     "why": "Design comes when the numbers are right."
+    },
+    {
+     "text": "Test it, then publish",
+     "why": "Sharing comes last."
+    }
+   ],
+   "start": [
+    4,
+    0,
+    3,
+    2,
+    1
+   ],
+   "hint": "Question, model, measures, page, publish.",
+   "explain": "Start from the question, not from the visuals.",
+   "id": "b12-1"
+  },
+  {
+   "type": "dax",
+   "prompt": "Write the measure `Growth %`: (2025 `[Total Sales]` minus 2024) divided by 2024, for each region. Use `DIVIDE`. Return a fraction (0.25 means 25%) and do not round.",
+   "dataset": "retail",
+   "solution": "Growth % = VAR before = CALCULATE([Total Sales], SAMEPERIODLASTYEAR(Dates[Date])) RETURN DIVIDE([Total Sales] - before, before)",
+   "hint": "Change divided by last year.",
+   "explain": "A new store has no last year, so check what the rows show.",
+   "rows": "Store[Region]",
+   "filters": [
+    {
+     "column": "Dates[Year]",
+     "values": [
+      2025
+     ]
+    }
+   ],
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "require": {
+    "pattern": "divide\\(",
+    "message": "Use `DIVIDE`: something new has no last year."
+   },
+   "id": "b12-2"
+  },
+  {
+   "type": "dax",
+   "prompt": "Write the measure `New Store Sales`: add up `[Total Sales]` of only the stores whose `[Sales LY]` is blank. A region with no such store stays blank.",
+   "dataset": "retail",
+   "solution": "New Store Sales = SUMX(VALUES(Store[Store]), IF(ISBLANK([Sales LY]), [Total Sales]))",
+   "hint": "Go store by store and keep those where `Sales LY` is blank.",
+   "explain": "The iteration makes the test per store, so the total is right too.",
+   "rows": "Store[Region]",
+   "filters": [
+    {
+     "column": "Dates[Year]",
+     "values": [
+      2025
+     ]
+    }
+   ],
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    },
+    {
+     "name": "Sales LY",
+     "dax": "CALCULATE([Total Sales], SAMEPERIODLASTYEAR(Dates[Date]))"
+    }
+   ],
+   "id": "b12-3"
+  },
+  {
+   "type": "dax",
+   "prompt": "Write the measure `Sales Rank`: each product's place by `[Total Sales]` among all products. The highest sales get rank 1. The Total row must be blank.",
+   "dataset": "retail",
+   "solution": "Sales Rank = IF(HASONEVALUE(Product[Product]), RANKX(ALL(Product[Product]), [Total Sales]))",
+   "hint": "`RANKX` over all products; show nothing on the total.",
+   "explain": "`ALL` makes every product part of the ranking, whatever the row filters.",
+   "rows": "Product[Product]",
+   "filters": [
+    {
+     "column": "Dates[Year]",
+     "values": [
+      2025
+     ]
+    }
+   ],
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "id": "b12-4"
+  },
+  {
+   "type": "dax",
+   "prompt": "Write the measure `Avg Order` for Business customers only: the sum of their `Sales[Amount]` divided by the number of their sales. Do not round.",
+   "dataset": "retail",
+   "solution": "Avg Order = CALCULATE(DIVIDE(SUM(Sales[Amount]), COUNTROWS(Sales)), Customer[Segment] = \"Business\")",
+   "hint": "A ratio, evaluated with one more filter.",
+   "explain": "`CALCULATE` applies the segment filter to both parts of the ratio.",
+   "rows": "Store[Region]",
+   "filters": [
+    {
+     "column": "Dates[Year]",
+     "values": [
+      2025
+     ]
+    }
+   ],
+   "id": "b12-5"
+  },
+  {
+   "type": "build",
+   "prompt": "Build a visual that compares `Total Sales` of 2024 and 2025 month by month. Each month name appears once on the axis.",
+   "dataset": "retail",
+   "slots": [
+    {
+     "id": "visual",
+     "label": "Visual type",
+     "options": [
+      {
+       "text": "Card",
+       "why": "One number cannot compare months."
+      },
+      {
+       "text": "Line chart",
+       "why": "Two lines over the months compare the years.",
+       "chart": "line"
+      },
+      {
+       "text": "Pie chart",
+       "why": "Slices cannot show a development over months."
+      }
+     ]
+    },
+    {
+     "id": "x",
+     "label": "X-axis",
+     "options": [
+      {
+       "text": "Store[Store]",
+       "why": "Stores are not time.",
+       "sql": "t.Store"
+      },
+      {
+       "text": "Dates[YearMonth]",
+       "why": "The years would follow each other instead of lying on top of each other.",
+       "sql": "d.YearMonth"
+      },
+      {
+       "text": "Dates[Month]",
+       "why": "One position per month, shared by both years.",
+       "sql": "d.MonthNo"
+      }
+     ]
+    },
+    {
+     "id": "legend",
+     "label": "Legend",
+     "options": [
+      {
+       "text": "(empty)",
+       "why": "Both years would be added into one line."
+      },
+      {
+       "text": "Dates[Year]",
+       "why": "One line for each year."
+      },
+      {
+       "text": "Product[Product]",
+       "why": "A line per product hides the comparison of years."
+      }
+     ]
+    },
+    {
+     "id": "y",
+     "label": "Y-axis",
+     "options": [
+      {
+       "text": "Count of Sales[SaleID]",
+       "why": "That counts sales, not their value.",
+       "sql": "COUNT(*)"
+      },
+      {
+       "text": "Total Sales",
+       "why": "The measure compared.",
+       "sql": "SUM(s.Amount)"
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     1,
+     2,
+     1,
+     1
+    ]
+   ],
+   "hint": "One line per year.",
+   "explain": "Month on the X-axis and year in the legend put the years side by side.",
+   "id": "b12-6"
+  }
+ ],
+ "tryIt": [
+  "Build a page with a card for `Total Sales` and one for `Growth %`.",
+  "Add a line chart with `Month` on X-axis, `Amount` on Y-axis and `Year` as Legend.",
+  "Add a Matrix by `Region` with your measures.",
+  "Give each visual a clear title and alt text."
+ ]
+}

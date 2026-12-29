@@ -32,6 +32,50 @@
      "sql": "UPDATE monthly_sales SET revenue = revenue + 400 WHERE month IN ('2024-03', '2025-02');\nINSERT INTO users VALUES (601, '2025-03-04', 'Italy', 'paid_search', 'mobile', 11, 0), (602, '2025-04-05', 'Spain', 'referral', 'desktop', 6, 1), (603, '2025-05-06', 'Brazil', 'partner', 'mobile', 1, 0);\nINSERT INTO events VALUES (6001, 601, '2025-03-04', 'view'), (6002, 601, '2025-03-04', 'cart'), (6003, 601, '2025-03-05', 'checkout'), (6004, 601, '2025-03-05', 'purchase'), (6005, 602, '2025-04-05', 'view'), (6006, 602, '2025-04-05', 'cart'), (6007, 603, '2025-05-06', 'view');\nINSERT INTO orders VALUES (9101, 601, '2025-03-05', 500, 'paid'), (9102, 601, '2025-05-30', 20, 'paid'), (9103, 601, '2025-06-02', 21, 'paid');\nINSERT INTO marketing VALUES ('2025-06', 'partner', 90);\nINSERT INTO experiment VALUES (601, 'A', 0), (602, 'A', 0), (603, 'A', 0), (604, 'B', 1), (605, 'B', 1), (606, 'B', 1), (607, 'B', 0);\nINSERT INTO ab_summary VALUES ('search_box', 'A', 4000, 200), ('search_box', 'B', 3600, 260);\nINSERT INTO monthly_sales VALUES ('2022-11', 13000, 260);\nINSERT INTO raw_signups VALUES (111, 'ana@EXAMPLE.com  ', 'Turkey', '2025-03-25', 29, 'pro'), (112, 'yan@example.com', ' italy', '26/03/2025', 999, 'FREE'), (113, 'yan@example.com', 'Italy', '2025-03-26', 28, 'free');"
     }
    ]
+  },
+  {
+   "id": "retail",
+   "description": "A small retail chain: a Sales fact table with Dates, Product, Store and Customer dimensions, 2024 and 2025. All names are invented.",
+   "schema": "CREATE TABLE Dates (Date TEXT PRIMARY KEY, Year INTEGER NOT NULL, Quarter TEXT NOT NULL, MonthNo INTEGER NOT NULL, Month TEXT NOT NULL, YearMonth TEXT NOT NULL);\nCREATE TABLE Product (ProductID INTEGER PRIMARY KEY, Product TEXT NOT NULL, Category TEXT NOT NULL, ListPrice INTEGER NOT NULL, UnitCost INTEGER NOT NULL);\nCREATE TABLE Store (StoreID INTEGER PRIMARY KEY, Store TEXT NOT NULL, City TEXT NOT NULL, Region TEXT NOT NULL);\nCREATE TABLE Customer (CustomerID INTEGER PRIMARY KEY, Customer TEXT NOT NULL, Segment TEXT NOT NULL, Email TEXT NOT NULL);\nCREATE TABLE Sales (SaleID INTEGER PRIMARY KEY, Date TEXT NOT NULL REFERENCES Dates(Date), ProductID INTEGER NOT NULL REFERENCES Product(ProductID), StoreID INTEGER NOT NULL REFERENCES Store(StoreID), CustomerID INTEGER NOT NULL REFERENCES Customer(CustomerID), Quantity INTEGER NOT NULL, NetPrice INTEGER NOT NULL, Amount INTEGER NOT NULL);",
+   "data": "INSERT INTO Dates WITH RECURSIVE d(day) AS (SELECT '2024-01-01' UNION ALL SELECT date(day, '+1 day') FROM d WHERE day < '2025-12-31')\nSELECT day, CAST(substr(day, 1, 4) AS INTEGER), 'Q' || ((CAST(substr(day, 6, 2) AS INTEGER) + 2) / 3), CAST(substr(day, 6, 2) AS INTEGER),\n  substr('JanFebMarAprMayJunJulAugSepOctNovDec', CAST(substr(day, 6, 2) AS INTEGER) * 3 - 2, 3), substr(day, 1, 7) FROM d;\nINSERT INTO Product VALUES (1, 'Headphones', 'Audio', 80, 45), (2, 'Speaker', 'Audio', 120, 70), (3, 'Microphone', 'Audio', 90, 60), (4, 'Desk Chair', 'Office', 240, 150), (5, 'Desk Lamp', 'Office', 40, 20), (6, 'Monitor Arm', 'Office', 70, 35), (7, 'Kettle', 'Kitchen', 50, 30), (8, 'Blender', 'Kitchen', 90, 55), (9, 'Toaster', 'Kitchen', 60, 35), (10, 'Tent', 'Outdoor', 200, 130), (11, 'Backpack', 'Outdoor', 100, 50), (12, 'Camp Stove', 'Outdoor', 150, 95);\nINSERT INTO Store VALUES (1, 'Northgate', 'Leeds', 'North'), (2, 'Riverside', 'York', 'North'), (3, 'Old Town', 'Bristol', 'South'), (4, 'Harbour', 'Brighton', 'South'), (5, 'Parkside', 'Cardiff', 'West'), (6, 'Station', 'Swansea', 'West');\nINSERT INTO Customer VALUES (1, 'Maya Reed', 'Consumer', 'maya.reed@example.com'), (2, 'Liam Haddad', 'Business', 'liam.haddad@example.com'), (3, 'Noor Marsh', 'Education', 'noor.marsh@example.com'), (4, 'Ivan Okafor', 'Consumer', 'ivan.okafor@example.com'), (5, 'Sara Costa', 'Business', 'sara.costa@example.com'), (6, 'Owen Ito', 'Consumer', 'owen.ito@example.com'), (7, 'Lina Quinn', 'Business', 'lina.quinn@example.com'), (8, 'Omar Novak', 'Education', 'omar.novak@example.com'), (9, 'Ella Berg', 'Consumer', 'ella.berg@example.com'), (10, 'Hugo Silva', 'Business', 'hugo.silva@example.com'), (11, 'Ada Novak', 'Consumer', 'ada.novak@example.com'), (12, 'Finn Berg', 'Business', 'finn.berg@example.com'), (13, 'Zara Silva', 'Education', 'zara.silva@example.com'), (14, 'Nils Reed', 'Consumer', 'nils.reed@example.com'), (15, 'Rosa Haddad', 'Business', 'rosa.haddad@example.com'), (16, 'Theo Marsh', 'Consumer', 'theo.marsh@example.com'), (17, 'Iris Okafor', 'Business', 'iris.okafor@example.com'), (18, 'Kofi Costa', 'Education', 'kofi.costa@example.com'), (19, 'Mira Ito', 'Consumer', 'mira.ito@example.com'), (20, 'Jonas Quinn', 'Business', 'jonas.quinn@example.com'), (21, 'Maya Costa', 'Consumer', 'maya.costa21@example.com'), (22, 'Liam Ito', 'Business', 'liam.ito22@example.com'), (23, 'Noor Quinn', 'Education', 'noor.quinn23@example.com'), (24, 'Ivan Novak', 'Consumer', 'ivan.novak24@example.com'), (25, 'Sara Berg', 'Business', 'sara.berg25@example.com'), (26, 'Owen Silva', 'Consumer', 'owen.silva26@example.com'), (27, 'Lina Reed', 'Business', 'lina.reed27@example.com'), (28, 'Omar Haddad', 'Education', 'omar.haddad28@example.com'), (29, 'Ella Marsh', 'Consumer', 'ella.marsh29@example.com'), (30, 'Hugo Okafor', 'Business', 'hugo.okafor30@example.com'), (31, 'Ada Haddad', 'Consumer', 'ada.haddad31@example.com'), (32, 'Finn Marsh', 'Business', 'finn.marsh32@example.com'), (33, 'Zara Okafor', 'Education', 'zara.okafor33@example.com'), (34, 'Nils Costa', 'Consumer', 'nils.costa34@example.com'), (35, 'Rosa Ito', 'Business', 'rosa.ito35@example.com'), (36, 'Theo Quinn', 'Consumer', 'theo.quinn36@example.com'), (37, 'Iris Novak', 'Business', 'iris.novak37@example.com'), (38, 'Kofi Berg', 'Education', 'kofi.berg38@example.com'), (39, 'Mira Silva', 'Consumer', 'mira.silva39@example.com'), (40, 'Jonas Reed', 'Business', 'jonas.reed40@example.com');\nINSERT INTO Sales WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1400),\ns AS (SELECT i,\n  CASE WHEN i <= 600 THEN date('2024-01-01', '+' || ((i - 1) * 366 / 600) || ' days') ELSE date('2025-01-01', '+' || ((i - 601) * 365 / 800) || ' days') END AS day,\n  (i * 7919 + i / 7 * 31) % 23 AS h,\n  (i * 101 + i / 3) % CASE WHEN i <= 600 THEN 5 ELSE 6 END + 1 AS store,\n  (i * 193 + i / 11) % 38 + 1 AS customer,\n  (i * 13 + i / 5) % 4 + 1 AS quantity FROM n),\nt AS (SELECT s.*, CASE WHEN h < 4 THEN 1 WHEN h < 6 THEN 2 WHEN h < 7 THEN 3 WHEN h < 8 THEN 4 WHEN h < 11 THEN 5 WHEN h < 13 THEN 6 WHEN h < 16 THEN 7 WHEN h < 17 THEN 8 WHEN h < 19 THEN 9 WHEN h < 20 THEN 10 ELSE 11 END AS pid FROM s)\nSELECT i, day, pid, store, customer, quantity,\n  p.ListPrice - CASE WHEN i % 9 = 0 THEN p.ListPrice / 10 ELSE 0 END,\n  quantity * (p.ListPrice - CASE WHEN i % 9 = 0 THEN p.ListPrice / 10 ELSE 0 END)\nFROM t JOIN Product p ON p.ProductID = t.pid;",
+   "variants": [
+    {
+     "id": "more-sales",
+     "sql": "INSERT INTO Sales VALUES (5001, '2024-02-29', 10, 1, 1, 3, 200, 600), (5002, '2024-12-31', 4, 3, 5, 2, 240, 480), (5003, '2025-01-01', 8, 6, 9, 4, 90, 360), (5004, '2025-03-31', 1, 2, 39, 5, 80, 400), (5005, '2025-12-31', 11, 5, 2, 6, 100, 600), (5006, '2025-06-15', 2, 4, 7, 7, 120, 840);"
+    },
+    {
+     "id": "new-products",
+     "sql": "INSERT INTO Product VALUES (13, 'Webcam', 'Office', 60, 40), (14, 'Grill', 'Garden', 130, 80);\nINSERT INTO Sales VALUES (6001, '2024-05-10', 13, 1, 3, 2, 60, 120), (6002, '2025-05-10', 13, 2, 4, 9, 60, 540), (6003, '2025-08-20', 14, 3, 40, 1, 130, 130), (6004, '2024-08-20', 14, 4, 6, 8, 130, 1040), (6005, '2025-11-02', 12, 5, 8, 3, 150, 450);"
+    }
+   ],
+   "model": {
+    "relationships": [
+     {
+      "from": "Sales[Date]",
+      "to": "Dates[Date]"
+     },
+     {
+      "from": "Sales[ProductID]",
+      "to": "Product[ProductID]"
+     },
+     {
+      "from": "Sales[StoreID]",
+      "to": "Store[StoreID]"
+     },
+     {
+      "from": "Sales[CustomerID]",
+      "to": "Customer[CustomerID]"
+     }
+    ],
+    "dateTable": "Dates[Date]",
+    "dateColumns": [
+     "Dates[Date]",
+     "Sales[Date]"
+    ],
+    "sortBy": {
+     "Dates[Month]": "Dates[MonthNo]"
+    }
+   }
   }
  ]
 }

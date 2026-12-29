@@ -3,6 +3,7 @@ package com.sqltip.app
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -87,9 +88,132 @@ class MainFlowTest {
         when (e.type) {
             ExerciseType.choice -> rule.onNodeWithTag("option${e.options.indexOfFirst { it.correct }}").performScrollTo().performClick()
             ExerciseType.blank -> e.blanks.forEachIndexed { i, b -> rule.onNodeWithTag("gap${i + 1}").performScrollTo().performTextReplacement(b) }
+            ExerciseType.build -> e.answers.first().forEachIndexed { i, n -> pick(i, n) }
+            // Move each step up with its button until it stands where it belongs.
+            ExerciseType.order -> e.steps.forEachIndexed { target, step ->
+                while (!stands(target, step.text)) rule.onNodeWithContentDescription("Move up: ${step.text}").performScrollTo().performClick()
+            }
             else -> rule.onNode(hasSetTextAction()).performScrollTo().performTextReplacement(e.solution)
         }
         check()
+    }
+
+    private fun pick(slot: Int, option: Int) {
+        rule.onNodeWithTag("slot$slot").performScrollTo().performClick()
+        rule.onNodeWithTag("pick$option").performScrollTo().performClick()
+    }
+
+    private fun stands(place: Int, step: String) =
+        rule.onAllNodes(hasTestTag("step$place") and hasAnyDescendant(hasContentDescription("Move up: $step"))).fetchSemanticsNodes().isNotEmpty()
+
+    /** Opens unit b11 (two measures at least, a build and an order task) with everything before it done. */
+    private fun openPowerBiUnit(): List<Exercise> {
+        val content = model().content
+        solve(content.units(Track.POWERBI).take(10).flatMap { u -> u.exercises.map { it.id } })
+        rule.runOnUiThread {
+            val model = model()
+            listOf("bi-1", "bi-2").forEach { id ->
+                model.repository.update { Rules.recordExam(it, content.exam(id)!!, 100, System.currentTimeMillis(), model.today()) }
+            }
+            model.chooseTrack(Track.POWERBI)
+        }
+        openUnit("b11")
+        return content.unit("b11")!!.exercises
+    }
+
+    @Test fun powerBiOrderBuildAndMeasureFeedback() {
+        val (order, build, measure) = openPowerBiUnit()
+        rule.onNodeWithContentDescription("Move up: ${order.steps[order.start.last()].text}").performScrollTo().performClick()
+        check()
+        waitFor("first one out of place")
+        press("Try again")
+        answerRight(order)
+        waitFor("Correct")
+        press("Continue")
+        build.slots.indices.forEach { i -> pick(i, build.slots[i].options.indices.first { n -> build.answers.none { it[i] == n } }) }
+        check()
+        waitFor("Change “")
+        press("Try again")
+        // The choices are a draft: they are still there after the activity is made again.
+        rule.activityRule.scenario.recreate()
+        rule.waitForIdle()
+        answerRight(build)
+        waitFor("Correct")
+        press("Continue")
+        submit("SUM(Sales[Amont])")
+        waitFor("Amount")
+        press("Try again")
+        answerRight(measure)
+        waitFor("Correct")
+    }
+
+    @Test fun powerBiAnswerSheetFillsInEveryKindOfTask() {
+        val (order, _, _) = openPowerBiUnit()
+        fun sheetThen(copy: String) {
+            waitFor("Show answer (no XP)")
+            press("Show answer (no XP)")
+            rule.waitUntil(15_000) { exists("Correct answer") }
+            click(copy)
+            rule.waitUntil(15_000) { tagged("answer-sheet").isEmpty() }
+            check()
+            waitFor("Correct")
+            press("Continue")
+        }
+        rule.onNodeWithContentDescription("Move up: ${order.steps[order.start.last()].text}").performScrollTo().performClick()
+        check()
+        sheetThen("Show in this order")
+        waitFor("2/6")
+        model().content.unit("b11")!!.exercises[1].let { b ->
+            b.slots.indices.forEach { i -> pick(i, b.slots[i].options.indices.first { n -> b.answers.none { it[i] == n } }) }
+        }
+        check()
+        sheetThen("Fill in the answer")
+        waitFor("3/6")
+        submit("COUNTROWS(Sales)")
+        waitFor("Show answer (no XP)")
+        press("Show answer (no XP)")
+        rule.waitUntil(15_000) { exists("Your result") && exists("Expected result") }
+        click("Copy into editor")
+        rule.waitUntil(15_000) { tagged("answer-sheet").isEmpty() }
+        check()
+        waitFor("Correct")
+        listOf("b11-1", "b11-2", "b11-3").forEach { assert(model().repository.progress.value.solved.getValue(it).xp == 0) }
+    }
+
+    @Test fun powerBiDataModelShowsEveryTableWithItsRowCount() {
+        openPowerBiUnit()
+        click("Data model")
+        waitFor("Relationships")
+        rule.waitUntil(15_000) { tagged("datamodel").isNotEmpty() }
+        rule.onNodeWithTag("datamodel").performScrollToNode(hasText("1400 rows, the first 50 shown"))
+        rule.onNodeWithTag("datamodel").performScrollToNode(hasText("Show all 1400 rows"))
+        press("Show all 1400 rows")
+        rule.onNodeWithTag("datamodel").performScrollToNode(hasText("Store", substring = false))
+    }
+
+    @Test fun powerBiExamWithEveryNewTypeIsPassed() {
+        val content = model().content
+        val exam = content.exam("bi-2")!!
+        solve(exam.units.flatMap { id -> content.unit(id)!!.exercises.map { it.id } })
+        rule.runOnUiThread {
+            val model = model()
+            model.repository.update { Rules.recordExam(it, content.exam("bi-1")!!, 100, System.currentTimeMillis(), model.today()) }
+            model.chooseTrack(Track.POWERBI)
+        }
+        tapNode("bi-2")
+        press("Start exam")
+        rule.runOnUiThread {
+            exam.questions.forEach { q ->
+                val text = when (q.type) {
+                    ExerciseType.build -> q.answers.first().joinToString(",")
+                    ExerciseType.order -> q.steps.indices.joinToString(",")
+                    else -> q.solution
+                }
+                model().answer(q.id, Answer(text, q.blanks, q.options.indexOfFirst { it.correct }))
+            }
+            model().submitExam(timedOut = false)
+        }
+        rule.waitUntil(60_000) { exists("Passed with 100%") || exists("Boss defeated!") }
     }
 
     private fun solve(ids: List<String>) = rule.runOnUiThread {
@@ -285,7 +409,7 @@ class MainFlowTest {
     }
 
     @Test fun analystNumberExerciseAndTrackSurviveRecreation() {
-        press("Data analyst")
+        press("Analyst")
         openUnit("a01")
         click("Skip")
         click("Skip")

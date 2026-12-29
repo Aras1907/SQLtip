@@ -1,10 +1,14 @@
 import type { Sqlite3Static } from '@sqlite.org/sqlite-wasm';
 import { assemble, type Dataset, type Exercise } from '../content';
 import { Database, MAX_ROWS, SqlTimeout, sqliteMessage, TIMEOUT_MS, type QueryResult, type Row, type Value } from './database';
+import { gradeDax } from './dax/grade';
+import { daxModel } from './dax/load';
+import type { Model } from './dax/model';
 import { explain } from './explainer';
 import { limits, orderAdvice, unlimited } from './ordering';
 import { parseNumber } from './numbers';
 import { codeOnly, firstWord, split, tokenize } from './sql';
+import { gradeBuild, gradeOrder } from './steps';
 
 /** Stable feedback category codes, shared with content/grading-cases.json. Do not rename. */
 export const codes = [
@@ -14,6 +18,7 @@ export const codes = [
   'MISSING_ROWS', 'DUPLICATE_ROWS', 'WRONG_ORDER', 'WRONG_VALUES', 'NO_CHANGE', 'WRONG_STATE', 'TRANSACTION_OPEN',
   'MISSING_TECHNIQUE', 'INDEX_NOT_USED', 'HARDCODED', 'WRONG_CHOICE',
   'NOT_A_NUMBER', 'AMBIGUOUS_NUMBER', 'WRONG_NUMBER', 'TYPICAL_MISTAKE',
+  'UNKNOWN_MEASURE', 'NAKED_COLUMN', 'UNSUPPORTED', 'DAX_ERROR', 'WRONG_ROWS', 'WRONG_TOTAL', 'SAME_ON_EVERY_ROW', 'NEEDS_DIVIDE', 'WRONG_SLOT',
 ] as const;
 export type Code = (typeof codes)[number];
 
@@ -65,6 +70,7 @@ export function gradeNumber(exercise: Exercise, text: string): Grade {
 const hasJoin = (sql: string, solution: string) => [sql, solution].some((s) => /\bjoin\b/.test(codeOnly(s)));
 
 export function timeoutGrade(exercise: Exercise, sql: string): Grade {
+  if (exercise.type === 'dax') return grade_('TIMEOUT', 'Stopped: this measure does too much work. Look for an iterator inside another iterator over a large table.');
   const join = hasJoin(sql, exercise.solution ?? '') ? ' or a join without ON' : '';
   return grade_('TIMEOUT', `Stopped after ${TIMEOUT_MS / 1000} seconds. Look for a recursive CTE with no end condition${join}.`);
 }
@@ -74,6 +80,8 @@ const errorCodes = new Set<Code>([
   'MISUSED_AGGREGATE', 'CONSTRAINT_VIOLATION', 'SQL_ERROR', 'TIMEOUT',
 ]);
 const otherCommands = new Set(['insert', 'update', 'delete', 'create', 'drop', 'alter', 'replace', 'begin', 'commit', 'rollback', 'pragma', 'explain', 'attach']);
+
+const models = new Map<string, Model[]>();
 
 /** Grades on what a query does, never on how it is written. */
 export class Grader {
@@ -89,9 +97,23 @@ export class Grader {
     return this.grade(exercise, assemble(exercise, filled));
   }
 
-  /** Grades a submitted script for write, blank and fix exercises, or the text of a number exercise. */
+  /** The data model of a dataset: the sample rows first, then each variant. Content never changes, so each is read once. */
+  private models(dataset: Dataset) {
+    const id = `${dataset.id}\n${dataset.data.length}`;
+    let list = models.get(id);
+    if (!list) {
+      list = [null, ...(dataset.variants ?? []).map((v) => v.id)].map((v) => this.database(dataset, v).use((db) => daxModel(db, dataset)));
+      models.set(id, list);
+    }
+    return list;
+  }
+
+  /** Grades what was submitted: a script, a measure, a number, or the choices of a "build" or "order" exercise. */
   grade(exercise: Exercise, sql: string): Grade {
     if (exercise.type === 'number') return gradeNumber(exercise, sql);
+    if (exercise.type === 'build') return gradeBuild(exercise, sql);
+    if (exercise.type === 'order') return gradeOrder(exercise, sql);
+    if (exercise.type === 'dax') return gradeDax(exercise, sql, this.models(this.datasets.get(exercise.dataset ?? 'shop')!));
     const statements = split(sql);
     if (statements.length === 0) return grade_('EMPTY_INPUT', 'Write a query first.');
     if (!isScript(exercise)) {

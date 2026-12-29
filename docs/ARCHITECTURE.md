@@ -5,7 +5,8 @@ One Gradle module, one Activity. The UI is Compose; everything that decides some
 | Package | Role | Android classes |
 |---|---|---|
 | `content` | JSON model and `Content.load(read)` | no |
-| `engine` | `Database`, `Sql`, `Grader`, `ErrorExplainer`, `Numbers`, `Charts` | no |
+| `engine` | `Database`, `Sql`, `Grader`, `ErrorExplainer`, `Numbers`, `Charts`, `Steps` (build and order) | no |
+| `engine/dax` | DAX lexer, parser, evaluator, matrix and grading | no |
 | `progress` | `Progress`, `merge`, `Rules`, exam scoring, repository | no |
 | `sync` | `SyncEngine` and the `AuthGateway` / `CloudStore` interfaces | no |
 | `data` | SharedPreferences store, asset reader, Firebase implementations | yes |
@@ -38,6 +39,18 @@ A number answer needs no database: it is parsed, compared with `answer` within `
 Units and exams carry a `track`; unlocking follows the order inside a track, while XP, level, streak and review span both. The chosen track is stored on the device only, so progress keeps its format and `VERSION`; older clients keep analyst records through a sync, because merge takes the union of unknown ids too.
 
 `Charts` turns a query result into points, axis ticks and a text description; `ui/Figures.kt` draws it on a Compose Canvas and `ui/figures.ts` as SVG. There is no chart library.
+
+## DAX
+
+`engine/dax` (and `web/src/engine/dax`) is a small interpreter for the subset the course uses. The data model is read once from SQLite into memory. A measure is parsed, every name is checked, then it is evaluated once per matrix row and once for the total, on the base data and every variant. It bounds its own work (length, tokens, depth and a step budget), so no input hangs the app; the web allows 12 s for such a grading.
+
+Anything outside the subset gives `UNSUPPORTED`, never a value. Differences from real DAX that a learner can meet:
+
+- one true/false `CALCULATE` filter may test one column only, and of the aggregations it takes only those over a column or a table, not iterators such as `SUMX`;
+- time intelligence works on the date column of the date table, needs dates without gaps, takes no third `TOTALYTD` argument, and refuses a row context;
+- `RANKX` takes no value argument;
+- no `&`, no `MIN`/`MAX` of text, and `NOT` needs brackets around a comparison;
+- numbers are compared with a relative tolerance of one millionth.
 
 ## Runaway queries
 

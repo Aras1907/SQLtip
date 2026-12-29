@@ -1,0 +1,310 @@
+{
+ "version": 1,
+ "id": "b03",
+ "track": "powerbi",
+ "title": "The data model",
+ "card": {
+  "text": "A star schema has one fact table with the events (sales) and dimension tables that describe them (date, product, store, customer). Each relationship goes from many fact rows to one dimension row, and filters flow from the dimension to the fact."
+ },
+ "exercises": [
+  {
+   "type": "choice",
+   "prompt": "Which table is the fact table?",
+   "dataset": "retail",
+   "options": [
+    {
+     "text": "Sales, one row for each sale",
+     "why": "Yes. It holds the events and the numbers you add up.",
+     "correct": true
+    },
+    {
+     "text": "Dates, one row for each day",
+     "why": "A date table is a dimension."
+    },
+    {
+     "text": "Product, one row for each product",
+     "why": "Product describes things; it is a dimension."
+    },
+    {
+     "text": "Customer, one row for each customer",
+     "why": "Customer is a dimension."
+    }
+   ],
+   "hint": "Where do events happen?",
+   "explain": "Facts record events; dimensions describe them.",
+   "id": "b03-1"
+  },
+  {
+   "type": "build",
+   "prompt": "Create the relationship from `Sales` to `Product`. Choose both columns, the cardinality and the cross filter direction.",
+   "dataset": "retail",
+   "slots": [
+    {
+     "id": "from",
+     "label": "From column",
+     "options": [
+      {
+       "text": "Sales[SaleID]",
+       "why": "SaleID identifies the sale, not the product."
+      },
+      {
+       "text": "Sales[ProductID]",
+       "why": "Each sale points to one product."
+      },
+      {
+       "text": "Sales[Amount]",
+       "why": "Amounts are values to add up, not keys."
+      }
+     ]
+    },
+    {
+     "id": "to",
+     "label": "To column",
+     "options": [
+      {
+       "text": "Product[ListPrice]",
+       "why": "Prices can repeat and do not identify a product."
+      },
+      {
+       "text": "Product[Category]",
+       "why": "A category repeats, so it cannot identify one product."
+      },
+      {
+       "text": "Product[ProductID]",
+       "why": "The key, unique in Product."
+      }
+     ]
+    },
+    {
+     "id": "cardinality",
+     "label": "Cardinality",
+     "options": [
+      {
+       "text": "Many to one (*:1)",
+       "why": "Many sales, one product."
+      },
+      {
+       "text": "One to one (1:1)",
+       "why": "One to one would mean each product is sold at most once."
+      },
+      {
+       "text": "Many to many (*:*)",
+       "why": "The product key is unique, so many to many is wrong and risky."
+      }
+     ]
+    },
+    {
+     "id": "direction",
+     "label": "Cross filter direction",
+     "options": [
+      {
+       "text": "Single",
+       "why": "Products filter sales, which is what reports need."
+      },
+      {
+       "text": "Both",
+       "why": "Both is rarely needed, can make filters ambiguous and can slow the model."
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     1,
+     2,
+     0,
+     0
+    ]
+   ],
+   "hint": "Which side has many rows per value?",
+   "explain": "Fact to dimension: many to one, single direction.",
+   "id": "b03-2"
+  },
+  {
+   "type": "order",
+   "prompt": "You need a date table for time calculations. Put the setup steps in order.",
+   "dataset": "retail",
+   "steps": [
+    {
+     "text": "Load a table with one row for every day",
+     "why": "Everything else works on this table."
+    },
+    {
+     "text": "Set the `Date` column to the Date data type",
+     "why": "The column does not exist until the table is loaded."
+    },
+    {
+     "text": "Mark it as date table",
+     "why": "The column needs the Date data type before the table can be marked."
+    },
+    {
+     "text": "Relate `Sales[Date]` to `Dates[Date]`",
+     "why": "Set up the date column first, then connect it to the sales."
+    },
+    {
+     "text": "Sort `Month` by `MonthNo`",
+     "why": "Sorting is polish on top of a working date table."
+    }
+   ],
+   "start": [
+    2,
+    0,
+    4,
+    3,
+    1
+   ],
+   "hint": "First the table, then its column, then the marking.",
+   "explain": "A marked date table with a relationship to the fact table is the base for time intelligence.",
+   "orders": [
+    [
+     0,
+     1,
+     2,
+     4,
+     3
+    ],
+    [
+     0,
+     1,
+     3,
+     2,
+     4
+    ],
+    [
+     0,
+     1,
+     3,
+     4,
+     2
+    ],
+    [
+     0,
+     1,
+     4,
+     2,
+     3
+    ],
+    [
+     0,
+     1,
+     4,
+     3,
+     2
+    ],
+    [
+     0,
+     4,
+     1,
+     2,
+     3
+    ],
+    [
+     0,
+     4,
+     1,
+     3,
+     2
+    ]
+   ],
+   "id": "b03-3"
+  },
+  {
+   "type": "build",
+   "prompt": "A chart shows the month names in the order Apr, Aug, Dec. They must be in calendar order. Choose which column to change, which command to use and what to sort by.",
+   "dataset": "retail",
+   "slots": [
+    {
+     "id": "column",
+     "label": "Select the column",
+     "options": [
+      {
+       "text": "Dates[MonthNo]",
+       "why": "The numbers are already in order; they are the helper."
+      },
+      {
+       "text": "Sales[Date]",
+       "why": "The visual shows the month names, not this column."
+      },
+      {
+       "text": "Dates[Month]",
+       "why": "This is the column whose order is wrong."
+      }
+     ]
+    },
+    {
+     "id": "command",
+     "label": "On Column tools choose",
+     "options": [
+      {
+       "text": "Sort by column",
+       "why": "It sorts one column by the values of another."
+      },
+      {
+       "text": "Data type",
+       "why": "Changing the type does not change the order of names."
+      },
+      {
+       "text": "New column",
+       "why": "A new column does not change how Month sorts."
+      }
+     ]
+    },
+    {
+     "id": "by",
+     "label": "Sort it by",
+     "options": [
+      {
+       "text": "Date",
+       "why": "There are many dates for each month name, so this is not allowed."
+      },
+      {
+       "text": "MonthNo",
+       "why": "One number for each month name, in calendar order."
+      },
+      {
+       "text": "Year",
+       "why": "Year has the same value for all months."
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     2,
+     0,
+     1
+    ]
+   ],
+   "hint": "You need one number for each month name.",
+   "explain": "Sort by column needs one sort value per name: Month by MonthNo.",
+   "id": "b03-4"
+  },
+  {
+   "type": "number",
+   "prompt": "How many products in the `Product` table have no row in `Sales`?",
+   "dataset": "retail",
+   "answer": 1.0,
+   "solution": "SELECT COUNT(*) FROM Product WHERE ProductID NOT IN (SELECT ProductID FROM Sales)",
+   "hint": "Compare the Product table with the products that appear in Sales.",
+   "explain": "A dimension may have members without facts. A matrix hides them because the measure is blank.",
+   "data": "SELECT p.Product, COUNT(s.SaleID) AS sales FROM Product p LEFT JOIN Sales s USING (ProductID) GROUP BY p.ProductID ORDER BY p.ProductID",
+   "traps": [
+    {
+     "value": 12.0,
+     "feedback": "That is the number of products in the table."
+    },
+    {
+     "value": 11.0,
+     "feedback": "Those are the products that were sold."
+    }
+   ],
+   "id": "b03-5"
+  }
+ ],
+ "tryIt": [
+  "Load all five CSV files and open Model view.",
+  "Select Modeling > Manage relationships and check that each key of Sales has a many to one relationship.",
+  "Select the Dates table, then Table tools > Mark as date table and choose the `Date` column.",
+  "In Report view select `Month`, then Column tools > Sort by column > `MonthNo`."
+ ]
+}

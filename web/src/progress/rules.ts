@@ -7,7 +7,7 @@ export const REVIEW_XP = 5;
 export const REVIEW_SIZE = 5;
 export const REVEAL_AFTER = 3;
 
-export const baseXp = (type: ExerciseType) => ({ write: 20, fix: 15, number: 15, blank: 10, choice: 5 })[type];
+export const baseXp = (type: ExerciseType) => ({ write: 20, dax: 20, fix: 15, number: 15, blank: 10, build: 10, order: 10, choice: 5 })[type];
 
 const withKey = <T>(map: Record<string, T>, key: string | number, value: T): Record<string, T> => ({ ...map, [key]: value });
 
@@ -165,6 +165,8 @@ export function badges(p: Progress): Badge[] {
     badge('pro', 'SQL Pro', 'Pass the Pro exam', passed(p, 'pro')),
     badge('analyst', 'Analyst', 'Pass the Analyst I exam', passed(p, 'analyst-1')),
     badge('analyst_pro', 'Analyst Pro', 'Pass the Analyst Pro exam', passed(p, 'analyst-pro')),
+    badge('bi', 'Report builder', 'Pass the Power BI I exam', passed(p, 'bi-1')),
+    badge('bi_pro', 'Power BI Pro', 'Pass the Power BI Pro exam', passed(p, 'bi-pro')),
   ];
 }
 

@@ -1,0 +1,224 @@
+{
+ "version": 1,
+ "id": "b02",
+ "track": "powerbi",
+ "title": "Get and clean data",
+ "card": {
+  "text": "Power Query Editor cleans data before it is loaded. Every change is recorded in Applied Steps and replayed on each refresh. Append stacks rows of similar tables. Merge adds columns by matching a key. Unpivot turns many columns into rows.",
+  "note": "Get data opens the source; Transform Data opens Power Query Editor."
+ },
+ "exercises": [
+  {
+   "type": "build",
+   "prompt": "A query has the columns `Product`, `Jan`, `Feb` and `Mar`. Each month column holds sales. You need one row for each product and month, also for months added later. Choose what to select and which command to use.",
+   "dataset": "retail",
+   "slots": [
+    {
+     "id": "select",
+     "label": "First select",
+     "options": [
+      {
+       "text": "only the Jan column",
+       "why": "Then only January would be turned into rows."
+      },
+      {
+       "text": "the Product column",
+       "why": "You keep this column and turn the others into rows."
+      },
+      {
+       "text": "all columns",
+       "why": "If Product is unpivoted too, you lose which row a number belongs to."
+      }
+     ]
+    },
+    {
+     "id": "command",
+     "label": "Then choose",
+     "options": [
+      {
+       "text": "Append queries",
+       "why": "Append stacks two tables; it does not reshape one."
+      },
+      {
+       "text": "Unpivot other columns",
+       "why": "It unpivots everything except Product, including months added later."
+      },
+      {
+       "text": "Pivot column",
+       "why": "Pivoting does the opposite: it turns rows into columns."
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     1,
+     1
+    ]
+   ],
+   "hint": "Which column should stay as it is?",
+   "explain": "Select the columns to keep, then Unpivot other columns. New month columns are then unpivoted on refresh too.",
+   "id": "b02-1"
+  },
+  {
+   "type": "choice",
+   "prompt": "You get one sales file per year with the same columns. You need them in one table. Which command do you use?",
+   "dataset": "retail",
+   "options": [
+    {
+     "text": "Merge queries",
+     "why": "Merge adds columns by matching keys; it would not stack the years."
+    },
+    {
+     "text": "Append queries",
+     "why": "Yes. Append stacks the rows, matching columns by name.",
+     "correct": true
+    },
+    {
+     "text": "Unpivot columns",
+     "why": "Unpivot reshapes one table."
+    },
+    {
+     "text": "Create a relationship between them",
+     "why": "Then you would still have two tables, and every measure would need both."
+    }
+   ],
+   "hint": "Do you need more rows or more columns?",
+   "explain": "Same columns, more rows: append.",
+   "id": "b02-2"
+  },
+  {
+   "type": "build",
+   "prompt": "In Power Query, add the product category to every row of `Sales`. No sales row may be lost. Choose the command, the matching columns and the join kind.",
+   "dataset": "retail",
+   "slots": [
+    {
+     "id": "command",
+     "label": "Command",
+     "options": [
+      {
+       "text": "Merge queries",
+       "why": "Merge brings columns from another query by matching a key."
+      },
+      {
+       "text": "Append queries",
+       "why": "Append would put product rows under the sales rows."
+      }
+     ]
+    },
+    {
+     "id": "key",
+     "label": "Match on",
+     "options": [
+      {
+       "text": "ProductID in both queries",
+       "why": "It is the key that both tables share."
+      },
+      {
+       "text": "Amount and ListPrice",
+       "why": "Money values are not keys: many products can share a price."
+      },
+      {
+       "text": "Sales[Date] and Product[Category]",
+       "why": "These columns hold different kinds of values and never match."
+      }
+     ]
+    },
+    {
+     "id": "join",
+     "label": "Join kind",
+     "options": [
+      {
+       "text": "Left anti",
+       "why": "This keeps only the sales that have no matching product."
+      },
+      {
+       "text": "Left outer",
+       "why": "It keeps every sales row and adds the matching product."
+      },
+      {
+       "text": "Inner",
+       "why": "A sale without a matching product would silently disappear."
+      }
+     ]
+    }
+   ],
+   "answers": [
+    [
+     0,
+     0,
+     1
+    ]
+   ],
+   "hint": "Sales is the left table and none of its rows may be lost.",
+   "explain": "Merge queries with a left outer join keeps all sales and adds product columns.",
+   "id": "b02-3"
+  },
+  {
+   "type": "order",
+   "prompt": "A CSV file has two title lines above the real column names. Put the cleaning steps in order.",
+   "dataset": "retail",
+   "steps": [
+    {
+     "text": "Remove the two top rows",
+     "why": "The title lines must go first, or they become headers or data."
+    },
+    {
+     "text": "Use first row as headers",
+     "why": "After removing the titles, the header is the first row."
+    },
+    {
+     "text": "Change the data types of the columns",
+     "why": "Types are set on named columns, without header text in the data."
+    },
+    {
+     "text": "Close & Apply",
+     "why": "Load only when the shaping is done."
+    }
+   ],
+   "start": [
+    3,
+    2,
+    1,
+    0
+   ],
+   "hint": "What is in the first row right now?",
+   "explain": "Remove junk rows, promote headers, set types, then load.",
+   "id": "b02-4"
+  },
+  {
+   "type": "choice",
+   "prompt": "Your source is a large SQL database. Why does query folding matter?",
+   "dataset": "retail",
+   "options": [
+    {
+     "text": "Filtering and grouping run in the database, so less data is moved",
+     "why": "Yes. Power Query turns steps into a query for the source.",
+     "correct": true
+    },
+    {
+     "text": "It compresses the model",
+     "why": "Compression happens in the model, not through folding."
+    },
+    {
+     "text": "It hides the steps from other users",
+     "why": "Folding does not hide anything."
+    },
+    {
+     "text": "It makes CSV files load faster",
+     "why": "Files have no query engine, so they cannot fold."
+    }
+   ],
+   "hint": "Who does the work?",
+   "explain": "With folding, the source does the work. Put foldable steps early.",
+   "id": "b02-5"
+  }
+ ],
+ "tryIt": [
+  "Select Home > Get data > Text/CSV and pick `Sales.csv`, then choose Transform Data.",
+  "In Power Query Editor, check the type icon of `Date` and `Amount`.",
+  "Look at Applied Steps and select an earlier step to see the data at that point.",
+  "Load `Product.csv`, select the Sales query and use Home > Merge queries on `ProductID`.",
+  "Choose Home > Close & Apply."
+ ]
+}

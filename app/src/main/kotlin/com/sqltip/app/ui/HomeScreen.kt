@@ -1,6 +1,7 @@
 package com.sqltip.app.ui
 
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.animation.core.RepeatMode
@@ -160,23 +161,27 @@ fun LevelRing(level: Int, progress: Float, size: Dp) {
 @Composable
 private fun TrackSwitch(track: String, choose: (String) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Row(
-        modifier.padding(horizontal = 20.dp, vertical = 4.dp)
-            .background(colors.surfaceContainerHighest, RoundedCornerShape(16.dp)).padding(4.dp).height(IntrinsicSize.Min).selectableGroup(),
-    ) {
-        listOf(Track.SQL to "SQL", Track.ANALYST to "Data analyst").forEach { (id, label) ->
+    val entry: @Composable (String, String, Modifier) -> Unit = { id, label, size ->
             val selected = track == id
             Box(
-                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp))
+                size.clip(RoundedCornerShape(12.dp))
                     .background(if (selected) colors.surfaceContainerLow else colors.surfaceContainerHighest)
                     .then(if (selected) Modifier.border(2.dp, colors.primary, RoundedCornerShape(12.dp)) else Modifier)
                     .selectable(selected, role = Role.RadioButton) { choose(id) }
-                    .padding(vertical = 12.dp, horizontal = 8.dp),
+                    .padding(vertical = 12.dp, horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, style = MaterialTheme.typography.titleSmall, color = if (selected) colors.primary else colors.onSurfaceVariant)
+                Text(label, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall, color = if (selected) colors.primary else colors.onSurfaceVariant)
             }
-        }
+    }
+    val tracks = listOf(Track.SQL to "SQL", Track.ANALYST to "Analyst", Track.POWERBI to "Power BI")
+    val box = modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+        .background(colors.surfaceContainerHighest, RoundedCornerShape(16.dp)).padding(4.dp)
+    // With very large text three names no longer fit side by side on a narrow screen.
+    if (LocalDensity.current.fontScale > 1.5f && !wide()) Column(box.selectableGroup()) {
+        tracks.forEach { (id, label) -> entry(id, label, Modifier.fillMaxWidth()) }
+    } else Row(box.height(IntrinsicSize.Min).selectableGroup()) {
+        tracks.forEach { (id, label) -> entry(id, label, Modifier.weight(1f).fillMaxHeight()) }
     }
 }
 
@@ -402,14 +407,14 @@ private fun NodeSheet(model: AppViewModel, item: MapItem.Node, progress: Progres
 }
 
 @Composable
-private fun Welcome(model: AppViewModel, first: CourseUnit) {
+private fun Welcome(first: CourseUnit) {
     Row(
         Modifier.padding(horizontal = 20.dp, vertical = 8.dp).widthIn(max = 560.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Mascot(Mood.HAPPY, 64.dp)
         Column {
-            Text("Learn SQL by writing it", style = MaterialTheme.typography.titleMedium)
+            Text(if (first.track == Track.POWERBI) "Learn Power BI by doing it" else "Learn SQL by writing it", style = MaterialTheme.typography.titleMedium)
             Text("Tap the first level to begin.", style = MaterialTheme.typography.bodyMedium)
         }
     }
@@ -421,20 +426,21 @@ fun HomeScreen(model: AppViewModel) {
     val content = model.content
     val track = model.track
     // A short, wide screen has no height for two rows above the map.
-    val wide = wide()
+    // With larger text they no longer fit beside each other, and the switch goes below as on a tall screen.
+    val oneRow = wide() && LocalConfiguration.current.screenWidthDp >= 640 * LocalDensity.current.fontScale
     val header: @Composable () -> Unit = {
-        if (wide) Row(verticalAlignment = Alignment.Bottom) {
+        if (oneRow) Row(verticalAlignment = Alignment.Bottom) {
             Hud(progress, model.today(), Modifier.weight(1f)) {}
-            TrackSwitch(track, model::chooseTrack, Modifier.width(232.dp).padding(bottom = 4.dp))
+            TrackSwitch(track, model::chooseTrack, Modifier.width(if (LocalConfiguration.current.screenWidthDp < 720) 264.dp else 300.dp).padding(bottom = 4.dp))
             Box(Modifier.padding(end = 8.dp, bottom = 8.dp)) { AccountButton(model) }
         } else Hud(progress, model.today()) { AccountButton(model) }
     }
     TabPage(model, "SQLtip", header = header, scroll = false) {
-        if (!wide) TrackSwitch(track, model::chooseTrack, Modifier.fillMaxWidth())
+        if (!oneRow) TrackSwitch(track, model::chooseTrack, Modifier.fillMaxWidth())
         val items = mapItems(progress, content, track)
         val current = Rules.current(progress, content, track)
         val newcomer = progress.solved.isEmpty()
-        val head = if (newcomer) 1 else 0
+        val head = (if (newcomer) 1 else 0) + (if (track == Track.POWERBI) 1 else 0)
         // The map opens at the current level, keeping its chapter banner in sight when that level is the chapter's first.
         val at = items.indexOfFirst { it.key == current }.let { i -> if (i <= 1) 0 else if (items[i - 1] is MapItem.Banner) i - 1 + head else i + head }
         var shownAt by rememberSaveable(track) { mutableStateOf<String?>(null) }
@@ -445,7 +451,14 @@ fun HomeScreen(model: AppViewModel) {
         }
         var sheet by rememberSaveable { mutableStateOf<String?>(null) }
         LazyColumn(Modifier.fillMaxSize().testTag("map"), state = list, horizontalAlignment = Alignment.CenterHorizontally) {
-            if (newcomer) item("welcome") { Welcome(model, content.units(track).first()) }
+            if (track == Track.POWERBI) item("note") {
+                Text(
+                    "Practise the real tasks of Power BI in small simulations. Power BI Desktop is free and runs on Windows. SQLtip is not affiliated with Microsoft.",
+                    Modifier.widthIn(max = 560.dp).padding(horizontal = 20.dp, vertical = 4.dp).testTag("note"),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+                )
+            }
+            if (newcomer) item("welcome") { Welcome(content.units(track).first()) }
             items(items.size, key = { items[it].key }, contentType = { items[it]::class }) { i ->
                 when (val item = items[i]) {
                     is MapItem.Banner -> Banner(item)

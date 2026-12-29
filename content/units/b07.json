@@ -1,0 +1,143 @@
+{
+ "version": 1,
+ "id": "b07",
+ "track": "powerbi",
+ "title": "Iterators and variables",
+ "card": {
+  "text": "`SUM` adds one column. `SUMX` walks over a table, calculates an expression for each row and adds the results. `RELATED` fetches a value from the one side. `VAR` stores a result, and `RETURN` uses it. A measure used inside an iterator is calculated for the current row: context transition.",
+  "example": "Cost = SUMX(Sales, Sales[Quantity] * RELATED(Product[UnitCost]))"
+ },
+ "exercises": [
+  {
+   "type": "dax",
+   "prompt": "Write the measure `Revenue` without using `Sales[Amount]`. For every sale, multiply `Sales[Quantity]` by `Sales[NetPrice]`, then add up the results.",
+   "dataset": "retail",
+   "solution": "Revenue = SUMX(Sales, Sales[Quantity] * Sales[NetPrice])",
+   "hint": "You need a function that works row by row.",
+   "explain": "`SUMX` multiplies on each row, then adds.",
+   "rows": "Product[Category]",
+   "mistakes": [
+    {
+     "pattern": "sum\\(sales\\[quantity\\]\\)\\s*\\*",
+     "feedback": "Multiplying two sums is not the same as adding the products of each row."
+    }
+   ],
+   "require": {
+    "pattern": "sumx\\(",
+    "message": "Calculate row by row with `SUMX`."
+   },
+   "id": "b07-1"
+  },
+  {
+   "type": "dax",
+   "prompt": "Write the measure `Margin`. For every sale: `Sales[Quantity]` times (`Sales[NetPrice]` minus the product's `UnitCost`). Add up the results and do not round.",
+   "dataset": "retail",
+   "solution": "Margin = SUMX(Sales, Sales[Quantity] * (Sales[NetPrice] - RELATED(Product[UnitCost])))",
+   "hint": "`UnitCost` is on the one side: reach it with `RELATED`.",
+   "explain": "In a row context, `RELATED` follows the relationship to the product of that sale.",
+   "rows": "Product[Category]",
+   "id": "b07-2"
+  },
+  {
+   "type": "dax",
+   "prompt": "Write the measure `Margin %`: `[Margin]` divided by `[Total Sales]`. Store each of the two in its own variable. Return a fraction (0.25 means 25%) and do not round.",
+   "dataset": "retail",
+   "solution": "Margin % = VAR m = [Margin] VAR s = [Total Sales] RETURN DIVIDE(m, s)",
+   "hint": "`VAR name = ...` twice, then `RETURN`.",
+   "explain": "Variables make the steps readable and are calculated once.",
+   "rows": "Product[Product]",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    },
+    {
+     "name": "Margin",
+     "dax": "SUMX(Sales, Sales[Quantity] * (Sales[NetPrice] - RELATED(Product[UnitCost])))"
+    }
+   ],
+   "require": {
+    "pattern": "\\bvar\\b.*\\breturn\\b",
+    "message": "Use `VAR` and `RETURN`."
+   },
+   "id": "b07-3"
+  },
+  {
+   "type": "dax",
+   "prompt": "Write the measure `Monthly Average`: take `[Total Sales]` for each month in `Dates[YearMonth]`, then average those monthly numbers. Do not round.",
+   "dataset": "retail",
+   "solution": "Monthly Average = AVERAGEX(VALUES(Dates[YearMonth]), [Total Sales])",
+   "hint": "Iterate over the distinct months.",
+   "explain": "For each month the measure is evaluated with that month as filter.",
+   "rows": "Store[Region]",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "mistakes": [
+    {
+     "pattern": "average\\(sales\\[amount",
+     "feedback": "That is the average size of one sale, not of one month."
+    }
+   ],
+   "id": "b07-4"
+  },
+  {
+   "type": "dax",
+   "prompt": "Write the measure `Big Customers`: the number of customers whose `[Total Sales]` is more than 8000.",
+   "dataset": "retail",
+   "solution": "Big Customers = COUNTROWS(FILTER(Customer, [Total Sales] > 8000))",
+   "hint": "Filter the Customer table by the measure, then count.",
+   "explain": "Inside `FILTER`, the measure is calculated for one customer at a time.",
+   "rows": "Customer[Segment]",
+   "measures": [
+    {
+     "name": "Total Sales",
+     "dax": "SUM(Sales[Amount])"
+    }
+   ],
+   "mistakes": [
+    {
+     "pattern": "filter\\(sales",
+     "feedback": "Filtering `Sales` tests single sales, not the total of a customer."
+    }
+   ],
+   "id": "b07-5"
+  },
+  {
+   "type": "choice",
+   "prompt": "In `SUMX(Product, [Total Sales])`, why does each product get its own value?",
+   "dataset": "retail",
+   "options": [
+    {
+     "text": "A measure inside an iterator turns the current row into a filter",
+     "why": "Yes. This is context transition.",
+     "correct": true
+    },
+    {
+     "text": "Because `Product` is the fact table",
+     "why": "`Product` is a dimension."
+    },
+    {
+     "text": "`Total Sales` is stored as a column of Product",
+     "why": "Measures are not stored."
+    },
+    {
+     "text": "`SUMX` creates a relationship to each product",
+     "why": "No relationship is created."
+    }
+   ],
+   "hint": "Think about what a measure always brings with it.",
+   "explain": "A measure is wrapped in `CALCULATE`, which turns the row into a filter.",
+   "id": "b07-6"
+  }
+ ],
+ "tryIt": [
+  "Create `Revenue` with `SUMX` and compare it with the sum of `Amount`.",
+  "Create `Margin` with `RELATED(Product[UnitCost])`.",
+  "Put `Margin` and `Margin %` in a Matrix by `Product`.",
+  "Format `Margin %` as a percentage."
+ ]
+}

@@ -137,7 +137,7 @@ private fun RunningExam(model: AppViewModel, exam: Exam, session: ExamSession) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (index > 0) OutlinedButton(onClick = { go(index - 1) }) { Text("Previous") }
             if (index < exam.questions.lastIndex) OutlinedButton(onClick = { go(index + 1) }) { Text("Next") }
-            SchemaButton(model.content.dataset(question.dataset))
+            ReferenceButton(model.content.dataset(question.dataset), question)
         }
         GameButton("Submit exam", { focus.clearFocus(); confirmSubmit = true }, Modifier.fillMaxWidth())
     }
@@ -262,7 +262,7 @@ private fun Review(model: AppViewModel, number: Int, exercise: Exercise, dataset
             if (result.correct) {
                 val answer = result.answer
                 Text("Your answer", style = MaterialTheme.typography.labelLarge)
-                Answered(
+                if (exercise.isPowerBiTask) YourAnswer(exercise, answer.text) else Answered(
                     exercise,
                     when (exercise.type) {
                         ExerciseType.choice -> exercise.options.getOrNull(answer.choice)?.text.orEmpty()
@@ -281,7 +281,8 @@ private fun Review(model: AppViewModel, number: Int, exercise: Exercise, dataset
 /** An answer as it is shown in solutions and reviews: SQL as code, everything else as text. */
 @Composable
 fun Answered(exercise: Exercise, text: String) {
-    if (exercise.type == ExerciseType.choice || exercise.type == ExerciseType.number) Text(rich(text)) else CodeBlock(text)
+    if (exercise.type == ExerciseType.choice || exercise.type == ExerciseType.number) Text(rich(text))
+    else CodeBlock(text, dax = exercise.type == ExerciseType.dax)
 }
 
 /** One way to get a number answer from the data. */

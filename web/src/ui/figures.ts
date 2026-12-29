@@ -26,11 +26,13 @@ function load(exercise: Exercise, sql: string, show: (result: QueryResult) => No
   return el;
 }
 
+export const chartFigure = (exercise: Exercise, chart: ChartSpec) => load(exercise, chart.sql, (r) => figure(chart, buildChart(chart, r)));
+
 export function figures(exercise: Exercise) {
   const { data, chart } = exercise;
   return [
     data ? load(exercise, data, (r) => resultTable(r, 'Data')) : null,
-    chart ? load(exercise, chart.sql, (r) => figure(chart, buildChart(chart, r))) : null,
+    chart ? chartFigure(exercise, chart) : null,
   ];
 }
 

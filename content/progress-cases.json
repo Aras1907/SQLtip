@@ -394,6 +394,57 @@
      "z99-1": 5
     }
    }
+  },
+  {
+   "name": "Power BI ids merge like any other",
+   "a": {
+    "solved": {
+     "b01-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     }
+    },
+    "exams": {
+     "bi-1": {
+      "best": 90,
+      "passedAt": 10,
+      "xp": 150,
+      "at": 10
+     }
+    }
+   },
+   "b": {
+    "solved": {
+     "b05-1": {
+      "xp": 20,
+      "penalty": 0,
+      "at": 11
+     }
+    }
+   },
+   "expected": {
+    "solved": {
+     "b01-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 10
+     },
+     "b05-1": {
+      "xp": 20,
+      "penalty": 0,
+      "at": 11
+     }
+    },
+    "exams": {
+     "bi-1": {
+      "best": 90,
+      "passedAt": 10,
+      "xp": 150,
+      "at": 10
+     }
+    }
+   }
   }
  ],
  "rules": [
@@ -411,7 +462,8 @@
     },
     "unlockedUnits": [
      "u01",
-     "a01"
+     "a01",
+     "b01"
     ],
     "unlockedExams": [],
     "badges": [],
@@ -465,7 +517,8 @@
     "unlockedUnits": [
      "u01",
      "u02",
-     "a01"
+     "a01",
+     "b01"
     ],
     "unlockedExams": [],
     "badges": [
@@ -708,7 +761,8 @@
      "u01",
      "u02",
      "u03",
-     "a01"
+     "a01",
+     "b01"
     ],
     "unlockedExams": [
      "bronze"
@@ -824,7 +878,8 @@
      "u01",
      "u02",
      "u03",
-     "a01"
+     "a01",
+     "b01"
     ],
     "unlockedExams": [
      "bronze"
@@ -943,7 +998,8 @@
      "u02",
      "u03",
      "u04",
-     "a01"
+     "a01",
+     "b01"
     ],
     "unlockedExams": [
      "bronze"
@@ -1104,7 +1160,8 @@
     "unlockedUnits": [
      "u01",
      "a01",
-     "a02"
+     "a02",
+     "b01"
     ],
     "unlockedExams": [],
     "stars": {
@@ -1245,7 +1302,8 @@
      "a01",
      "a02",
      "a03",
-     "a04"
+     "a04",
+     "b01"
     ],
     "unlockedExams": [
      "analyst-1"
@@ -1394,7 +1452,8 @@
      "a02",
      "a03",
      "a04",
-     "a05"
+     "a05",
+     "b01"
     ],
     "unlockedExams": [
      "analyst-1"
@@ -1441,7 +1500,8 @@
    "expect": {
     "unlockedUnits": [
      "u01",
-     "a01"
+     "a01",
+     "b01"
     ],
     "unlockedExams": [],
     "badges": [
@@ -1520,7 +1580,8 @@
     "review": [],
     "unlockedUnits": [
      "u01",
-     "a01"
+     "a01",
+     "b01"
     ]
    }
   },
@@ -1929,6 +1990,83 @@
      "Earn 50 XP: 50/50"
     ]
    }
+  },
+  {
+   "name": "the Power BI track unlocks on its own",
+   "progress": {
+    "solved": {
+     "b01-1": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 1
+     },
+     "b01-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 2
+     },
+     "b01-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 3
+     },
+     "b01-4": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 4
+     },
+     "b01-5": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 5
+     }
+    }
+   },
+   "today": 100,
+   "expect": {
+    "unlockedUnits": [
+     "u01",
+     "a01",
+     "b01",
+     "b02"
+    ],
+    "current": {
+     "powerbi": "b02",
+     "sql": "u01"
+    }
+   }
+  },
+  {
+   "name": "Power BI exams and badges",
+   "progress": {
+    "exams": {
+     "bi-1": {
+      "best": 90,
+      "passedAt": 10,
+      "xp": 150,
+      "at": 10
+     },
+     "bi-pro": {
+      "best": 85,
+      "passedAt": 20,
+      "xp": 300,
+      "at": 20
+     }
+    }
+   },
+   "today": 100,
+   "expect": {
+    "xp": 450,
+    "badges": [
+     "bi",
+     "bi_pro"
+    ],
+    "unlockedUnits": [
+     "u01",
+     "a01",
+     "b01"
+    ]
+   }
   }
  ],
  "actions": [
@@ -2204,6 +2342,51 @@
     },
     "activeDays": {
      "100": 4
+    }
+   }
+  },
+  {
+   "name": "a measure is worth 20, a build or order task 10",
+   "steps": [
+    {
+     "op": "solved",
+     "id": "b05-1",
+     "now": 10,
+     "day": 1
+    },
+    {
+     "op": "solved",
+     "id": "b03-2",
+     "now": 11,
+     "day": 1
+    },
+    {
+     "op": "solved",
+     "id": "b01-3",
+     "now": 12,
+     "day": 1
+    }
+   ],
+   "expected": {
+    "solved": {
+     "b05-1": {
+      "xp": 20,
+      "penalty": 0,
+      "at": 10
+     },
+     "b03-2": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 11
+     },
+     "b01-3": {
+      "xp": 10,
+      "penalty": 0,
+      "at": 12
+     }
+    },
+    "activeDays": {
+     "1": 12
     }
    }
   }

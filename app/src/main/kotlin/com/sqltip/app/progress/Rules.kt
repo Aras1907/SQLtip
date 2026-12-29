@@ -24,9 +24,9 @@ object Rules {
     const val REVEAL_AFTER = 3
 
     fun baseXp(type: ExerciseType) = when (type) {
-        ExerciseType.write -> 20
+        ExerciseType.write, ExerciseType.dax -> 20
         ExerciseType.fix, ExerciseType.number -> 15
-        ExerciseType.blank -> 10
+        ExerciseType.blank, ExerciseType.build, ExerciseType.order -> 10
         ExerciseType.choice -> 5
     }
 
@@ -172,6 +172,8 @@ object Rules {
             Badge("pro", "SQL Pro", "Pass the Pro exam", passed(p, "pro")),
             Badge("analyst", "Analyst", "Pass the Analyst I exam", passed(p, "analyst-1")),
             Badge("analyst_pro", "Analyst Pro", "Pass the Analyst Pro exam", passed(p, "analyst-pro")),
+            Badge("bi", "Report builder", "Pass the Power BI I exam", passed(p, "bi-1")),
+            Badge("bi_pro", "Power BI Pro", "Pass the Power BI Pro exam", passed(p, "bi-pro")),
         )
     }
 

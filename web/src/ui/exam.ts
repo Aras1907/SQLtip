@@ -6,8 +6,10 @@ import { icon, mascot, svg } from './art';
 import { codeBlock, confirmDialog, fill, h, placeDock, rich } from './dom';
 import { reducedMotion, twoPanes } from './game';
 import { figures } from './figures';
-import { question, schemaButton, schemaPane } from './question';
 import { answerSheet } from './answer';
+import { isPowerBiTask, yourAnswer } from './answers';
+import { referenceButton, referencePane } from './datamodel';
+import { question } from './question';
 import { answered } from './solution';
 
 export function discardExam() {
@@ -45,7 +47,7 @@ function running(exam: Exam): View {
   const side = h('div', { class: 'side stack' });
   const el = h('div', { class: 'panes' }, timer, body, side);
   const wide = twoPanes();
-  let pane: ReturnType<typeof schemaPane> | undefined;
+  let pane: ReturnType<typeof referencePane> | undefined;
   const showSchema = () => { if (wide.matches) pane?.load(); };
   wide.addEventListener('change', showSchema);
   let interval: ReturnType<typeof setInterval> | undefined;
@@ -115,7 +117,7 @@ function running(exam: Exam): View {
       changed: (a) => { update((x) => { x.answers[q.id] = a; }); drawChips(); },
     });
     drawChips();
-    pane = schemaPane(q);
+    pane = referencePane(q);
     fill(side, pane.el);
     showSchema();
     fill(body,
@@ -125,7 +127,7 @@ function running(exam: Exam): View {
       h('div', { class: 'row' },
         index > 0 ? h('button', { class: 'outline', onclick: () => go(index - 1) }, 'Previous') : null,
         index < exam.questions.length - 1 ? h('button', { class: 'outline', onclick: () => go(index + 1) }, 'Next') : null,
-        schemaButton(q)),
+        referenceButton(q)),
       h('div', { class: 'row' }, h('button', {
         class: 'primary-action',
         onclick: () => confirmDialog('Submit the exam?', 'You cannot change your answers afterwards.', 'Submit', 'Keep working', () => void submit(false)),
@@ -161,7 +163,7 @@ function review(number: number, exercise: Exercise, result: QuestionResult) {
     // A right answer needs no comparison; every other one gets the same sheet as in a lesson.
     good ? [
       h('h3', {}, 'Your answer'),
-      answered(exercise, exercise.type === 'choice' ? exercise.options![result.answer.choice].text
+      isPowerBiTask(exercise) ? yourAnswer(exercise, result.answer.text) : answered(exercise, exercise.type === 'choice' ? exercise.options![result.answer.choice].text
         : exercise.type === 'blank' ? assemble(exercise, result.answer.blanks) : result.answer.text),
       h('p', {}, rich(exercise.explain ?? '')),
     ] : answerSheet(exercise, result.answer, null));

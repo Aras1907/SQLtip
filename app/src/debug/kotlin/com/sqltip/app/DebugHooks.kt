@@ -5,7 +5,7 @@ import com.sqltip.app.progress.Rules
 
 /**
  * Debug builds only, for testing exams from adb:
- * `--es debug_unlock bronze|silver|gold|pro|analyst-1|analyst-2|analyst-pro` completes everything needed to open that exam.
+ * `--es debug_unlock bronze|silver|gold|pro|analyst-1|analyst-2|analyst-pro|bi-1|bi-2|bi-pro` completes everything needed to open that exam.
  * `--ei debug_exam_seconds 20` shortens the running exam's remaining time.
  */
 fun applyDebugHooks(intent: Intent, model: AppViewModel) {

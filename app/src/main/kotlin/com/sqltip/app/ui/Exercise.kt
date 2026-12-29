@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,10 +54,14 @@ class AnswerInput(
     val choose: (Int) -> Unit,
     /** The field of a number question. It gets no SQL quick-insert row. */
     val number: EditorState? = null,
+    private val picked: () -> String = { "" },
+    /** The choices of a "build" or "order" question, as indices joined by commas. */
+    val pick: (String) -> Unit = {},
 ) {
+    val picks: String get() = picked()
     val choice: Int get() = choiceValue()
     val focused: EditorState? get() = editor?.takeIf { it.focused } ?: gaps.firstOrNull { it.focused }
-    fun answer() = Answer((editor ?: number)?.value?.text.orEmpty(), gaps.map { it.value.text }, choice)
+    fun answer() = Answer((editor ?: number)?.value?.text ?: picks, gaps.map { it.value.text }, choice)
 }
 
 @Composable
@@ -73,16 +78,22 @@ fun rememberAnswer(
         var choice by mutableIntStateOf(draft("$key:choice")?.toIntOrNull() ?: initial?.choice ?: -1)
         var input: AnswerInput? = null
         fun notifyChange() = input?.let { changed(it.answer()) } ?: Unit
-        val editor = if (exercise.type == ExerciseType.write || exercise.type == ExerciseType.fix) {
-            EditorState(draft(key) ?: initial?.text ?: exercise.starter) { save(key, it); notifyChange() }
+        val dax = exercise.type == ExerciseType.dax
+        val editor = if (dax || exercise.type == ExerciseType.write || exercise.type == ExerciseType.fix) {
+            EditorState(draft(key) ?: initial?.text ?: exercise.starter, dax) { save(key, it); notifyChange() }
         } else null
+        val interactive = exercise.type == ExerciseType.build || exercise.type == ExerciseType.order
+        var picks by mutableStateOf(if (interactive) draft(key) ?: initial?.text.orEmpty() else "")
         val gaps = (0 until gapCount).map { i ->
             EditorState(draft("$key:$i") ?: initial?.blanks?.getOrNull(i) ?: "") { save("$key:$i", it); notifyChange() }
         }
         val number = if (exercise.type == ExerciseType.number) {
             EditorState(draft(key) ?: initial?.text ?: "") { save(key, it); notifyChange() }
         } else null
-        AnswerInput(editor, gaps, { choice }, { choice = it; save("$key:choice", it.toString()); notifyChange() }, number).also { input = it }
+        AnswerInput(
+            editor, gaps, { choice }, { choice = it; save("$key:choice", it.toString()); notifyChange() }, number,
+            { picks }, { picks = it; save(key, it); notifyChange() },
+        ).also { input = it }
     }
 }
 
@@ -96,6 +107,12 @@ fun Question(exercise: Exercise, dataset: Dataset, input: AnswerInput, onDone: (
             NumberField(input.number!!, exercise.unit, onDone)
         }
         ExerciseType.write, ExerciseType.fix -> SqlEditor(input.editor!!, label = if (exercise.type == ExerciseType.fix) "Fix this SQL" else "Your SQL")
+        ExerciseType.dax -> {
+            MeasureContext(exercise)
+            SqlEditor(input.editor!!, label = "Your DAX measure")
+        }
+        ExerciseType.build -> BuildInput(exercise, dataset, input)
+        ExerciseType.order -> OrderInput(exercise, input)
         ExerciseType.blank -> {
             CodeBlock(exercise.template)
             input.gaps.forEachIndexed { i, gap -> GapField(gap, i + 1) }

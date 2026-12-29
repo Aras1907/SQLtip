@@ -562,6 +562,206 @@
    "code": "HARDCODED"
   },
   {
+   "id": "bi-01",
+   "exercise": "b05-1",
+   "text": "Total Sales = SUM(Sales[Amount])",
+   "code": "CORRECT"
+  },
+  {
+   "id": "bi-02",
+   "exercise": "b05-1",
+   "text": "sumx ( 'Sales' , Sales[Amount] ) // by rows",
+   "code": "CORRECT"
+  },
+  {
+   "id": "bi-03",
+   "exercise": "b05-1",
+   "text": "",
+   "code": "EMPTY_INPUT"
+  },
+  {
+   "id": "bi-04",
+   "exercise": "b05-1",
+   "text": "// nothing yet",
+   "code": "EMPTY_INPUT"
+  },
+  {
+   "id": "bi-05",
+   "exercise": "b05-1",
+   "text": "SUM(Sales[Amont])",
+   "code": "UNKNOWN_COLUMN",
+   "includes": "Amount"
+  },
+  {
+   "id": "bi-06",
+   "exercise": "b05-1",
+   "text": "SUM(Sale[Amount])",
+   "code": "UNKNOWN_TABLE",
+   "includes": "Sales"
+  },
+  {
+   "id": "bi-07",
+   "exercise": "b05-1",
+   "text": "[Total Salse]",
+   "code": "UNKNOWN_MEASURE"
+  },
+  {
+   "id": "bi-08",
+   "exercise": "b05-1",
+   "text": "Sales[Amount]",
+   "code": "NAKED_COLUMN"
+  },
+  {
+   "id": "bi-09",
+   "exercise": "b05-1",
+   "text": "CONCATENATEX(Sales, Sales[Amount])",
+   "code": "UNSUPPORTED",
+   "includes": "SQLtip does not support"
+  },
+  {
+   "id": "bi-10",
+   "exercise": "b05-1",
+   "text": "SELECT SUM(Amount) FROM Sales",
+   "code": "SYNTAX_ERROR",
+   "includes": "That is SQL"
+  },
+  {
+   "id": "bi-11",
+   "exercise": "b05-1",
+   "text": "CALCULATE(SUM(Sales[Amount]), SUM(Sales[Amount]) > 5)",
+   "code": "DAX_ERROR"
+  },
+  {
+   "id": "bi-12",
+   "exercise": "b05-1",
+   "text": "SUM(Sales[Amount]",
+   "code": "SYNTAX_ERROR"
+  },
+  {
+   "id": "bi-13",
+   "exercise": "b05-1",
+   "text": "SUM(Sales[Quantity])",
+   "code": "WRONG_VALUES"
+  },
+  {
+   "id": "bi-14",
+   "exercise": "b06-2",
+   "text": "CALCULATE(SUM(Sales[Amount]), Product[Category] = \"Audio\")",
+   "code": "CORRECT"
+  },
+  {
+   "id": "bi-15",
+   "exercise": "b06-2",
+   "text": "CALCULATE(SUM(Sales[Amount]), KEEPFILTERS(Product[Category] = \"Audio\"))",
+   "code": "MISSING_ROWS"
+  },
+  {
+   "id": "bi-16",
+   "exercise": "b06-3",
+   "text": "CALCULATE(SUM(Sales[Amount]), Product[Category] = \"Audio\")",
+   "code": "EXTRA_ROWS"
+  },
+  {
+   "id": "bi-17",
+   "exercise": "b05-1",
+   "text": "CALCULATE(SUM(Sales[Amount]), ALL(Product))",
+   "code": "SAME_ON_EVERY_ROW"
+  },
+  {
+   "id": "bi-18",
+   "exercise": "b05-3",
+   "text": "SUMX(VALUES(Store[Region]), DISTINCTCOUNT(Sales[CustomerID]))",
+   "code": "WRONG_TOTAL"
+  },
+  {
+   "id": "bi-19",
+   "exercise": "b05-3",
+   "text": "IF(HASONEVALUE(Store[Region]), DISTINCTCOUNT(Sales[CustomerID]), 3)",
+   "code": "WRONG_TOTAL"
+  },
+  {
+   "id": "bi-20",
+   "exercise": "b05-3",
+   "text": "IF(HASONEVALUE(Store[Region]), 1, DISTINCTCOUNT(Sales[CustomerID]))",
+   "code": "WRONG_ROWS"
+  },
+  {
+   "id": "bi-21",
+   "exercise": "b05-4",
+   "text": "SUM(Sales[Amount]) / SUM(Sales[Quantity])",
+   "code": "NEEDS_DIVIDE"
+  },
+  {
+   "id": "bi-22",
+   "exercise": "b08-1",
+   "text": "SUM(Sales[Amount])",
+   "code": "WRONG_ROWS"
+  },
+  {
+   "id": "bi-23",
+   "exercise": "b11-3",
+   "text": "SUMX(FILTER(Sales, Sales[Quantity] >= 3), Sales[Amount])",
+   "code": "MISSING_TECHNIQUE"
+  },
+  {
+   "id": "bi-24",
+   "exercise": "b06-4",
+   "text": "DIVIDE([Total Sales], 291345)",
+   "code": "HARDCODED"
+  },
+  {
+   "id": "bi-25",
+   "exercise": "b03-2",
+   "text": "1,2,0,0",
+   "code": "CORRECT"
+  },
+  {
+   "id": "bi-26",
+   "exercise": "b03-2",
+   "text": "1,2,0,1",
+   "code": "WRONG_SLOT",
+   "includes": "Cross filter direction"
+  },
+  {
+   "id": "bi-27",
+   "exercise": "b03-2",
+   "text": "0,2,1,0",
+   "code": "WRONG_SLOT",
+   "includes": "(2 boxes need another choice.)"
+  },
+  {
+   "id": "bi-28",
+   "exercise": "b03-2",
+   "text": "1,2,-1,0",
+   "code": "EMPTY_INPUT"
+  },
+  {
+   "id": "bi-29",
+   "exercise": "b04-1",
+   "text": "0,1,2",
+   "code": "WRONG_SLOT",
+   "includes": "Visual type"
+  },
+  {
+   "id": "bi-30",
+   "exercise": "b01-3",
+   "text": "0,1,2,3,4,5",
+   "code": "CORRECT"
+  },
+  {
+   "id": "bi-31",
+   "exercise": "b01-3",
+   "text": "0,2,1,3,4,5",
+   "code": "WRONG_ORDER",
+   "includes": "Step 2"
+  },
+  {
+   "id": "bi-32",
+   "exercise": "b01-3",
+   "text": "",
+   "code": "EMPTY_INPUT"
+  },
+  {
    "id": "no-tip-when-it-did-not-run",
    "exercise": "u09-2",
    "sql": "UPDATE products SET prise = prise * 1.1",
