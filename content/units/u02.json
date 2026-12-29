@@ -10,7 +10,7 @@
  "exercises": [
   {
    "type": "write",
-   "prompt": "Show name and price of products costing more than 100.",
+   "prompt": "Show `name` and `price` of the products that cost more than 100.",
    "solution": "SELECT name, price FROM products WHERE price > 100",
    "hint": "Put a comparison after WHERE.",
    "explain": "WHERE is evaluated row by row before the columns are returned.",
@@ -18,19 +18,19 @@
   },
   {
    "type": "blank",
-   "prompt": "Find customers from Portugal or Turkey.",
+   "prompt": "Fill the gap. The query must show the names of customers from Portugal or Turkey.",
    "template": "SELECT name FROM customers WHERE country ___ ('Portugal', 'Turkey')",
    "blanks": [
     "IN"
    ],
    "solution": "SELECT name FROM customers WHERE country IN ('Portugal', 'Turkey')",
-   "hint": "A keyword that tests membership in a list.",
+   "hint": "You need the keyword that checks if a value is in a list.",
    "explain": "IN is shorthand for several OR comparisons.",
    "id": "u02-2"
   },
   {
    "type": "write",
-   "prompt": "Find the names of customers whose name starts with the letter E or ends with the letter a.",
+   "prompt": "Show the names of customers whose name starts with the letter E or ends with the letter a. Return only the `name` column.",
    "solution": "SELECT name FROM customers WHERE name LIKE 'E%' OR name LIKE '%a'",
    "hint": "Two LIKE patterns joined with OR.",
    "explain": "'E%' means starts with E; '%a' means ends with a.",
@@ -44,7 +44,7 @@
   },
   {
    "type": "fix",
-   "prompt": "This should return Electronics or Kitchen products priced under 100. It returns too much. Fix it.",
+   "prompt": "This query should show the names of products that are Electronics or Kitchen and cost less than 100. It returns too many rows. Fix it.",
    "starter": "SELECT name FROM products WHERE category = 'Electronics' OR category = 'Kitchen' AND price < 100",
    "solution": "SELECT name FROM products WHERE (category = 'Electronics' OR category = 'Kitchen') AND price < 100",
    "hint": "AND is applied before OR.",
@@ -53,7 +53,7 @@
   },
   {
    "type": "choice",
-   "prompt": "How many products does this return?",
+   "prompt": "How many rows does this query return?",
    "sql": "SELECT name FROM products WHERE price BETWEEN 35 AND 80",
    "options": [
     {
@@ -76,7 +76,7 @@
   },
   {
    "type": "write",
-   "prompt": "Show name and department of employees hired in 2020 or later who are not in Sales.",
+   "prompt": "Find the employees who were hired in 2020 or later (column `hired`) and are not in the Sales department. Show `name`, then `department`.",
    "solution": "SELECT name, department FROM employees WHERE hired >= '2020-01-01' AND department <> 'Sales'",
    "hint": "ISO dates compare correctly as text.",
    "explain": "Dates stored as YYYY-MM-DD sort and compare correctly as strings.",

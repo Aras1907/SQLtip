@@ -11,7 +11,7 @@
  "exercises": [
   {
    "type": "write",
-   "prompt": "For each channel of the buyer, show the channel and its share of all paid revenue in percent (1 decimal), largest first.",
+   "prompt": "Look at all paid revenue (amount of paid orders). For each channel of the buyers, show the channel, then its share of that revenue in percent, rounded to 1 decimal. Largest share first.",
    "dataset": "product",
    "solution": "SELECT u.channel, ROUND(100.0 * SUM(o.amount) / SUM(SUM(o.amount)) OVER (), 1) AS share FROM orders o JOIN users u ON u.id = o.user_id WHERE o.status = 'paid' GROUP BY u.channel ORDER BY share DESC, u.channel",
    "ordered": true,
@@ -22,7 +22,7 @@
     },
     {
      "pattern": "^(?!.*round)",
-     "feedback": "Round the result as the task says."
+     "feedback": "Check the rounding. The task says how many decimals to keep."
     },
     {
      "pattern": "^(?!.*\\d\\.\\d*)",
@@ -49,7 +49,7 @@
     },
     {
      "pattern": "^(?!.*round)",
-     "feedback": "Round the result as the task says."
+     "feedback": "Check the rounding. The task says how many decimals to keep."
     }
    ],
    "hint": "Sum per user, keep the 10 largest, divide by the total.",
@@ -58,7 +58,7 @@
   },
   {
    "type": "write",
-   "prompt": "For every channel and device show: channel, device, users, users with a paid order and that share in percent (1 decimal). Sort by channel, then device, A to Z.",
+   "prompt": "For every pair of channel and device, show five columns in this order: channel, device, number of users, number of users with a paid order, and the second as a percentage of the first (1 decimal). Sort by channel, then by device, A to Z.",
    "dataset": "product",
    "solution": "SELECT u.channel, u.device, COUNT(DISTINCT u.id) AS users, COUNT(DISTINCT o.user_id) AS buyers, ROUND(100.0 * COUNT(DISTINCT o.user_id) / COUNT(DISTINCT u.id), 1) AS buyer_rate FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.channel, u.device ORDER BY u.channel, u.device",
    "ordered": true,
@@ -133,7 +133,7 @@
   },
   {
    "type": "fix",
-   "prompt": "This should show, within each device, each channel’s share of that device’s paid revenue (1 decimal). The shares of a device do not add to 100. Fix it.",
+   "prompt": "Within each device, this query should show each channel's share of that device's paid revenue, in percent with 1 decimal. The shares of one device do not add up to 100. Fix it.",
    "dataset": "product",
    "starter": "SELECT u.device, u.channel, ROUND(100.0 * SUM(o.amount) / SUM(SUM(o.amount)) OVER (), 1) FROM orders o JOIN users u ON u.id = o.user_id WHERE o.status = 'paid' GROUP BY u.device, u.channel",
    "solution": "SELECT u.device, u.channel, ROUND(100.0 * SUM(o.amount) / SUM(SUM(o.amount)) OVER (PARTITION BY u.device), 1) FROM orders o JOIN users u ON u.id = o.user_id WHERE o.status = 'paid' GROUP BY u.device, u.channel",

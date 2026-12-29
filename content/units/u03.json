@@ -3,14 +3,14 @@
  "id": "u03",
  "title": "NULL, ORDER BY, LIMIT",
  "card": {
-  "text": "NULL means unknown. Any comparison with it is unknown, so use IS NULL / IS NOT NULL, or COALESCE to supply a default. ORDER BY sorts (ASC or DESC); LIMIT and OFFSET cut the result.",
+  "text": "NULL means unknown. Any comparison with it is unknown, so use IS NULL / IS NOT NULL, or COALESCE to supply a default. ORDER BY sorts (ASC or DESC): the first column sets the main order and the next ones only break ties. LIMIT and OFFSET cut the result.",
   "example": "SELECT name, COALESCE(city, 'unknown')\nFROM customers\nORDER BY name DESC\nLIMIT 3;",
   "note": "SQLite sorts NULL first in ascending order; add NULLS LAST to change that."
  },
  "exercises": [
   {
    "type": "write",
-   "prompt": "Find the names of customers with no email address.",
+   "prompt": "Show the names of customers who have no email address. Return only the `name` column.",
    "solution": "SELECT name FROM customers WHERE email IS NULL",
    "hint": "= does not work with NULL.",
    "explain": "IS NULL is the only reliable test for a missing value.",
@@ -28,7 +28,7 @@
   },
   {
    "type": "choice",
-   "prompt": "How many rows does this return?",
+   "prompt": "How many rows does this query return?",
    "sql": "SELECT name FROM customers WHERE city <> 'Lisbon'",
    "options": [
     {
@@ -51,7 +51,7 @@
   },
   {
    "type": "write",
-   "prompt": "Show name and price of the 3 most expensive products, most expensive first.",
+   "prompt": "Show `name` and `price` of the 3 most expensive products. Put the most expensive first.",
    "solution": "SELECT name, price FROM products ORDER BY price DESC LIMIT 3",
    "hint": "Sort descending, then limit.",
    "explain": "ORDER BY runs before LIMIT, so you get the top three.",
@@ -66,28 +66,28 @@
   },
   {
    "type": "blank",
-   "prompt": "List each customer name with their city, showing 'unknown' when there is no city.",
+   "prompt": "Fill the gap. The query must show each customer's name and city. If a customer has no city, show the text 'unknown'.",
    "template": "SELECT name, ___(city, 'unknown') FROM customers",
    "blanks": [
     "COALESCE"
    ],
    "solution": "SELECT name, COALESCE(city, 'unknown') FROM customers",
-   "hint": "A function returning its first non-NULL argument.",
+   "hint": "You need a function that returns its first value that is not NULL.",
    "explain": "COALESCE(a, b) gives a, or b when a is NULL.",
    "id": "u03-4"
   },
   {
    "type": "write",
-   "prompt": "List name and price of products ordered by price from low to high, and by name A to Z when prices are equal. Skip the first 2 and return the next 4.",
+   "prompt": "Show the name and price of products. Sort by price, lowest first. If two products have the same price, sort those by name, A to Z. Skip the first 2 rows and show the next 4.",
    "solution": "SELECT name, price FROM products ORDER BY price, name LIMIT 4 OFFSET 2",
    "hint": "ORDER BY two columns, then LIMIT and OFFSET.",
-   "explain": "The second sort key breaks ties, which makes paging stable.",
+   "explain": "The first ORDER BY column is the main order; the next one only breaks ties, which makes paging stable.",
    "ordered": true,
    "id": "u03-5"
   },
   {
    "type": "fix",
-   "prompt": "This should list orders that have no employee assigned, newest first (by order_date). Fix it.",
+   "prompt": "This query should show `id` and `order_date` of the orders that have no employee, newest order date first. It is wrong. Fix it.",
    "starter": "SELECT id, order_date FROM orders WHERE employee_id = NULL ORDER BY order_date",
    "solution": "SELECT id, order_date FROM orders WHERE employee_id IS NULL ORDER BY order_date DESC",
    "hint": "There are two bugs: the NULL test and the direction.",

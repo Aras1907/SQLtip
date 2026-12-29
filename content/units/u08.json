@@ -10,7 +10,7 @@
  "exercises": [
   {
    "type": "write",
-   "prompt": "Label each product: 'premium' if price is at least 100, 'standard' if at least 30, otherwise 'budget'. Return name and the label.",
+   "prompt": "Give each product a label. The label is 'premium' if the price is 100 or more. It is 'standard' if the price is at least 30 but below 100. All other products are 'budget'. Show `name`, then the label.",
    "solution": "SELECT name, CASE WHEN price >= 100 THEN 'premium' WHEN price >= 30 THEN 'standard' ELSE 'budget' END FROM products",
    "hint": "CASE WHEN ... THEN ... ELSE ... END.",
    "explain": "WHEN branches are tried in order; the first true one wins.",
@@ -18,7 +18,7 @@
   },
   {
    "type": "write",
-   "prompt": "For each employee return one text like 'Tom (Sales)'.",
+   "prompt": "Return one column with one text for each employee: the name, a space, then the department in brackets. Example: Tom (Sales)",
    "solution": "SELECT name || ' (' || department || ')' FROM employees",
    "hint": "Join text with ||.",
    "explain": "|| concatenates strings.",
@@ -26,19 +26,19 @@
   },
   {
    "type": "blank",
-   "prompt": "Count orders per month, as month text like 2025-01.",
+   "prompt": "Fill the gap. The query must count the orders in each month. A month is written like 2025-01.",
    "template": "SELECT ___('%Y-%m', order_date) AS month, COUNT(*) FROM orders GROUP BY month",
    "blanks": [
     "strftime"
    ],
    "solution": "SELECT strftime('%Y-%m', order_date) AS month, COUNT(*) FROM orders GROUP BY month",
-   "hint": "SQLite's date formatting function.",
+   "hint": "You need the SQLite function that formats a date.",
    "explain": "strftime formats a date; grouping by it buckets rows by month.",
    "id": "u08-3"
   },
   {
    "type": "write",
-   "prompt": "List every city that appears for a customer, plus every employee department, as one column without duplicates or NULLs.",
+   "prompt": "Make one list, in one column, of all customer cities and all employee departments. Each value appears once. Leave out NULL.",
    "solution": "SELECT city FROM customers WHERE city IS NOT NULL UNION SELECT department FROM employees",
    "hint": "UNION removes duplicates for you.",
    "explain": "Both sides must have the same number of columns.",
@@ -52,7 +52,7 @@
   },
   {
    "type": "write",
-   "prompt": "Using EXCEPT, return the ids of customers who have never ordered.",
+   "prompt": "Show the ids of customers who have never ordered. Use EXCEPT.",
    "solution": "SELECT id FROM customers EXCEPT SELECT customer_id FROM orders",
    "hint": "All ids minus ids that appear in orders.",
    "explain": "EXCEPT returns rows of the first result that are not in the second.",
@@ -64,7 +64,7 @@
   },
   {
    "type": "write",
-   "prompt": "In one row, count the shipped orders as shipped and all other orders as other.",
+   "prompt": "Return one row with two columns. `shipped` is the number of orders with status shipped. `other` is the number of all other orders.",
    "solution": "SELECT SUM(CASE WHEN status = 'shipped' THEN 1 ELSE 0 END) AS shipped, SUM(CASE WHEN status = 'shipped' THEN 0 ELSE 1 END) AS other FROM orders",
    "hint": "SUM over a CASE that gives 1 or 0.",
    "explain": "Conditional aggregation pivots rows into columns.",

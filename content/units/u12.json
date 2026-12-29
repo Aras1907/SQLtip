@@ -19,7 +19,7 @@
   },
   {
    "type": "choice",
-   "prompt": "Which filter can use an index on orders(order_date)?",
+   "prompt": "Which of these conditions can use an index on orders(order_date)?",
    "options": [
     {
      "text": "WHERE strftime('%Y', order_date) = '2025'",
@@ -40,20 +40,20 @@
   },
   {
    "type": "fix",
-   "prompt": "This filter works but cannot use an index on order_date. Rewrite it as a range for March 2025.",
+   "prompt": "This query returns the ids of orders from March 2025, but it cannot use an index on `order_date`. Rewrite it: compare `order_date` with a start date and an end date.",
    "starter": "SELECT id FROM orders WHERE strftime('%Y-%m', order_date) = '2025-03'",
    "solution": "SELECT id FROM orders WHERE order_date >= '2025-03-01' AND order_date < '2025-04-01'",
    "hint": "Compare order_date itself with two bounds.",
    "explain": "A half-open range is sargable and also handles times correctly.",
    "require": {
-    "pattern": "^(?!.*(strftime|substr| like )).*$",
-    "message": "Keep order_date bare: no strftime, substr or LIKE."
+    "pattern": "^(?!.*(\\b(strftime|substr|substring|date|datetime|julianday|unixepoch|lower|upper|trim|ltrim|rtrim|replace|length|instr|cast|coalesce|ifnull|concat|format|printf) ?\\([^()]*order_date|\\b(like|glob)\\b|order_date\\W? ?\\|\\|)).*$",
+    "message": "Keep order_date bare: no functions, LIKE or GLOB on it, only compare it with two dates."
    },
    "id": "u12-3"
   },
   {
    "type": "write",
-   "prompt": "Top 2 earners per department: return department, name and salary. Break salary ties by name A to Z.",
+   "prompt": "Find the 2 highest paid employees in each department. If salaries are equal, the name that comes first from A to Z wins. Show `department`, `name`, then `salary`.",
    "solution": "SELECT department, name, salary FROM (SELECT department, name, salary, ROW_NUMBER() OVER (PARTITION BY department ORDER BY salary DESC, name) AS rn FROM employees) WHERE rn <= 2",
    "hint": "Number rows within each department, then keep numbers up to 2.",
    "explain": "Top-N per group: ROW_NUMBER in a subquery, filter outside.",
@@ -61,7 +61,7 @@
   },
   {
    "type": "write",
-   "prompt": "signups has repeated emails. Delete all rows except the earliest signup (smallest id) of each email.",
+   "prompt": "Some emails appear more than once in `signups`. For each email, keep only the row with the smallest id and delete the others.",
    "solution": "DELETE FROM signups WHERE id NOT IN (SELECT MIN(id) FROM signups GROUP BY email)",
    "hint": "Find the ids to keep with MIN(id) per email.",
    "explain": "Keeping MIN(id) per group is the classic dedupe.",
@@ -72,7 +72,7 @@
   },
   {
    "type": "write",
-   "prompt": "Find each customer's streaks of consecutive visit days (islands). Return customer_id, first day, last day and number of days.",
+   "prompt": "A streak is a run of days in a row on which one customer visited. A single day is a streak of 1. Show every streak of every customer: `customer_id`, first day, last day, then the number of days.",
    "solution": "WITH g AS (SELECT customer_id, visit_date, julianday(visit_date) - ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY visit_date) AS grp FROM visits) SELECT customer_id, MIN(visit_date), MAX(visit_date), COUNT(*) FROM g GROUP BY customer_id, grp",
    "hint": "Date minus row number stays constant within a run of consecutive days.",
    "explain": "The difference identifies each island, which you then group.",

@@ -9,6 +9,7 @@ All course data is JSON in `content/`. The Android app packages the folder as as
 | `units/uNN.json`, `units/aNN.json` | one unit of the SQL or data analyst track |
 | `exams.json` | `version`, `exams[]`, in unlock order within each track |
 | `grading-cases.json` | shared grader test cases (not packaged in the apps) |
+| `answer-cases.json` | for every SQL task, other right answers and plausible wrong ones (not packaged in the apps) |
 | `progress-cases.json` | shared merge, XP, streak, star and unlocking cases (not packaged in the apps) |
 
 ## Dataset
@@ -128,4 +129,6 @@ Stable strings used by the grader and `grading-cases.json`.
 
 ## Grading cases
 
-`cases[]`, each with `id`, either `exercise` (an id) or `inline` (a full exercise), one of `sql`, `blanks`, `choice` (option index) or `text` (a typed number), the expected `code`, and optionally `includes` / `excludes`: text the feedback message must or must not contain. `charts[]` (`id`, `dataset`, `chart`, `yTicks`, `description`) checks that both platforms lay out and describe a chart alike.
+`answer-cases.json` has `exercises[]` with `exercise` (an id), `right[]` and `wrong[]`; an answer is a query, or the list of fills of a blank. Add to it with every new exercise.
+
+`cases[]`, each with `id`, either `exercise` (an id) or `inline` (a full exercise), one of `sql`, `blanks`, `choice` (option index) or `text` (a typed number), the expected `code`, and optionally `includes` / `excludes`: text the feedback message must or must not contain, and `tipless` for cases that must give no tip. `charts[]` (`id`, `dataset`, `chart`, `yTicks`, `description`) checks that both platforms lay out and describe a chart alike.

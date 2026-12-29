@@ -31,6 +31,8 @@ private data class Case(
     /** Text the feedback message must, or must not, contain. */
     val includes: String? = null,
     val excludes: String? = null,
+    /** No tip must be given. */
+    val tipless: Boolean = false,
 )
 
 @Serializable
@@ -60,7 +62,7 @@ class GradingCasesTest {
                 else -> grader.grade(e, c.text ?: c.sql!!)
             }
             val advice = c.includes?.let { it in grade.message } != false && c.excludes?.let { it !in grade.message } != false
-            if (grade.code == c.code && advice) null else "${c.id} (${e.id}): expected ${c.code}, got ${grade.code}: ${grade.message}"
+            if (grade.code == c.code && advice && !(c.tipless && grade.tip != null)) null else "${c.id} (${e.id}): expected ${c.code}, got ${grade.code}: ${grade.message}"
         }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }

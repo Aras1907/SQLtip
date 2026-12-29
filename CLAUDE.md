@@ -73,7 +73,7 @@ npm run test:e2e                 # same, plus: npx playwright install --only-she
 - The web stops a runaway query by terminating the SQL worker (`engine/runner.ts`); Node tests use a progress handler instead.
 - xerial's SQLite accepts `UPDATE/DELETE ... LIMIT`; the official WASM build does not, so such an answer gets a syntax error on the web only.
 - SQLite accepts a bare column next to an aggregate, so the missing-GROUP-BY feedback is a heuristic in the grader.
-- Each dataset variant adds rows. Data-changing tasks must use ids the variants do not use (50 and up is safe).
+- Each dataset variant adds rows (the `edge` variant also changes some stock). Data-changing tasks must use ids the variants do not use (50 and up is safe).
 - kotlinx.serialization leaves default values out of the stored JSON; the TypeScript parser fills them in.
 - `buildToolsVersion` is pinned; without it the Android Gradle plugin downloads an older one.
 - On short screens with the keyboard open, `Page` drops the top bar (`cramped()`), or the editor is hidden. With the keyboard open in an SQL field the Check bar is hidden too: the quick-insert row has the run button.

@@ -7,6 +7,9 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -123,8 +126,14 @@ fun Question(exercise: Exercise, dataset: Dataset, input: AnswerInput, onDone: (
  * The panel that rises after a check: the outcome, the whole explanation (it scrolls) and one button.
  * [xp] and [combo] are shown after a right answer only.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FeedbackPanel(exercise: Exercise, grade: Grade, xp: Int, combo: Int, button: String, onButton: () -> Unit) {
+fun FeedbackPanel(
+    exercise: Exercise, grade: Grade, xp: Int, combo: Int, button: String,
+    /** The label of the second button, which shows the answer, or null without it. */
+    answer: String? = null, onAnswer: () -> Unit = {},
+    onButton: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val dark = isSystemInDarkTheme()
     val good = grade.correct
@@ -162,7 +171,10 @@ fun FeedbackPanel(exercise: Exercise, grade: Grade, xp: Int, combo: Int, button:
                 },
             )
         }
-        val scroll = remember(grade) { ScrollState(0) }
+        // By identity: an equal grade from a second try must start at the top again.
+        val scroll = remember(System.identityHashCode(grade)) { ScrollState(0) }
+        // The line marks where scrolled text is cut.
+        if (scroll.value > 0) HorizontalDivider(color = ink)
         Column(Modifier.weight(1f, fill = false).verticalScroll(scroll).testTag("explanation"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (!(good && grade.message == "Correct.")) Text(rich(grade.message))
             grade.tip?.let { Text(rich("Tip: $it")) }
@@ -174,9 +186,10 @@ fun FeedbackPanel(exercise: Exercise, grade: Grade, xp: Int, combo: Int, button:
                 grade.expected?.let { ResultTable(it, "Expected", maxRows = 12) }
             }
         }
-        GameButton(
-            button, onButton, Modifier.fillMaxWidth(),
-            accent = if (good) accentOf(null) else Accent(colors.error, colors.onError, Color(if (dark) 0xFFC4665C else 0xFF7C1913), face),
-        )
+        val accent = if (good) accentOf(null) else Accent(colors.error, colors.onError, Color(if (dark) 0xFFC4665C else 0xFF7C1913), face)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            GameButton(button, onButton, Modifier.weight(1f), accent = accent)
+            if (answer != null) GameButton(answer, onAnswer, Modifier.weight(1f).testTag("show-answer"), secondary = true, accent = accent)
+        }
     }
 }

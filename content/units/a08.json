@@ -12,7 +12,7 @@
  "exercises": [
   {
    "type": "write",
-   "prompt": "For each signup month show: the month (as `2025-01`), the users who signed up and how many of them ever had a paid order. Oldest first.",
+   "prompt": "For each signup month (written like 2025-01), show the month, the number of users who signed up, then how many of them have ever had a paid order. Oldest month first.",
    "dataset": "product",
    "solution": "SELECT substr(u.signup_date, 1, 7) AS cohort, COUNT(DISTINCT u.id), COUNT(DISTINCT o.user_id) FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY cohort ORDER BY cohort",
    "ordered": true,
@@ -32,7 +32,7 @@
   },
   {
    "type": "blank",
-   "prompt": "Fill the gaps: active users per signup month and month number (0 is the signup month). All dates are in 2025.",
+   "prompt": "Fill the gaps. For each signup month and month number, the query must count the users with a paid order. Month number 0 is the signup month, 1 is the month after. All dates are in 2025.",
    "dataset": "product",
    "template": "SELECT substr(u.signup_date, 1, 7) AS cohort, CAST(substr(o.order_date, 6, 2) AS INTEGER) - CAST(substr(u.signup_date, ___, 2) AS INTEGER) AS month_no, COUNT(DISTINCT ___) AS active FROM users u JOIN orders o ON o.user_id = u.id WHERE o.status = 'paid' GROUP BY cohort, month_no",
    "blanks": [
@@ -75,7 +75,7 @@
   },
   {
    "type": "write",
-   "prompt": "Show month-1 retention for the January to May cohorts: cohort and the percentage of the cohort with a paid order in the following calendar month (1 decimal), oldest first.",
+   "prompt": "Take the users who signed up in each month from January to May. Month-1 retention is the percentage of them with a paid order in the next calendar month. Show the signup month (like 2025-01), then that percentage with 1 decimal. Oldest first.",
    "dataset": "product",
    "solution": "SELECT substr(u.signup_date, 1, 7) AS cohort, ROUND(100.0 * COUNT(DISTINCT o.user_id) / COUNT(DISTINCT u.id), 1) FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' AND substr(o.order_date, 1, 7) = substr(date(u.signup_date, 'start of month', '+1 month'), 1, 7) WHERE u.signup_date < '2025-06-01' GROUP BY cohort ORDER BY cohort",
    "ordered": true,

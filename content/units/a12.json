@@ -12,7 +12,7 @@
  "exercises": [
   {
    "type": "write",
-   "prompt": "For each channel with marketing spend show: channel, users, buyers (users with a paid order), paid revenue (0 if none) and total spend.",
+   "prompt": "For each channel that has marketing spend, show five columns: channel, number of users, number of buyers (users with a paid order), paid revenue (0 if none), then total spend.",
    "dataset": "product",
    "solution": "SELECT u.channel, COUNT(DISTINCT u.id), COUNT(DISTINCT o.user_id), COALESCE(SUM(o.amount), 0), (SELECT SUM(spend) FROM marketing m WHERE m.channel = u.channel) FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' WHERE u.channel IN (SELECT channel FROM marketing) GROUP BY u.channel",
    "mistakes": [
@@ -80,7 +80,7 @@
   },
   {
    "type": "write",
-   "prompt": "For social show each month: month, spend, users who signed up through social that month and spend per signup (2 decimals), oldest first.",
+   "prompt": "Look at the social channel only. For each month, show the month, the spend, the number of social users who signed up that month, then the spend divided by that number (2 decimals). Oldest first.",
    "dataset": "product",
    "solution": "SELECT m.month, m.spend, COUNT(u.id), ROUND(1.0 * m.spend / COUNT(u.id), 2) FROM marketing m LEFT JOIN users u ON u.channel = m.channel AND substr(u.signup_date, 1, 7) = m.month WHERE m.channel = 'social' GROUP BY m.month ORDER BY m.month",
    "ordered": true,
@@ -95,7 +95,7 @@
     },
     {
      "pattern": "^(?!.*round)",
-     "feedback": "Round the result as the task says."
+     "feedback": "Check the rounding. The task says how many decimals to keep."
     }
    ],
    "hint": "Join marketing to users on channel and month.",

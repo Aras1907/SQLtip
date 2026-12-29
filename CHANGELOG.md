@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.1
+
+- A wrong answer now has a "Show answer" button. It shows your answer beside the right one, your result beside the expected result with the first differing row marked, and the explanation. It costs the XP, as before, and the button says so. The exam review shows the same for every question you got wrong or left empty.
+- When only the sort order is wrong, the feedback now says what is wrong with it, for example which column ORDER BY must list first.
+- Tasks, hints and some messages were rewritten in plainer words. Each task now says which columns to show, in which order, and how to sort.
+- The schema now shows every row of every table. Before, it showed only the first 4 rows without saying so, which made some choice questions impossible to answer correctly. Each table states its row count, tables open and close, and a table with more than 50 rows has a "Show all" button.
+- In tables, NULL and empty text look different, and long values are no longer cut off.
+- Answers that were wrongly accepted are now rejected. SQL exercises are also checked on a second set of changed data with ties, values exactly on a limit, repeated names and NULLs.
+- A change task now also fails if it changes a table it was not asked to change. The upsert task needs `INSERT`, the order cancellation needs a transaction, and the date range task no longer accepts functions on the date or `GLOB`.
+- Web: text in "double quotes" is read as text when no column has that name, as it already was on Android.
+- A transaction with `SAVEPOINT` and `RELEASE` is accepted.
+- Clearer feedback: no tip when a query did not run, no "missing GROUP BY" advice where it did not apply, and a hint about column order.
+- Clearer wording in the units on outer joins, common table expressions and streaks of visit days.
+
 ## 1.3.0
 
 - Log in is easy to find: a button in the header of every tab while logged out, an avatar with an account menu and "Log out" while logged in. The account card is at the top of the profile.

@@ -1,0 +1,1260 @@
+{
+ "version": 1,
+ "exercises": [
+  {
+   "exercise": "u01-1",
+   "right": [
+    "select name, price from products;",
+    "SELECT p.name AS product, p.price AS euros FROM products p",
+    "SELECT \"name\", `price` FROM [products] -- all of them",
+    "WITH x AS (SELECT * FROM products) SELECT name, price FROM x"
+   ],
+   "wrong": [
+    "SELECT * FROM products",
+    "SELECT price, name FROM products",
+    "SELECT name, price FROM products LIMIT 5",
+    "SELECT name, stock FROM products",
+    "SELECT 'name', 'price' FROM products"
+   ]
+  },
+  {
+   "exercise": "u01-2",
+   "right": [
+    ["DISTINCT"],
+    ["distinct"],
+    [" Distinct "]
+   ],
+   "wrong": [
+    ["ALL"],
+    ["UNIQUE"],
+    ["country,"]
+   ]
+  },
+  {
+   "exercise": "u01-3",
+   "right": [
+    "SELECT name item, price cost FROM products",
+    "select p.name as Item, p.price as COST from products p;",
+    "SELECT name AS \"item\", price AS 'cost' FROM products"
+   ],
+   "wrong": [
+    "SELECT name, price FROM products",
+    "SELECT name AS cost, price AS item FROM products",
+    "SELECT name AS item, price AS price FROM products",
+    "SELECT name AS item, stock AS cost FROM products"
+   ]
+  },
+  {
+   "exercise": "u01-5",
+   "right": [
+    "select name,department from employees",
+    "SELECT e.name, e.department FROM employees AS e;",
+    "SELECT name AS employee, department FROM employees"
+   ],
+   "wrong": [
+    "SELECT name department FROM employees",
+    "SELECT department, name FROM employees",
+    "SELECT * FROM employees",
+    "SELECT DISTINCT department, department FROM employees"
+   ]
+  },
+  {
+   "exercise": "u01-6",
+   "right": [
+    "SELECT name, stock * price AS stock_value FROM products",
+    "select p.name, (p.price*p.stock) Stock_Value from products p",
+    "SELECT name AS name, CAST(price AS REAL) * stock AS \"stock_value\" FROM products"
+   ],
+   "wrong": [
+    "SELECT name, price * stock FROM products",
+    "SELECT name, price + stock AS stock_value FROM products",
+    "SELECT name, price AS stock_value FROM products",
+    "SELECT name, CAST(price AS INTEGER) * stock AS stock_value FROM products"
+   ]
+  },
+  {
+   "exercise": "u02-1",
+   "right": [
+    "SELECT name, price FROM products WHERE 100 < price",
+    "select p.name, p.price from products p where not price <= 100",
+    "SELECT name, price FROM products WHERE price > 100.0 ORDER BY price DESC"
+   ],
+   "wrong": [
+    "SELECT name, price FROM products WHERE price >= 100",
+    "SELECT name, price FROM products WHERE price > 80",
+    "SELECT name, price FROM products WHERE price > 150",
+    "SELECT name FROM products WHERE price > 100"
+   ]
+  },
+  {
+   "exercise": "u02-2",
+   "right": [
+    ["IN"],
+    ["in"]
+   ],
+   "wrong": [
+    ["="],
+    ["NOT IN"],
+    ["LIKE"]
+   ]
+  },
+  {
+   "exercise": "u02-3",
+   "right": [
+    "SELECT name FROM customers WHERE name LIKE 'e%' OR name LIKE '%A'",
+    "SELECT name FROM customers WHERE substr(name,1,1)='E' OR substr(name,-1)='a'",
+    "SELECT name FROM customers WHERE name GLOB 'E*' OR name GLOB '*a'",
+    "SELECT name FROM customers WHERE name LIKE 'E%' UNION SELECT name FROM customers WHERE name LIKE '%a'",
+    "SELECT name FROM customers WHERE name LIKE \"E%\" OR name LIKE \"%a\""
+   ],
+   "wrong": [
+    "SELECT name FROM customers WHERE name LIKE 'E%' AND name LIKE '%a'",
+    "SELECT name FROM customers WHERE name LIKE '%E%' OR name LIKE '%a'",
+    "SELECT name FROM customers WHERE name LIKE 'E%' OR name LIKE '%a%'",
+    "SELECT name FROM customers WHERE name LIKE 'E%'"
+   ]
+  },
+  {
+   "exercise": "u02-4",
+   "right": [
+    "SELECT name FROM products WHERE category IN ('Electronics','Kitchen') AND price < 100",
+    "SELECT name FROM products WHERE price<100 AND (category='Kitchen' OR category='Electronics')",
+    "SELECT name FROM products WHERE category = 'Electronics' AND price < 100 OR category = 'Kitchen' AND price < 100"
+   ],
+   "wrong": [
+    "SELECT name FROM products WHERE category IN ('Electronics','Kitchen') AND price <= 100",
+    "SELECT name FROM products WHERE price < 100",
+    "SELECT name FROM products WHERE category = 'Electronics' OR (category = 'Kitchen' AND price < 100)",
+    "SELECT name FROM products WHERE category IN ('Electronics','Kitchen')"
+   ]
+  },
+  {
+   "exercise": "u02-6",
+   "right": [
+    "SELECT name, department FROM employees WHERE hired > '2019-12-31' AND department != 'Sales'",
+    "SELECT name, department FROM employees WHERE strftime('%Y', hired) >= '2020' AND NOT department = 'Sales'",
+    "SELECT name, department FROM employees WHERE hired >= '2020' AND department NOT IN ('Sales')",
+    "SELECT name, department FROM employees WHERE CAST(substr(hired,1,4) AS INTEGER) >= 2020 AND department NOT LIKE 'sales'"
+   ],
+   "wrong": [
+    "SELECT name, department FROM employees WHERE hired > '2020-01-01' AND department <> 'Sales'",
+    "SELECT name, department FROM employees WHERE hired >= '2020-01-01'",
+    "SELECT name, department FROM employees WHERE hired >= '2021' AND department <> 'Sales'",
+    "SELECT name, department FROM employees WHERE department <> 'Sales'"
+   ]
+  },
+  {
+   "exercise": "u03-1",
+   "right": [
+    "select name from customers where email is null",
+    "SELECT name FROM customers WHERE email ISNULL",
+    "SELECT name FROM customers WHERE COALESCE(email,'')=''",
+    "SELECT name FROM customers c WHERE NOT (c.email IS NOT NULL)"
+   ],
+   "wrong": [
+    "SELECT name FROM customers WHERE email = NULL",
+    "SELECT name FROM customers WHERE email = ''",
+    "SELECT name FROM customers WHERE email IS NOT NULL",
+    "SELECT name FROM customers WHERE city IS NULL"
+   ]
+  },
+  {
+   "exercise": "u03-3",
+   "right": [
+    "SELECT name, price FROM products ORDER BY 2 DESC LIMIT 3",
+    "select name, price from products order by -price limit 0, 3",
+    "SELECT name, price FROM (SELECT name, price, ROW_NUMBER() OVER (ORDER BY price DESC) rn FROM products) WHERE rn <= 3 ORDER BY rn"
+   ],
+   "wrong": [
+    "SELECT name, price FROM products ORDER BY price LIMIT 3",
+    "SELECT name, price FROM products LIMIT 3",
+    "SELECT name, price FROM products ORDER BY price DESC",
+    "SELECT name, price FROM products WHERE price >= 150 ORDER BY price DESC"
+   ]
+  },
+  {
+   "exercise": "u03-4",
+   "right": [
+    ["COALESCE"],
+    ["coalesce"],
+    ["IFNULL"],
+    ["ifnull"]
+   ],
+   "wrong": [
+    ["NULLIF"],
+    ["CONCAT"],
+    ["ISNULL"]
+   ]
+  },
+  {
+   "exercise": "u03-5",
+   "right": [
+    "SELECT name, price FROM products ORDER BY price ASC, name ASC LIMIT 2, 4",
+    "SELECT name, price FROM products ORDER BY 2, 1 LIMIT 4 OFFSET 2",
+    "SELECT name, price FROM (SELECT name, price, ROW_NUMBER() OVER (ORDER BY price, name) rn FROM products) WHERE rn BETWEEN 3 AND 6 ORDER BY rn"
+   ],
+   "wrong": [
+    "SELECT name, price FROM products order by name DESC, price ASC LIMIT 4 OFFSET 2",
+    "SELECT name, price FROM products ORDER BY name, price LIMIT 4 OFFSET 2",
+    "SELECT name, price FROM products ORDER BY name ASC, price ASC LIMIT 4 OFFSET 2",
+    "SELECT name, price FROM products ORDER BY price, name LIMIT 2 OFFSET 4",
+    "SELECT name, price FROM products ORDER BY price LIMIT 4 OFFSET 2",
+    "SELECT name, price FROM products ORDER BY price, name DESC LIMIT 4 OFFSET 2",
+    "SELECT name, price FROM products ORDER BY price, name LIMIT 4"
+   ]
+  },
+  {
+   "exercise": "u03-6",
+   "right": [
+    "SELECT id, order_date FROM orders WHERE employee_id IS NULL ORDER BY 2 DESC",
+    "select o.id, o.order_date from orders o where o.employee_id isnull order by date(o.order_date) desc",
+    "SELECT id, order_date FROM orders WHERE employee_id IS NULL ORDER BY order_date DESC, id"
+   ],
+   "wrong": [
+    "SELECT id, order_date FROM orders WHERE employee_id IS NULL ORDER BY order_date",
+    "SELECT id, order_date FROM orders WHERE employee_id = NULL ORDER BY order_date DESC",
+    "SELECT id, order_date FROM orders ORDER BY order_date DESC",
+    "SELECT id, order_date FROM orders WHERE employee_id IS NOT NULL ORDER BY order_date DESC"
+   ]
+  },
+  {
+   "exercise": "u04-1",
+   "right": [
+    "select count(1), count(email) from customers",
+    "SELECT COUNT(id) AS total, SUM(email IS NOT NULL) AS with_email FROM customers",
+    "SELECT (SELECT COUNT(*) FROM customers), (SELECT COUNT(*) FROM customers WHERE email IS NOT NULL)",
+    "SELECT COUNT(*), SUM(CASE WHEN email IS NULL THEN 0 ELSE 1 END) FROM customers"
+   ],
+   "wrong": [
+    "SELECT COUNT(*), COUNT(*) FROM customers",
+    "SELECT COUNT(*) FROM customers",
+    "SELECT COUNT(email), COUNT(*) FROM customers",
+    "SELECT 9, 7"
+   ]
+  },
+  {
+   "exercise": "u04-2",
+   "right": [
+    "SELECT category, COUNT(id) AS n FROM products GROUP BY category",
+    "select category, count(*) from products group by 1 order by 2 desc",
+    "SELECT DISTINCT category, COUNT(*) OVER (PARTITION BY category) FROM products",
+    "SELECT category, (SELECT COUNT(*) FROM products q WHERE q.category = p.category) FROM products p GROUP BY category"
+   ],
+   "wrong": [
+    "SELECT category, COUNT(*) FROM products",
+    "SELECT category, SUM(stock) FROM products GROUP BY category",
+    "SELECT category FROM products GROUP BY category",
+    "SELECT category, COUNT(*) FROM products GROUP BY category HAVING COUNT(*) > 1"
+   ]
+  },
+  {
+   "exercise": "u04-3",
+   "right": [
+    ["HAVING"],
+    ["having"]
+   ],
+   "wrong": [
+    ["WHERE"],
+    ["AND"],
+    ["ORDER BY"]
+   ]
+  },
+  {
+   "exercise": "u04-4",
+   "right": [
+    "SELECT customer_id, COUNT(id) FROM orders WHERE status='shipped' GROUP BY 1",
+    "SELECT customer_id, COUNT(*) AS shipped FROM orders GROUP BY customer_id, status HAVING status = 'shipped'",
+    "SELECT customer_id, SUM(status = 'shipped') FROM orders GROUP BY customer_id HAVING SUM(status = 'shipped') > 0",
+    "SELECT customer_id, COUNT(*) FROM orders WHERE status LIKE 'shipped' GROUP BY customer_id HAVING COUNT(*) > 0"
+   ],
+   "wrong": [
+    "SELECT customer_id, COUNT(*) FROM orders GROUP BY customer_id",
+    "SELECT customer_id, COUNT(*) FROM orders WHERE status = 'shipped'",
+    "SELECT customer_id, COUNT(*) FROM orders WHERE status <> 'cancelled' GROUP BY customer_id",
+    "SELECT customer_id, SUM(status = 'shipped') FROM orders GROUP BY customer_id"
+   ]
+  },
+  {
+   "exercise": "u04-6",
+   "right": [
+    "SELECT order_id, SUM(unit_price*quantity) total FROM order_items GROUP BY 1 HAVING total > 100 ORDER BY 2 DESC",
+    "WITH t AS (SELECT order_id, SUM(quantity*unit_price) AS total FROM order_items GROUP BY order_id) SELECT order_id, total FROM t WHERE total > 100 ORDER BY total DESC",
+    "SELECT i.order_id, ROUND(SUM(i.quantity*i.unit_price), 2) AS Total FROM order_items i GROUP BY i.order_id HAVING SUM(i.quantity*i.unit_price) > 100 ORDER BY Total DESC, order_id",
+    "SELECT order_id, TOTAL(quantity*unit_price) AS total FROM order_items GROUP BY order_id HAVING total>100 ORDER BY total DESC"
+   ],
+   "wrong": [
+    "SELECT order_id, SUM(quantity*unit_price) AS total FROM order_items GROUP BY order_id HAVING total >= 100 ORDER BY total DESC",
+    "SELECT order_id, SUM(quantity*unit_price) AS total FROM order_items WHERE quantity*unit_price > 100 GROUP BY order_id ORDER BY total DESC",
+    "SELECT order_id, SUM(quantity*unit_price) AS total FROM order_items GROUP BY order_id HAVING total > 100 ORDER BY total",
+    "SELECT order_id, SUM(unit_price) AS total FROM order_items GROUP BY order_id HAVING total > 100 ORDER BY total DESC",
+    "SELECT order_id, SUM(quantity*unit_price) FROM order_items GROUP BY order_id HAVING SUM(quantity*unit_price) > 100 ORDER BY 2 DESC"
+   ]
+  },
+  {
+   "exercise": "u05-1",
+   "right": [
+    "SELECT orders.id, customers.name FROM orders INNER JOIN customers ON orders.customer_id = customers.id",
+    "SELECT o.id AS order_id, c.name AS customer FROM customers c, orders o WHERE c.id = o.customer_id",
+    "SELECT o.id, (SELECT name FROM customers c WHERE c.id = o.customer_id) FROM orders o"
+   ],
+   "wrong": [
+    "SELECT o.id, c.name FROM orders o JOIN customers c ON c.id = o.id",
+    "SELECT c.id, c.name FROM orders o JOIN customers c ON c.id = o.customer_id",
+    "SELECT o.id, c.name FROM orders o, customers c",
+    "SELECT o.id, c.name FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.status <> 'cancelled'"
+   ]
+  },
+  {
+   "exercise": "u05-2",
+   "right": [
+    ["ON"],
+    ["on"]
+   ],
+   "wrong": [
+    ["WHERE"],
+    ["AND"],
+    ["USING"]
+   ]
+  },
+  {
+   "exercise": "u05-3",
+   "right": [
+    "SELECT c.name, o.order_date FROM orders o JOIN customers c ON c.id = o.customer_id",
+    "SELECT name, order_date FROM customers, orders WHERE orders.customer_id = customers.id",
+    "SELECT c.name, o.order_date FROM customers AS c INNER JOIN orders AS o ON c.id = o.customer_id ORDER BY o.order_date",
+    "SELECT c.name, o.order_date FROM customers c JOIN orders o ON o.customer_id = c.id ORDER BY c.name, o.order_date DESC"
+   ],
+   "wrong": [
+    "SELECT c.name, o.order_date FROM customers c JOIN orders o ON o.id = c.id",
+    "SELECT c.name, o.order_date FROM customers c LEFT JOIN orders o ON o.customer_id = c.id",
+    "SELECT c.name, o.order_date FROM customers c, orders o",
+    "SELECT DISTINCT c.name, MIN(o.order_date) FROM customers c JOIN orders o ON o.customer_id = c.id GROUP BY c.id"
+   ]
+  },
+  {
+   "exercise": "u05-4",
+   "right": [
+    "SELECT name FROM customers WHERE id IN (SELECT o.customer_id FROM orders o JOIN order_items i ON i.order_id=o.id JOIN products p ON p.id=i.product_id WHERE p.category='Electronics')",
+    "SELECT name FROM customers c WHERE EXISTS (SELECT 1 FROM orders o, order_items i, products p WHERE o.customer_id=c.id AND i.order_id=o.id AND p.id=i.product_id AND p.category='Electronics')",
+    "SELECT c.name FROM customers c JOIN orders o ON o.customer_id=c.id JOIN order_items i ON i.order_id=o.id JOIN products p ON p.id=i.product_id AND p.category='Electronics' GROUP BY c.id",
+    "SELECT DISTINCT customers.name FROM customers JOIN orders ON customers.id=customer_id JOIN order_items ON orders.id=order_id JOIN products ON products.id=product_id WHERE category='Electronics'",
+    "SELECT c.name FROM customers c JOIN orders o ON o.customer_id=c.id JOIN order_items i ON i.order_id=o.id JOIN products p ON p.id=i.product_id WHERE p.category='Electronics' GROUP BY c.name"
+   ],
+   "wrong": [
+    "SELECT c.name FROM customers c JOIN orders o ON o.customer_id=c.id JOIN order_items i ON i.order_id=o.id JOIN products p ON p.id=i.product_id WHERE p.category='Electronics'",
+    "SELECT DISTINCT c.name FROM customers c JOIN orders o ON o.customer_id=c.id",
+    "SELECT name FROM customers WHERE id IN (SELECT id FROM orders)",
+    "SELECT DISTINCT c.name FROM customers c JOIN orders o ON o.customer_id=c.id JOIN order_items i ON i.order_id=o.id JOIN products p ON p.id=i.product_id WHERE p.category='Electronics' AND o.status='shipped'"
+   ]
+  },
+  {
+   "exercise": "u05-5",
+   "right": [
+    "SELECT c.name, COUNT(o.id) AS n FROM orders o JOIN customers c ON c.id=o.customer_id GROUP BY o.customer_id",
+    "select c.name, count(*) from customers c, orders o where o.customer_id=c.id group by c.id order by 2 desc",
+    "SELECT name, (SELECT COUNT(*) FROM orders o WHERE o.customer_id=c.id) AS n FROM customers c WHERE n > 0",
+    "SELECT c.name, t.n FROM customers c JOIN (SELECT customer_id, COUNT(*) n FROM orders GROUP BY customer_id) t ON t.customer_id=c.id"
+   ],
+   "wrong": [
+    "SELECT c.name, COUNT(*) FROM customers c JOIN orders o ON o.customer_id=c.id GROUP BY c.name",
+    "SELECT c.name, COUNT(o.id) FROM customers c LEFT JOIN orders o ON o.customer_id=c.id GROUP BY c.id",
+    "SELECT c.name, COUNT(*) FROM customers c JOIN orders o ON o.customer_id=c.id",
+    "SELECT c.name, COUNT(*) FROM customers c JOIN orders o ON o.customer_id=c.id WHERE o.status <> 'cancelled' GROUP BY c.id"
+   ]
+  },
+  {
+   "exercise": "u05-6",
+   "right": [
+    "SELECT category, SUM(quantity*unit_price) AS revenue FROM order_items i JOIN orders o ON o.id=i.order_id JOIN products p ON p.id=i.product_id WHERE status IN ('paid','shipped','pending') GROUP BY category ORDER BY revenue DESC",
+    "select p.category AS Category, sum(i.unit_price*i.quantity) Revenue from products p join order_items i on p.id=i.product_id join orders o on o.id=i.order_id and o.status != 'cancelled' group by 1 order by 2 desc",
+    "SELECT p.category, SUM(i.quantity*i.unit_price) AS revenue FROM order_items i JOIN products p ON p.id=i.product_id WHERE i.order_id NOT IN (SELECT id FROM orders WHERE status='cancelled') GROUP BY p.category ORDER BY revenue DESC"
+   ],
+   "wrong": [
+    "SELECT p.category, SUM(i.quantity*i.unit_price) AS revenue FROM order_items i JOIN products p ON p.id=i.product_id GROUP BY p.category ORDER BY revenue DESC",
+    "SELECT p.category, SUM(i.quantity*p.price) AS revenue FROM order_items i JOIN products p ON p.id=i.product_id JOIN orders o ON o.id=i.order_id WHERE o.status<>'cancelled' GROUP BY p.category ORDER BY revenue DESC",
+    "SELECT p.category, SUM(i.quantity*i.unit_price) AS revenue FROM order_items i JOIN products p ON p.id=i.product_id JOIN orders o ON o.id=i.order_id WHERE o.status<>'cancelled' GROUP BY p.category ORDER BY revenue",
+    "SELECT p.category, SUM(i.quantity*i.unit_price) AS revenue FROM order_items i JOIN products p ON p.id=i.product_id JOIN orders o ON o.id=i.order_id WHERE o.status='shipped' GROUP BY p.category ORDER BY revenue DESC"
+   ]
+  },
+  {
+   "exercise": "u06-1",
+   "right": [
+    "SELECT name FROM customers WHERE id NOT IN (SELECT customer_id FROM orders)",
+    "SELECT name FROM customers c WHERE NOT EXISTS (SELECT * FROM orders WHERE customer_id=c.id)",
+    "SELECT c.name FROM customers c LEFT JOIN orders o ON o.customer_id=c.id GROUP BY c.id HAVING COUNT(o.id)=0",
+    "SELECT name FROM customers WHERE id IN (SELECT id FROM customers EXCEPT SELECT customer_id FROM orders)"
+   ],
+   "wrong": [
+    "SELECT name FROM customers WHERE id NOT IN (SELECT id FROM orders)",
+    "SELECT c.name FROM customers c JOIN orders o ON o.customer_id=c.id",
+    "SELECT c.name FROM customers c LEFT JOIN orders o ON o.customer_id=c.id",
+    "SELECT name FROM customers WHERE id NOT IN (SELECT customer_id FROM orders WHERE status <> 'cancelled')"
+   ]
+  },
+  {
+   "exercise": "u06-2",
+   "right": [
+    "SELECT e.name AS employee, m.name AS manager FROM employees e LEFT OUTER JOIN employees m ON e.manager_id=m.id",
+    "SELECT name, (SELECT name FROM employees m WHERE m.id=e.manager_id) FROM employees e",
+    "SELECT e.name, m.name FROM employees e LEFT JOIN employees m ON m.id=e.manager_id ORDER BY m.name, e.name"
+   ],
+   "wrong": [
+    "SELECT e.name, m.name FROM employees e JOIN employees m ON m.id=e.manager_id",
+    "SELECT e.name, m.name FROM employees e LEFT JOIN employees m ON e.id=m.manager_id",
+    "SELECT name, manager_id FROM employees",
+    "SELECT e.name, COALESCE(m.name,'none') FROM employees e LEFT JOIN employees m ON m.id=e.manager_id"
+   ]
+  },
+  {
+   "exercise": "u06-3",
+   "right": [
+    "SELECT p.name, IFNULL(SUM(i.quantity),0) FROM products p LEFT JOIN order_items i ON i.product_id=p.id GROUP BY p.id, p.name",
+    "SELECT p.name, TOTAL(i.quantity) AS units FROM products p LEFT JOIN order_items i ON p.id=i.product_id GROUP BY p.id",
+    "SELECT name, COALESCE((SELECT SUM(quantity) FROM order_items i WHERE i.product_id=p.id),0) FROM products p",
+    "SELECT p.name, coalesce(sum(i.quantity),0) AS sold FROM order_items i RIGHT JOIN products p ON p.id=i.product_id GROUP BY p.id ORDER BY sold"
+   ],
+   "wrong": [
+    "SELECT p.name, SUM(i.quantity) FROM products p LEFT JOIN order_items i ON i.product_id=p.id GROUP BY p.id",
+    "SELECT p.name, COALESCE(SUM(i.quantity),0) FROM products p JOIN order_items i ON i.product_id=p.id GROUP BY p.id",
+    "SELECT p.name, COUNT(i.id) FROM products p LEFT JOIN order_items i ON i.product_id=p.id GROUP BY p.id",
+    "SELECT p.name, COALESCE(SUM(i.quantity),0) FROM products p LEFT JOIN order_items i ON i.product_id=p.id"
+   ]
+  },
+  {
+   "exercise": "u06-5",
+   "right": [
+    "SELECT e.name, e.salary, m.name AS manager FROM employees e, employees m WHERE e.manager_id=m.id AND m.salary < e.salary",
+    "SELECT e.name, e.salary, m.name FROM employees m INNER JOIN employees e ON e.manager_id=m.id AND e.salary>m.salary",
+    "SELECT e.name, e.salary, (SELECT name FROM employees m WHERE m.id=e.manager_id) FROM employees e WHERE salary > (SELECT salary FROM employees m WHERE m.id=e.manager_id)"
+   ],
+   "wrong": [
+    "SELECT e.name, e.salary, m.name FROM employees e JOIN employees m ON m.id=e.manager_id WHERE e.salary>=m.salary",
+    "SELECT e.name, e.salary, m.name FROM employees e JOIN employees m ON m.id=e.manager_id WHERE e.salary<m.salary",
+    "SELECT e.name, m.salary, m.name FROM employees e JOIN employees m ON m.id=e.manager_id WHERE e.salary>m.salary",
+    "SELECT e.name, e.salary FROM employees e JOIN employees m ON m.id=e.manager_id WHERE e.salary>m.salary"
+   ]
+  },
+  {
+   "exercise": "u06-6",
+   "right": [
+    "SELECT c.name, COUNT(o.id) FROM customers c LEFT JOIN orders o ON c.id=o.customer_id AND o.status IN ('paid','shipped','pending') GROUP BY c.id",
+    "SELECT name, (SELECT COUNT(*) FROM orders o WHERE o.customer_id=c.id AND o.status<>'cancelled') AS n FROM customers c",
+    "SELECT c.name, SUM(CASE WHEN o.status<>'cancelled' THEN 1 ELSE 0 END) FROM customers c LEFT JOIN orders o ON o.customer_id=c.id GROUP BY c.id",
+    "SELECT c.name, COUNT(o.id) FILTER (WHERE o.status != 'cancelled') FROM customers c LEFT JOIN orders o ON o.customer_id=c.id GROUP BY c.id, c.name"
+   ],
+   "wrong": [
+    "SELECT c.name, COUNT(*) FROM customers c LEFT JOIN orders o ON o.customer_id=c.id AND o.status<>'cancelled' GROUP BY c.id",
+    "SELECT c.name, COUNT(o.id) FROM customers c LEFT JOIN orders o ON o.customer_id=c.id WHERE o.status<>'cancelled' GROUP BY c.id",
+    "SELECT c.name, COUNT(o.id) FROM customers c LEFT JOIN orders o ON o.customer_id=c.id GROUP BY c.id",
+    "SELECT c.name, COUNT(o.id) FROM customers c LEFT JOIN orders o ON o.customer_id=c.id AND o.status<>'cancelled' GROUP BY c.name"
+   ]
+  },
+  {
+   "exercise": "u07-1",
+   "right": [
+    "SELECT name, price FROM products, (SELECT AVG(price) a FROM products) WHERE price > a",
+    "WITH m AS (SELECT AVG(price) AS a FROM products) SELECT name, price FROM products CROSS JOIN m WHERE price > m.a",
+    "SELECT name, price FROM products WHERE price > (SELECT SUM(price)/COUNT(*) FROM products)"
+   ],
+   "wrong": [
+    "SELECT name, price FROM products WHERE price > 100",
+    "SELECT name, price FROM products WHERE price < (SELECT AVG(price) FROM products)",
+    "SELECT name, price FROM products GROUP BY name HAVING price > AVG(price)",
+    "SELECT name, price FROM products p WHERE price > (SELECT AVG(price) FROM products x WHERE x.category=p.category)"
+   ]
+  },
+  {
+   "exercise": "u07-2",
+   "right": [
+    ["EXISTS"],
+    ["exists"]
+   ],
+   "wrong": [
+    ["NOT EXISTS"],
+    ["IN"],
+    ["ANY"]
+   ]
+  },
+  {
+   "exercise": "u07-3",
+   "right": [
+    "SELECT name FROM employees e WHERE NOT EXISTS (SELECT 1 FROM employees r WHERE r.manager_id=e.id)",
+    "SELECT e.name FROM employees e LEFT JOIN employees r ON r.manager_id=e.id WHERE r.id IS NULL",
+    "SELECT name FROM employees WHERE id NOT IN (SELECT COALESCE(manager_id,0) FROM employees)",
+    "SELECT name FROM employees WHERE id IN (SELECT id FROM employees EXCEPT SELECT manager_id FROM employees)"
+   ],
+   "wrong": [
+    "SELECT name FROM employees WHERE id IN (SELECT manager_id FROM employees)",
+    "SELECT name FROM employees WHERE manager_id IS NOT NULL",
+    "SELECT name FROM employees WHERE department <> 'Management'",
+    "SELECT name FROM employees WHERE id > 3"
+   ]
+  },
+  {
+   "exercise": "u07-4",
+   "right": [
+    "SELECT e.name, e.salary FROM employees e JOIN (SELECT department, AVG(salary) a FROM employees GROUP BY department) d ON d.department=e.department WHERE e.salary>d.a",
+    "WITH s AS (SELECT name, salary, AVG(salary) OVER (PARTITION BY department) a FROM employees) SELECT name, salary FROM s WHERE salary > a",
+    "SELECT name, salary FROM employees e WHERE salary * (SELECT COUNT(*) FROM employees x WHERE x.department=e.department) > (SELECT SUM(salary) FROM employees x WHERE x.department=e.department)"
+   ],
+   "wrong": [
+    "SELECT name, salary FROM employees WHERE salary > (SELECT AVG(salary) FROM employees)",
+    "SELECT name, salary FROM employees e WHERE salary >= (SELECT AVG(salary) FROM employees x WHERE x.department=e.department)",
+    "SELECT name, salary FROM employees e WHERE salary < (SELECT AVG(salary) FROM employees x WHERE x.department=e.department)",
+    "SELECT name, salary FROM employees e WHERE salary > (SELECT AVG(salary) FROM employees x WHERE x.department=department)"
+   ]
+  },
+  {
+   "exercise": "u07-5",
+   "right": [
+    "SELECT name FROM products WHERE NOT EXISTS (SELECT * FROM order_items WHERE product_id = products.id)",
+    "select p.name from products p where not  exists (select null from order_items i join orders o on o.id=i.order_id where i.product_id=p.id)",
+    "SELECT name FROM products p WHERE NOT\nEXISTS (SELECT 1 FROM order_items i WHERE i.product_id=p.id)",
+    "SELECT name FROM products p WHERE NOT /* none */ EXISTS (SELECT 1 FROM order_items i WHERE i.product_id=p.id)",
+    "SELECT name FROM products p WHERE NOT (EXISTS (SELECT 1 FROM order_items i WHERE i.product_id=p.id))"
+   ],
+   "wrong": [
+    "SELECT name FROM products WHERE id NOT IN (SELECT product_id FROM order_items)",
+    "SELECT name FROM products p WHERE NOT EXISTS (SELECT 1 FROM order_items i)",
+    "SELECT name FROM products p WHERE EXISTS (SELECT 1 FROM order_items i WHERE i.product_id=p.id)",
+    "SELECT name FROM products p WHERE NOT EXISTS (SELECT 1 FROM order_items i WHERE i.id=p.id)"
+   ]
+  },
+  {
+   "exercise": "u07-6",
+   "right": [
+    "SELECT name, n FROM (SELECT c.name, COUNT(o.id) n, RANK() OVER (ORDER BY COUNT(o.id) DESC) r FROM customers c JOIN orders o ON o.customer_id=c.id GROUP BY c.id) WHERE r=1",
+    "WITH t AS (SELECT customer_id, COUNT(*) n FROM orders GROUP BY customer_id) SELECT c.name, t.n FROM t JOIN customers c ON c.id=t.customer_id WHERE t.n = (SELECT MAX(n) FROM t)"
+   ],
+   "wrong": [
+    "SELECT c.name, COUNT(*) FROM customers c JOIN orders o ON o.customer_id=c.id GROUP BY c.id ORDER BY COUNT(*) DESC LIMIT 1",
+    "SELECT c.name, COUNT(*) FROM customers c JOIN orders o ON o.customer_id=c.id GROUP BY c.id HAVING COUNT(*) >= 3",
+    "SELECT c.name, MAX(COUNT(*)) OVER () FROM customers c JOIN orders o ON o.customer_id=c.id GROUP BY c.id",
+    "SELECT name FROM customers WHERE id = 1"
+   ]
+  },
+  {
+   "exercise": "u08-1",
+   "right": [
+    "SELECT name, CASE WHEN price < 30 THEN 'budget' WHEN price < 100 THEN 'standard' ELSE 'premium' END AS label FROM products",
+    "select name, iif(price>=100,'premium',iif(price>=30,'standard','budget')) from products",
+    "SELECT name, CASE WHEN price BETWEEN 30 AND 99.99 THEN 'standard' WHEN price>=100 THEN 'premium' ELSE 'budget' END FROM products"
+   ],
+   "wrong": [
+    "SELECT name, CASE WHEN price > 100 THEN 'premium' WHEN price > 30 THEN 'standard' ELSE 'budget' END FROM products",
+    "SELECT name, CASE WHEN price >= 30 THEN 'standard' WHEN price >= 100 THEN 'premium' ELSE 'budget' END FROM products",
+    "SELECT name, CASE WHEN price >= 100 THEN 'Premium' WHEN price >= 30 THEN 'Standard' ELSE 'Budget' END FROM products",
+    "SELECT name, CASE WHEN price >= 100 THEN 'premium' WHEN price >= 30 THEN 'standard' END FROM products"
+   ]
+  },
+  {
+   "exercise": "u08-2",
+   "right": [
+    "SELECT format('%s (%s)', name, department) FROM employees",
+    "SELECT printf('%s (%s)', name, department) AS who FROM employees",
+    "SELECT concat(name, ' (', department, ')') FROM employees",
+    "SELECT name || \" (\" || department || \")\" FROM employees"
+   ],
+   "wrong": [
+    "SELECT name || '(' || department || ')' FROM employees",
+    "SELECT name + ' (' + department + ')' FROM employees",
+    "SELECT name || ' ' || department FROM employees",
+    "SELECT name, department FROM employees"
+   ]
+  },
+  {
+   "exercise": "u08-3",
+   "right": [
+    ["strftime"],
+    ["STRFTIME"]
+   ],
+   "wrong": [
+    ["date"],
+    ["substr"],
+    ["format"]
+   ]
+  },
+  {
+   "exercise": "u08-4",
+   "right": [
+    "SELECT DISTINCT x FROM (SELECT city AS x FROM customers UNION ALL SELECT department FROM employees) WHERE x IS NOT NULL",
+    "SELECT department FROM employees UNION SELECT city FROM customers WHERE city NOT NULL",
+    "SELECT city AS place FROM customers UNION SELECT department FROM employees EXCEPT SELECT NULL"
+   ],
+   "wrong": [
+    "SELECT city FROM customers UNION SELECT department FROM employees",
+    "SELECT city FROM customers WHERE city IS NOT NULL UNION ALL SELECT department FROM employees",
+    "SELECT city FROM customers WHERE city IS NOT NULL",
+    "SELECT country FROM customers UNION SELECT department FROM employees"
+   ]
+  },
+  {
+   "exercise": "u08-5",
+   "right": [
+    "select id from customers except select customer_id from orders",
+    "SELECT c.id FROM customers c EXCEPT SELECT o.customer_id FROM orders o ORDER BY 1",
+    "WITH b AS (SELECT customer_id FROM orders) SELECT id FROM customers EXCEPT SELECT customer_id FROM b"
+   ],
+   "wrong": [
+    "SELECT id FROM customers WHERE id NOT IN (SELECT customer_id FROM orders)",
+    "SELECT customer_id FROM orders EXCEPT SELECT id FROM customers",
+    "SELECT id FROM customers EXCEPT SELECT id FROM orders",
+    "SELECT id FROM customers EXCEPT SELECT customer_id FROM orders WHERE status <> 'cancelled'"
+   ]
+  },
+  {
+   "exercise": "u08-6",
+   "right": [
+    "SELECT COUNT(*) FILTER (WHERE status='shipped') AS shipped, COUNT(*) FILTER (WHERE status<>'shipped') AS other FROM orders",
+    "select sum(status='shipped') as Shipped, sum(status!='shipped') as Other from orders",
+    "SELECT COUNT(CASE WHEN status='shipped' THEN 1 END) shipped, COUNT(*)-COUNT(CASE WHEN status='shipped' THEN 1 END) other FROM orders",
+    "SELECT (SELECT COUNT(*) FROM orders WHERE status='shipped') AS shipped, (SELECT COUNT(*) FROM orders WHERE status<>'shipped') AS \"other\""
+   ],
+   "wrong": [
+    "SELECT status, COUNT(*) FROM orders GROUP BY status",
+    "SELECT SUM(status='shipped'), SUM(status<>'shipped') FROM orders",
+    "SELECT COUNT(status='shipped') AS shipped, COUNT(status<>'shipped') AS other FROM orders",
+    "SELECT SUM(status='shipped') AS shipped, COUNT(*) AS other FROM orders",
+    "SELECT SUM(status='shipped') AS shipped, SUM(status='pending') AS other FROM orders"
+   ]
+  },
+  {
+   "exercise": "u09-1",
+   "right": [
+    "insert into products values (50,'Webcam','Electronics',60,10);",
+    "INSERT INTO products (name, id, category, stock, price) VALUES ('Webcam', 50, 'Electronics', 10, 60.0)",
+    "INSERT INTO products (id,name,category,price,stock) SELECT 50,'Webcam','Electronics',60,10",
+    "BEGIN; INSERT INTO products VALUES (50,'Webcam','Electronics',60,10); COMMIT;"
+   ],
+   "wrong": [
+    "INSERT INTO products (name,category,price,stock) VALUES ('Webcam','Electronics',60,10)",
+    "INSERT INTO products VALUES (50,'webcam','Electronics',60,10)",
+    "INSERT INTO products (id,name,category,price) VALUES (50,'Webcam','Electronics',60)",
+    "INSERT INTO products VALUES (50,'Webcam','Electronics',10,60)",
+    "INSERT INTO products VALUES (50,'Webcam','Electronics',60,10); DELETE FROM order_items"
+   ]
+  },
+  {
+   "exercise": "u09-2",
+   "right": [
+    "UPDATE products SET price = price + price*0.1 WHERE category='Kitchen'",
+    "UPDATE products SET price = price*110/100 WHERE category IN ('Kitchen')",
+    "UPDATE products SET price = ROUND(price*1.10, 2) WHERE category = 'Kitchen';",
+    "UPDATE products AS p SET price = p.price * 1.1 WHERE p.category LIKE 'kitchen'"
+   ],
+   "wrong": [
+    "UPDATE products SET price = price*1.1",
+    "UPDATE products SET price = price+10 WHERE category='Kitchen'",
+    "UPDATE products SET price = price*0.1 WHERE category='Kitchen'",
+    "UPDATE products SET price = ROUND(price*1.1) WHERE category='Kitchen'",
+    "UPDATE products SET price = price*1.1 WHERE category='Kitchen'; UPDATE products SET stock = 0"
+   ]
+  },
+  {
+   "exercise": "u09-3",
+   "right": [
+    "DELETE FROM order_items WHERE EXISTS (SELECT 1 FROM orders o WHERE o.id=order_items.order_id AND o.status='cancelled')",
+    "DELETE FROM order_items WHERE order_id IN (SELECT o.id FROM orders o WHERE o.status LIKE 'cancelled');",
+    "WITH c AS (SELECT id FROM orders WHERE status='cancelled') DELETE FROM order_items WHERE order_id IN c"
+   ],
+   "wrong": [
+    "DELETE FROM order_items WHERE order_id = 105",
+    "DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE status<>'cancelled')",
+    "DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE status='cancelled'); DELETE FROM orders WHERE status='cancelled'",
+    "DELETE FROM order_items WHERE id IN (SELECT id FROM orders WHERE status='cancelled')",
+    "DELETE FROM order_items WHERE order_id IN (105, 115)"
+   ]
+  },
+  {
+   "exercise": "u09-4",
+   "right": [
+    "INSERT INTO signups VALUES (1,'new@example.com','2025-02-01') ON CONFLICT (id) DO UPDATE SET (email, signed_at) = (excluded.email, excluded.signed_at)",
+    "INSERT INTO signups (id,email,signed_at) VALUES (1,'new@example.com','2025-02-01') ON CONFLICT DO UPDATE SET email='new@example.com', signed_at='2025-02-01';",
+    "INSERT OR REPLACE INTO signups VALUES (1,'new@example.com','2025-02-01')",
+    "REPLACE INTO signups (id,email,signed_at) VALUES (1,'new@example.com','2025-02-01')"
+   ],
+   "wrong": [
+    "UPDATE signups SET email='new@example.com', signed_at='2025-02-01' WHERE id=1",
+    "INSERT OR IGNORE INTO signups VALUES (1,'new@example.com','2025-02-01')",
+    "INSERT INTO signups VALUES (1,'new@example.com','2025-02-01') ON CONFLICT(id) DO UPDATE SET email=excluded.email",
+    "INSERT INTO signups (email,signed_at) VALUES ('new@example.com','2025-02-01')"
+   ]
+  },
+  {
+   "exercise": "u09-6",
+   "right": [
+    "BEGIN IMMEDIATE; UPDATE products SET stock = stock + CASE id WHEN 2 THEN -2 ELSE 2 END WHERE id IN (2,3); END",
+    "begin; update products set stock=stock+2 where id=3; update products set stock=stock-2 where id=2; commit transaction;",
+    "SAVEPOINT move; UPDATE products SET stock=stock-2 WHERE id=2; UPDATE products SET stock=stock+2 WHERE id=3; RELEASE move"
+   ],
+   "wrong": [
+    "UPDATE products SET stock=stock-2 WHERE id=2; UPDATE products SET stock=stock+2 WHERE id=3",
+    "BEGIN; UPDATE products SET stock=stock-2 WHERE id=2; COMMIT",
+    "BEGIN; UPDATE products SET stock=28 WHERE id=2; UPDATE products SET stock=2 WHERE id=3; COMMIT",
+    "BEGIN; UPDATE products SET stock=stock-2 WHERE id=2; UPDATE products SET stock=stock+2 WHERE id=3; ROLLBACK"
+   ]
+  },
+  {
+   "exercise": "u10-1",
+   "right": [
+    ["WITH"],
+    ["with"]
+   ],
+   "wrong": [
+    ["AS"],
+    ["CREATE VIEW"],
+    ["SELECT"]
+   ]
+  },
+  {
+   "exercise": "u10-2",
+   "right": [
+    "WITH RECURSIVE t(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM t LIMIT 10) SELECT x FROM t",
+    "with n as (select 1 as i union all select i+1 from n where i<=9) select * from n",
+    "WITH RECURSIVE n(i) AS (SELECT 1 UNION SELECT i+1 FROM n WHERE i<10) SELECT i AS number FROM n ORDER BY 1 ASC"
+   ],
+   "wrong": [
+    "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<9) SELECT i FROM n",
+    "WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i+1 FROM n WHERE i<10) SELECT i FROM n",
+    "SELECT id FROM customers UNION SELECT 10",
+    "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<10) SELECT i FROM n ORDER BY i DESC"
+   ]
+  },
+  {
+   "exercise": "u10-3",
+   "right": [
+    "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n LIMIT 5) SELECT i FROM n",
+    "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<=4) SELECT * FROM n",
+    "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i+1<=5) SELECT i FROM n"
+   ],
+   "wrong": [
+    "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<=5) SELECT i FROM n",
+    "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<4) SELECT i FROM n",
+    "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n) SELECT i FROM n"
+   ]
+  },
+  {
+   "exercise": "u10-4",
+   "right": [
+    "WITH s AS (SELECT o.customer_id, SUM(i.quantity*i.unit_price) spent FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.status<>'cancelled' GROUP BY o.customer_id), a AS (SELECT AVG(spent) m FROM s) SELECT c.name, s.spent FROM s, a, customers c WHERE c.id=s.customer_id AND s.spent>a.m ORDER BY s.spent DESC",
+    "WITH s AS (SELECT c.id, c.name, SUM(i.quantity*i.unit_price) AS spent FROM customers c JOIN orders o ON o.customer_id=c.id AND o.status!='cancelled' JOIN order_items i ON i.order_id=o.id GROUP BY c.id, c.name) SELECT name, spent FROM s WHERE spent > (SELECT AVG(spent) FROM s)",
+    "WITH s AS (SELECT o.customer_id, SUM(i.quantity*i.unit_price) spent FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.status<>'cancelled' GROUP BY o.customer_id), t AS (SELECT *, AVG(spent) OVER () m FROM s) SELECT name, ROUND(spent,2) FROM t JOIN customers ON customers.id=t.customer_id WHERE spent>m"
+   ],
+   "wrong": [
+    "WITH s AS (SELECT o.customer_id, SUM(i.quantity*i.unit_price) spent FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.status<>'cancelled' GROUP BY o.customer_id) SELECT c.name, s.spent FROM s JOIN customers c ON c.id=s.customer_id WHERE s.spent>(SELECT AVG(quantity*unit_price) FROM order_items)",
+    "WITH s AS (SELECT o.customer_id, SUM(i.quantity*i.unit_price) spent FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.status<>'cancelled' GROUP BY o.customer_id) SELECT c.name, s.spent FROM s JOIN customers c ON c.id=s.customer_id",
+    "WITH s AS (SELECT o.customer_id, SUM(i.quantity*i.unit_price) spent FROM orders o JOIN order_items i ON i.order_id=o.id GROUP BY o.customer_id) SELECT c.name, s.spent FROM s JOIN customers c ON c.id=s.customer_id WHERE s.spent>(SELECT AVG(spent) FROM s)",
+    "WITH s AS (SELECT c.name, COALESCE(SUM(i.quantity*i.unit_price),0) spent FROM customers c LEFT JOIN orders o ON o.customer_id=c.id AND o.status<>'cancelled' LEFT JOIN order_items i ON i.order_id=o.id GROUP BY c.id) SELECT name, spent FROM s WHERE spent>(SELECT AVG(spent) FROM s)"
+   ]
+  },
+  {
+   "exercise": "u10-5",
+   "right": [
+    "WITH RECURSIVE h AS (SELECT id, name, 0 AS d FROM employees WHERE manager_id IS NULL UNION ALL SELECT e.id, e.name, h.d+1 FROM h JOIN employees e ON e.manager_id=h.id) SELECT name, d FROM h ORDER BY d, name",
+    "with recursive t(i,n,depth) as (values(1,'Olivia',0) union all select id,name,depth+1 from employees, t where manager_id=i) select n, depth from t",
+    "WITH RECURSIVE t(id,depth) AS (SELECT 1,0 UNION ALL SELECT e.id, depth+1 FROM employees e JOIN t ON e.manager_id=t.id) SELECT e.name, t.depth FROM t JOIN employees e USING (id)"
+   ],
+   "wrong": [
+    "WITH RECURSIVE t(id,name,depth) AS (SELECT id,name,1 FROM employees WHERE id=1 UNION ALL SELECT e.id,e.name,t.depth+1 FROM employees e JOIN t ON e.manager_id=t.id) SELECT name,depth FROM t",
+    "WITH t AS (SELECT name, CASE WHEN manager_id IS NULL THEN 0 WHEN manager_id=1 THEN 1 ELSE 2 END d FROM employees) SELECT * FROM t",
+    "WITH RECURSIVE t(id,name,depth) AS (SELECT id,name,0 FROM employees WHERE id=1 UNION ALL SELECT e.id,e.name,t.depth+1 FROM employees e JOIN t ON e.manager_id=t.id) SELECT name,depth FROM t WHERE depth>0",
+    "SELECT name, 0 FROM employees"
+   ]
+  },
+  {
+   "exercise": "u10-6",
+   "right": [
+    "WITH RECURSIVE d(day) AS (VALUES('2025-03-01') UNION ALL SELECT date(day,'+1 day') FROM d WHERE day<'2025-03-08') SELECT d.day FROM d LEFT JOIN visits v ON v.visit_date=d.day AND v.customer_id=1 WHERE v.visit_date IS NULL",
+    "WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i+1 FROM n WHERE i<7) SELECT date('2025-03-01', '+'||i||' days') AS day FROM n EXCEPT SELECT visit_date FROM visits WHERE customer_id=1",
+    "WITH RECURSIVE d(day) AS (SELECT date('2025-03-01') UNION ALL SELECT date(day,'+1 days') FROM d LIMIT 8) SELECT day FROM d WHERE NOT EXISTS (SELECT 1 FROM visits WHERE customer_id=1 AND visit_date=day) ORDER BY day"
+   ],
+   "wrong": [
+    "VALUES ('2025-03-04'),('2025-03-05'),('2025-03-06')",
+    "WITH RECURSIVE d(day) AS (SELECT '2025-03-01' UNION ALL SELECT date(day,'+1 day') FROM d WHERE day<'2025-03-08') SELECT day FROM d WHERE day NOT IN (SELECT visit_date FROM visits)",
+    "WITH RECURSIVE d(day) AS (SELECT '2025-03-01' UNION ALL SELECT date(day,'+1 day') FROM d WHERE day<'2025-03-07') SELECT day FROM d WHERE day NOT IN (SELECT visit_date FROM visits WHERE customer_id=1) LIMIT 2",
+    "SELECT visit_date FROM visits WHERE customer_id<>1 AND visit_date<='2025-03-08'"
+   ]
+  },
+  {
+   "exercise": "u11-1",
+   "right": [
+    ["OVER"],
+    ["over"]
+   ],
+   "wrong": [
+    ["GROUP BY"],
+    ["PARTITION"],
+    ["WINDOW"]
+   ]
+  },
+  {
+   "exercise": "u11-2",
+   "right": [
+    "SELECT name, price, RANK() OVER (ORDER BY price DESC) AS r FROM products ORDER BY price DESC",
+    "select name, price, rank() over w as position from products window w as (order by price desc)",
+    "SELECT name, price, 1 + (SELECT COUNT(*) FROM products q WHERE q.price > p.price) FROM products p"
+   ],
+   "wrong": [
+    "SELECT name, price, RANK() OVER (ORDER BY price) FROM products",
+    "SELECT name, price, DENSE_RANK() OVER (ORDER BY price DESC) FROM products",
+    "SELECT name, price, ROW_NUMBER() OVER (ORDER BY price DESC) FROM products",
+    "SELECT name, price, RANK() OVER (PARTITION BY category ORDER BY price DESC) FROM products"
+   ]
+  },
+  {
+   "exercise": "u11-4",
+   "right": [
+    "SELECT id, order_date, ROW_NUMBER() OVER (ORDER BY order_date, id) AS running FROM orders ORDER BY 2, 1",
+    "SELECT id, order_date, SUM(1) OVER (ORDER BY order_date, id ROWS UNBOUNDED PRECEDING) FROM orders ORDER BY order_date, id",
+    "SELECT o.id, o.order_date, (SELECT COUNT(*) FROM orders x WHERE (x.order_date, x.id) <= (o.order_date, o.id)) FROM orders o ORDER BY o.order_date, o.id",
+    "SELECT id, order_date, COUNT(id) OVER (ORDER BY order_date, id) FROM orders ORDER BY order_date ASC, id ASC"
+   ],
+   "wrong": [
+    "SELECT id, order_date, COUNT(*) OVER (ORDER BY order_date) FROM orders ORDER BY order_date, id",
+    "SELECT id, order_date, COUNT(*) OVER (ORDER BY id) FROM orders ORDER BY order_date, id",
+    "SELECT id, order_date, COUNT(*) OVER () FROM orders ORDER BY order_date, id",
+    "SELECT id, order_date, ROW_NUMBER() OVER (ORDER BY order_date, id) FROM orders ORDER BY id"
+   ]
+  },
+  {
+   "exercise": "u11-5",
+   "right": [
+    "SELECT order_date, LAG(order_date,1) OVER (ORDER BY order_date, id) AS previous FROM orders WHERE customer_id=1 ORDER BY 1",
+    "SELECT order_date, LAG(order_date) OVER (PARTITION BY customer_id ORDER BY order_date) FROM orders WHERE customer_id=1 ORDER BY order_date",
+    "SELECT o.order_date, (SELECT MAX(x.order_date) FROM orders x WHERE x.customer_id=1 AND x.order_date<o.order_date) FROM orders o WHERE o.customer_id=1 ORDER BY o.order_date"
+   ],
+   "wrong": [
+    "SELECT order_date, LEAD(order_date) OVER (ORDER BY order_date) FROM orders WHERE customer_id=1 ORDER BY order_date",
+    "SELECT order_date, LAG(order_date) OVER (ORDER BY order_date DESC) FROM orders WHERE customer_id=1 ORDER BY order_date",
+    "SELECT order_date, LAG(order_date,1,order_date) OVER (ORDER BY order_date) FROM orders WHERE customer_id=1 ORDER BY order_date",
+    "SELECT order_date, LAG(order_date) OVER (ORDER BY order_date) FROM orders ORDER BY order_date"
+   ]
+  },
+  {
+   "exercise": "u11-6",
+   "right": [
+    "SELECT visit_date, COUNT(*) OVER (ORDER BY visit_date ROWS 2 PRECEDING) FROM visits WHERE customer_id=2 ORDER BY 1",
+    "SELECT visit_date, MIN(3, ROW_NUMBER() OVER (ORDER BY visit_date)) AS n FROM visits WHERE customer_id=2 ORDER BY visit_date",
+    "SELECT visit_date, count(visit_date) OVER w FROM visits WHERE customer_id = 2 WINDOW w AS (ORDER BY visit_date ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) ORDER BY visit_date"
+   ],
+   "wrong": [
+    "SELECT visit_date, COUNT(*) OVER (ORDER BY visit_date) FROM visits WHERE customer_id=2 ORDER BY visit_date",
+    "SELECT visit_date, COUNT(*) OVER (ORDER BY visit_date ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) FROM visits WHERE customer_id=2 ORDER BY visit_date",
+    "SELECT visit_date, COUNT(*) OVER (ORDER BY visit_date ROWS BETWEEN 2 PRECEDING AND 2 FOLLOWING) FROM visits WHERE customer_id=2 ORDER BY visit_date",
+    "SELECT visit_date, COUNT(*) OVER (ORDER BY visit_date ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) FROM visits ORDER BY visit_date"
+   ]
+  },
+  {
+   "exercise": "u12-1",
+   "right": [
+    "create index idx on orders (status, order_date);",
+    "CREATE INDEX IF NOT EXISTS i ON orders(order_date)",
+    "CREATE INDEX i ON orders(status)",
+    "CREATE INDEX i ON orders(order_date) WHERE status='paid'",
+    "CREATE UNIQUE INDEX i ON orders(status, order_date, id)"
+   ],
+   "wrong": [
+    "CREATE INDEX i ON orders(customer_id)",
+    "CREATE INDEX i ON order_items(order_id)",
+    "SELECT * FROM orders WHERE status = 'paid' AND order_date >= '2025-02-01'",
+    "CREATE VIEW v AS SELECT * FROM orders"
+   ]
+  },
+  {
+   "exercise": "u12-3",
+   "right": [
+    "SELECT id FROM orders WHERE order_date BETWEEN '2025-03-01' AND '2025-03-31'",
+    "SELECT id FROM orders WHERE (order_date >= '2025-03-01') AND (order_date < '2025-04-01')",
+    "select o.id from orders o where o.order_date >= date('2025-03-01') and o.order_date < date('2025-03-01','+1 month')",
+    "SELECT id FROM orders WHERE '2025-03-01' <= order_date AND '2025-04-01' > order_date",
+    "SELECT id FROM orders WHERE order_date >= strftime('%Y-%m-%d','2025-03-01') AND order_date < '2025-04-01'"
+   ],
+   "wrong": [
+    "SELECT id FROM orders WHERE order_date LIKE'2025-03%'",
+    "SELECT id FROM orders WHERE order_date GLOB '2025-03*'",
+    "SELECT id FROM orders WHERE date(order_date) BETWEEN '2025-03-01' AND '2025-03-31'",
+    "SELECT id FROM orders WHERE order_date > '2025-03-01' AND order_date < '2025-04-01' AND id > 0 AND order_date IS NOT NULL AND order_date > '2025-03-05'",
+    "SELECT id FROM orders WHERE order_date >= '2025-03-01' AND order_date < '2025-03-31'",
+    "SELECT id FROM orders WHERE strftime('%m', order_date)='03'",
+    "SELECT id FROM orders WHERE substr(order_date,1,7)='2025-03'",
+    "SELECT id FROM orders WHERE order_date > '2025-03-01' AND order_date < '2025-04-01'",
+    "SELECT id FROM orders WHERE order_date BETWEEN '2025-03-01' AND '2025-04-01'"
+   ]
+  },
+  {
+   "exercise": "u12-4",
+   "right": [
+    "SELECT e.department, e.name, e.salary FROM employees e WHERE (SELECT COUNT(*) FROM employees x WHERE x.department=e.department AND (x.salary>e.salary OR (x.salary=e.salary AND x.name<e.name))) < 2",
+    "WITH r AS (SELECT department, name, salary, RANK() OVER (PARTITION BY department ORDER BY salary DESC, name ASC) AS rk FROM employees) SELECT department, name, salary FROM r WHERE rk<3 ORDER BY department, salary DESC"
+   ],
+   "wrong": [
+    "SELECT department,name,salary FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY department ORDER BY salary DESC) rn FROM employees) WHERE rn<=2",
+    "SELECT department,name,salary FROM (SELECT *, RANK() OVER (PARTITION BY department ORDER BY salary DESC) rn FROM employees) WHERE rn<=2",
+    "SELECT department,name,salary FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY department ORDER BY salary DESC, name DESC) rn FROM employees) WHERE rn<=2",
+    "SELECT department,name,salary FROM employees ORDER BY salary DESC LIMIT 2"
+   ]
+  },
+  {
+   "exercise": "u12-5",
+   "right": [
+    "DELETE FROM signups WHERE id > (SELECT MIN(id) FROM signups s WHERE s.email=signups.email)",
+    "DELETE FROM signups WHERE EXISTS (SELECT 1 FROM signups s WHERE s.email=signups.email AND s.id<signups.id)",
+    "DELETE FROM signups WHERE id IN (SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY email ORDER BY id) rn FROM signups) WHERE rn>1)"
+   ],
+   "wrong": [
+    "DELETE FROM signups WHERE id NOT IN (SELECT MAX(id) FROM signups GROUP BY email)",
+    "DELETE FROM signups WHERE email IN (SELECT email FROM signups GROUP BY email HAVING COUNT(*)>1)",
+    "DELETE FROM signups WHERE id IN (3,5,6)",
+    "DELETE FROM signups WHERE id NOT IN (SELECT MIN(id) FROM signups)"
+   ]
+  },
+  {
+   "exercise": "u12-6",
+   "right": [
+    "WITH g AS (SELECT customer_id, visit_date, date(visit_date, '-' || ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY visit_date) || ' days') k FROM visits) SELECT customer_id, MIN(visit_date) AS first_day, MAX(visit_date) AS last_day, COUNT(*) AS days FROM g GROUP BY customer_id, k ORDER BY 1, 2",
+    "WITH f AS (SELECT *, CASE WHEN julianday(visit_date)-julianday(LAG(visit_date) OVER w)=1 THEN 0 ELSE 1 END s FROM visits WINDOW w AS (PARTITION BY customer_id ORDER BY visit_date)), g AS (SELECT *, SUM(s) OVER (PARTITION BY customer_id ORDER BY visit_date) k FROM f) SELECT customer_id, MIN(visit_date), MAX(visit_date), COUNT(visit_date) FROM g GROUP BY customer_id, k",
+    "SELECT s.customer_id, s.visit_date, MIN(e.visit_date), julianday(MIN(e.visit_date))-julianday(s.visit_date)+1 FROM visits s JOIN visits e ON e.customer_id=s.customer_id AND e.visit_date>=s.visit_date AND NOT EXISTS (SELECT 1 FROM visits n WHERE n.customer_id=e.customer_id AND n.visit_date=date(e.visit_date,'+1 day')) WHERE NOT EXISTS (SELECT 1 FROM visits p WHERE p.customer_id=s.customer_id AND p.visit_date=date(s.visit_date,'-1 day')) GROUP BY s.customer_id, s.visit_date"
+   ],
+   "wrong": [
+    "SELECT customer_id, MIN(visit_date), MAX(visit_date), COUNT(*) FROM visits GROUP BY customer_id",
+    "WITH g AS (SELECT customer_id, visit_date, julianday(visit_date)-ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY visit_date) grp FROM visits) SELECT customer_id, MIN(visit_date), MAX(visit_date), COUNT(*) FROM g GROUP BY customer_id, grp HAVING COUNT(*)>1",
+    "WITH g AS (SELECT customer_id, visit_date, julianday(visit_date)-ROW_NUMBER() OVER (ORDER BY customer_id, visit_date) grp FROM visits) SELECT customer_id, MIN(visit_date), MAX(visit_date), COUNT(*) FROM g GROUP BY grp",
+    "WITH g AS (SELECT customer_id, visit_date, julianday(visit_date)-ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY visit_date) grp FROM visits) SELECT customer_id, COUNT(*) FROM g GROUP BY customer_id, grp"
+   ]
+  },
+  {
+   "exercise": "bronze-1",
+   "right": [
+    "SELECT country FROM customers WHERE email NOT NULL GROUP BY country ORDER BY 1",
+    "select distinct c.country from customers c where c.email is not null order by c.country asc;",
+    "SELECT country FROM customers WHERE email IS NOT NULL UNION SELECT country FROM customers WHERE email IS NOT NULL ORDER BY country"
+   ],
+   "wrong": [
+    "SELECT DISTINCT country FROM customers ORDER BY country",
+    "SELECT country FROM customers WHERE email IS NOT NULL ORDER BY country",
+    "SELECT DISTINCT country FROM customers WHERE email IS NOT NULL ORDER BY country DESC",
+    "SELECT DISTINCT country FROM customers WHERE email != NULL ORDER BY country"
+   ]
+  },
+  {
+   "exercise": "bronze-2",
+   "right": [
+    "SELECT name, price FROM products WHERE stock>0 AND price>=10 AND price<=100 AND name LIKE '%O%' ORDER BY 2,1",
+    "SELECT name, price FROM products WHERE name LIKE '%o%' AND stock >= 1 AND price BETWEEN 10 AND 100 ORDER BY price ASC, name ASC",
+    "SELECT name, price FROM products WHERE instr(lower(name),'o')>0 AND stock<>0 AND price BETWEEN 10 AND 100 ORDER BY price,name"
+   ],
+   "wrong": [
+    "SELECT name, price FROM products WHERE stock>0 AND price>10 AND price<100 AND name LIKE '%o%' ORDER BY price,name",
+    "SELECT name, price FROM products WHERE price BETWEEN 10 AND 100 AND name LIKE '%o%' ORDER BY price,name",
+    "SELECT name, price FROM products WHERE stock>0 AND price BETWEEN 10 AND 100 AND name LIKE '%o%' ORDER BY price",
+    "SELECT name, price FROM products WHERE stock>0 AND price BETWEEN 10 AND 100 ORDER BY price,name",
+    "SELECT name, price FROM products WHERE stock>0 AND price BETWEEN 10 AND 100 AND name LIKE 'o%' ORDER BY price,name"
+   ]
+  },
+  {
+   "exercise": "bronze-3",
+   "right": [
+    "SELECT id FROM orders WHERE (employee_id IS NULL OR order_date > '2025-03-31') AND status != 'cancelled'",
+    "SELECT id FROM orders WHERE status <> 'cancelled' AND employee_id IS NULL OR status <> 'cancelled' AND order_date >= '2025-04-01'",
+    "SELECT id FROM orders WHERE employee_id IS NULL AND status<>'cancelled' UNION SELECT id FROM orders WHERE order_date>='2025-04-01' AND status<>'cancelled'"
+   ],
+   "wrong": [
+    "SELECT id FROM orders WHERE status <> 'cancelled' AND employee_id IS NULL OR order_date >= '2025-04-01'",
+    "SELECT id FROM orders WHERE status <> 'cancelled' AND (employee_id IS NULL OR order_date > '2025-04-01')",
+    "SELECT id FROM orders WHERE employee_id IS NULL OR order_date >= '2025-04-01'",
+    "SELECT id FROM orders WHERE status <> 'cancelled' AND employee_id IS NULL AND order_date >= '2025-04-01'"
+   ]
+  },
+  {
+   "exercise": "bronze-4",
+   "right": [
+    "SELECT name, IFNULL(city,'n/a') AS city, joined FROM customers WHERE city IS NOT 'Istanbul' ORDER BY joined DESC LIMIT 3",
+    "SELECT name, COALESCE(city,'n/a'), joined FROM customers WHERE COALESCE(city,'') != 'Istanbul' ORDER BY 3 DESC LIMIT 3",
+    "SELECT name, CASE WHEN city IS NULL THEN 'n/a' ELSE city END, joined FROM customers WHERE IFNULL(city,'n/a') <> 'Istanbul' ORDER BY date(joined) DESC LIMIT 3"
+   ],
+   "wrong": [
+    "SELECT name, COALESCE(city,'n/a'), joined FROM customers WHERE city <> 'Istanbul' ORDER BY joined DESC LIMIT 3",
+    "SELECT name, COALESCE(city,'n/a'), joined FROM customers ORDER BY joined DESC LIMIT 3",
+    "SELECT name, city, joined FROM customers WHERE city IS NULL OR city <> 'Istanbul' ORDER BY joined DESC LIMIT 3",
+    "SELECT name, COALESCE(city,'n/a'), joined FROM customers WHERE city IS NULL OR city <> 'Istanbul' ORDER BY joined LIMIT 3"
+   ]
+  },
+  {
+   "exercise": "bronze-6",
+   "right": [
+    "SELECT category FROM products WHERE price>30 AND stock>0 GROUP BY category ORDER BY category DESC",
+    "select distinct p.category from products p where stock >= 1 and price > 30.0 order by 1 desc",
+    "SELECT category FROM products WHERE stock>0 AND price>30 UNION SELECT category FROM products WHERE stock>0 AND price>30 ORDER BY category DESC"
+   ],
+   "wrong": [
+    "SELECT DISTINCT category FROM products WHERE price>=30 AND stock>0 ORDER BY category DESC",
+    "SELECT DISTINCT category FROM products WHERE price>30 ORDER BY category DESC",
+    "SELECT DISTINCT category FROM products WHERE price>30 AND stock>0 ORDER BY category",
+    "SELECT category FROM products WHERE price>30 AND stock>0 ORDER BY category DESC"
+   ]
+  },
+  {
+   "exercise": "silver-1",
+   "right": [
+    "SELECT c.name, TOTAL(i.quantity*i.unit_price) AS total FROM customers c LEFT JOIN (orders o JOIN order_items i ON i.order_id=o.id) ON o.customer_id=c.id AND o.status!='cancelled' GROUP BY c.id ORDER BY total DESC, c.name",
+    "SELECT name, COALESCE((SELECT SUM(quantity*unit_price) FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.customer_id=c.id AND status<>'cancelled'),0) AS s FROM customers c ORDER BY s DESC, name",
+    "WITH s AS (SELECT o.customer_id id, SUM(i.quantity*i.unit_price) t FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.status<>'cancelled' GROUP BY 1) SELECT c.name, IFNULL(s.t,0) FROM customers c LEFT JOIN s ON s.id=c.id ORDER BY 2 DESC, 1"
+   ],
+   "wrong": [
+    "SELECT c.name, SUM(i.quantity*i.unit_price) s FROM customers c JOIN orders o ON o.customer_id=c.id JOIN order_items i ON i.order_id=o.id WHERE o.status<>'cancelled' GROUP BY c.id ORDER BY s DESC, c.name",
+    "SELECT c.name, COALESCE(SUM(i.quantity*i.unit_price),0) s FROM customers c LEFT JOIN orders o ON o.customer_id=c.id LEFT JOIN order_items i ON i.order_id=o.id GROUP BY c.id ORDER BY s DESC, c.name",
+    "SELECT c.name, SUM(i.quantity*i.unit_price) s FROM customers c LEFT JOIN orders o ON o.customer_id=c.id AND o.status<>'cancelled' LEFT JOIN order_items i ON i.order_id=o.id GROUP BY c.id ORDER BY s DESC, c.name",
+    "SELECT c.name, COALESCE(SUM(i.quantity*i.unit_price),0) s FROM customers c LEFT JOIN orders o ON o.customer_id=c.id AND o.status<>'cancelled' LEFT JOIN order_items i ON i.order_id=o.id GROUP BY c.id ORDER BY s DESC"
+   ]
+  },
+  {
+   "exercise": "silver-2",
+   "right": [
+    "SELECT m.name, COUNT(e.id) AS reports FROM employees m JOIN employees e ON e.manager_id=m.id GROUP BY m.id HAVING reports>1",
+    "SELECT name, (SELECT COUNT(*) FROM employees r WHERE r.manager_id=m.id) n FROM employees m WHERE n>=2",
+    "WITH t AS (SELECT manager_id, COUNT(*) n FROM employees WHERE manager_id IS NOT NULL GROUP BY manager_id HAVING COUNT(*)>=2) SELECT e.name, t.n FROM t JOIN employees e ON e.id=t.manager_id"
+   ],
+   "wrong": [
+    "SELECT m.name, COUNT(*) FROM employees e JOIN employees m ON m.id=e.manager_id GROUP BY m.id HAVING COUNT(*)>2",
+    "SELECT m.name, COUNT(*) FROM employees e JOIN employees m ON m.id=e.manager_id GROUP BY m.id",
+    "SELECT manager_id, COUNT(*) FROM employees GROUP BY manager_id HAVING COUNT(*)>=2",
+    "SELECT m.name, COUNT(*) FROM employees e JOIN employees m ON m.id=e.manager_id GROUP BY m.name HAVING COUNT(*)>=2"
+   ]
+  },
+  {
+   "exercise": "silver-3",
+   "right": [
+    "SELECT c.name, COUNT(DISTINCT o.id) AS orders, COUNT(*) AS lines FROM customers c JOIN orders o ON o.customer_id=c.id JOIN order_items i ON i.order_id=o.id GROUP BY c.id, c.name",
+    "SELECT c.name, COUNT(DISTINCT i.order_id), COUNT(DISTINCT i.id) FROM customers c JOIN orders o ON o.customer_id=c.id JOIN order_items i ON i.order_id=o.id GROUP BY o.customer_id",
+    "SELECT c.name, COUNT(*), SUM(n) FROM customers c JOIN (SELECT o.customer_id, o.id, COUNT(i.id) n FROM orders o JOIN order_items i ON i.order_id=o.id GROUP BY o.id) t ON t.customer_id=c.id GROUP BY c.id"
+   ],
+   "wrong": [
+    "SELECT c.name, COUNT(o.id), COUNT(i.id) FROM customers c JOIN orders o ON o.customer_id=c.id JOIN order_items i ON i.order_id=o.id GROUP BY c.id",
+    "SELECT c.name, COUNT(DISTINCT o.id), COUNT(DISTINCT i.product_id) FROM customers c JOIN orders o ON o.customer_id=c.id JOIN order_items i ON i.order_id=o.id GROUP BY c.id",
+    "SELECT c.name, COUNT(DISTINCT o.id), SUM(i.quantity) FROM customers c JOIN orders o ON o.customer_id=c.id JOIN order_items i ON i.order_id=o.id GROUP BY c.id",
+    "SELECT c.name, COUNT(DISTINCT o.id), COUNT(i.id) FROM customers c JOIN orders o ON o.customer_id=c.id JOIN order_items i ON i.order_id=o.id GROUP BY c.name"
+   ]
+  },
+  {
+   "exercise": "silver-4",
+   "right": [
+    "SELECT name FROM products WHERE id NOT IN (SELECT product_id FROM order_items i JOIN orders o ON o.id=i.order_id WHERE o.status='shipped')",
+    "SELECT name FROM products p WHERE NOT EXISTS (SELECT 1 FROM order_items i, orders o WHERE i.product_id=p.id AND o.id=i.order_id AND o.status='shipped')",
+    "SELECT p.name FROM products p LEFT JOIN order_items i ON i.product_id=p.id LEFT JOIN orders o ON o.id=i.order_id AND o.status='shipped' GROUP BY p.id HAVING COUNT(o.id)=0"
+   ],
+   "wrong": [
+    "SELECT name FROM products WHERE id NOT IN (SELECT product_id FROM order_items)",
+    "SELECT DISTINCT p.name FROM products p JOIN order_items i ON i.product_id=p.id JOIN orders o ON o.id=i.order_id WHERE o.status<>'shipped'",
+    "SELECT DISTINCT p.name FROM products p LEFT JOIN order_items i ON i.product_id=p.id LEFT JOIN orders o ON o.id=i.order_id AND o.status='shipped' WHERE o.id IS NULL",
+    "SELECT name FROM products WHERE id NOT IN (SELECT product_id FROM order_items WHERE order_id NOT IN (SELECT id FROM orders WHERE status='shipped'))"
+   ]
+  },
+  {
+   "exercise": "silver-5",
+   "right": [
+    "SELECT category, COUNT(DISTINCT customer_id) AS buyers FROM order_items i JOIN orders o ON o.id=order_id JOIN products p ON p.id=product_id GROUP BY category HAVING buyers>2",
+    "WITH b AS (SELECT DISTINCT p.category, o.customer_id FROM products p JOIN order_items i ON i.product_id=p.id JOIN orders o ON o.id=i.order_id) SELECT category, COUNT(*) FROM b GROUP BY category HAVING COUNT(*)>=3",
+    "SELECT p.category, COUNT(DISTINCT o.customer_id) AS n FROM orders o, order_items i, products p WHERE i.order_id=o.id AND p.id=i.product_id GROUP BY 1 HAVING n >= 3"
+   ],
+   "wrong": [
+    "SELECT p.category, COUNT(o.customer_id) FROM products p JOIN order_items i ON i.product_id=p.id JOIN orders o ON o.id=i.order_id GROUP BY p.category HAVING COUNT(o.customer_id)>=3",
+    "SELECT p.category, COUNT(DISTINCT o.customer_id) FROM products p JOIN order_items i ON i.product_id=p.id JOIN orders o ON o.id=i.order_id GROUP BY p.category",
+    "SELECT p.category, COUNT(DISTINCT o.customer_id) FROM products p JOIN order_items i ON i.product_id=p.id JOIN orders o ON o.id=i.order_id GROUP BY p.category HAVING COUNT(DISTINCT o.customer_id)>3",
+    "SELECT p.category, COUNT(DISTINCT o.customer_id) FROM products p JOIN order_items i ON i.product_id=p.id JOIN orders o ON o.id=i.order_id WHERE o.status<>'cancelled' GROUP BY p.category HAVING COUNT(DISTINCT o.customer_id)>=3"
+   ]
+  },
+  {
+   "exercise": "silver-6",
+   "right": [
+    "SELECT e.name, COUNT(o.id) AS orders, COUNT(DISTINCT o.customer_id) AS customers FROM orders o INNER JOIN employees e ON e.id=o.employee_id GROUP BY o.employee_id",
+    "SELECT e.name, t.n, t.m FROM employees e JOIN (SELECT employee_id, COUNT(*) n, COUNT(DISTINCT customer_id) m FROM orders WHERE employee_id IS NOT NULL GROUP BY employee_id) t ON t.employee_id=e.id",
+    "SELECT e.name, COUNT(*), (SELECT COUNT(*) FROM (SELECT DISTINCT customer_id FROM orders x WHERE x.employee_id=e.id)) FROM employees e JOIN orders o ON o.employee_id=e.id GROUP BY e.id"
+   ],
+   "wrong": [
+    "SELECT e.name, COUNT(*), COUNT(o.customer_id) FROM employees e JOIN orders o ON o.employee_id=e.id GROUP BY e.id",
+    "SELECT e.name, COUNT(o.id), COUNT(DISTINCT o.customer_id) FROM employees e LEFT JOIN orders o ON o.employee_id=e.id GROUP BY e.id",
+    "SELECT e.name, COUNT(DISTINCT o.customer_id), COUNT(*) FROM employees e JOIN orders o ON o.employee_id=e.id GROUP BY e.id",
+    "SELECT e.name, COUNT(*), COUNT(DISTINCT o.customer_id) FROM employees e JOIN orders o ON o.employee_id=e.id WHERE o.status<>'cancelled' GROUP BY e.id",
+    "SELECT e.name, COUNT(*), COUNT(DISTINCT o.customer_id) FROM employees e JOIN orders o ON o.employee_id=e.id GROUP BY e.name"
+   ]
+  },
+  {
+   "exercise": "gold-1",
+   "right": [
+    "SELECT c.name FROM customers c JOIN orders o ON o.customer_id=c.id GROUP BY c.id HAVING SUM(o.status<>'shipped')=0",
+    "SELECT c.name FROM customers c JOIN orders o ON o.customer_id=c.id GROUP BY c.id HAVING COUNT(*)=COUNT(CASE WHEN o.status='shipped' THEN 1 END)",
+    "SELECT name FROM customers WHERE id IN (SELECT customer_id FROM orders EXCEPT SELECT customer_id FROM orders WHERE status<>'shipped')"
+   ],
+   "wrong": [
+    "SELECT DISTINCT c.name FROM customers c JOIN orders o ON o.customer_id=c.id WHERE o.status='shipped'",
+    "SELECT name FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id=c.id AND o.status<>'shipped')",
+    "SELECT name FROM customers WHERE id IN (SELECT customer_id FROM orders) AND id NOT IN (SELECT customer_id FROM orders WHERE status='cancelled')"
+   ]
+  },
+  {
+   "exercise": "gold-2",
+   "right": [
+    "SELECT p.name, p.price FROM products p JOIN (SELECT category, MAX(price) m FROM products GROUP BY category) t ON t.category=p.category AND t.m=p.price",
+    "SELECT name, price FROM (SELECT name, price, RANK() OVER (PARTITION BY category ORDER BY price DESC) r FROM products) WHERE r=1",
+    "SELECT name, price FROM products WHERE (category, price) IN (SELECT category, MAX(price) FROM products GROUP BY category)"
+   ],
+   "wrong": [
+    "SELECT name, MAX(price) FROM products GROUP BY category",
+    "SELECT name, price FROM (SELECT name, price, ROW_NUMBER() OVER (PARTITION BY category ORDER BY price DESC) r FROM products) WHERE r=1",
+    "SELECT name, price FROM products WHERE price IN (SELECT MAX(price) FROM products GROUP BY category)",
+    "SELECT name, price FROM products ORDER BY price DESC LIMIT 4"
+   ]
+  },
+  {
+   "exercise": "gold-3",
+   "right": [
+    "SELECT substr(order_date,1,7) m, COUNT(*), COUNT(*) FILTER (WHERE status='cancelled' OR status='pending') FROM orders GROUP BY m ORDER BY m",
+    "SELECT strftime('%Y-%m',order_date) AS month, COUNT(id) AS n, SUM(status IN ('pending','cancelled')) AS bad FROM orders GROUP BY 1 ORDER BY 1",
+    "WITH m AS (SELECT substr(order_date,1,7) month, status FROM orders) SELECT month, COUNT(*) total, SUM(CASE status WHEN 'cancelled' THEN 1 WHEN 'pending' THEN 1 ELSE 0 END) FROM m GROUP BY month ORDER BY month"
+   ],
+   "wrong": [
+    "SELECT strftime('%Y-%m',order_date) m, COUNT(*), SUM(status='cancelled') FROM orders GROUP BY m ORDER BY m",
+    "SELECT strftime('%m',order_date) m, COUNT(*), SUM(status IN ('cancelled','pending')) FROM orders GROUP BY m ORDER BY m",
+    "SELECT strftime('%Y-%m',order_date) m, COUNT(*), SUM(status IN ('cancelled','pending')) FROM orders GROUP BY m ORDER BY m DESC",
+    "SELECT strftime('%Y-%m',order_date) m, COUNT(*), COUNT(status IN ('cancelled','pending')) FROM orders GROUP BY m ORDER BY m"
+   ]
+  },
+  {
+   "exercise": "gold-4",
+   "right": [
+    "UPDATE employees SET salary = salary*105/100 WHERE salary < (SELECT AVG(salary) FROM employees x WHERE x.department=employees.department)",
+    "WITH a AS (SELECT department d, AVG(salary) m FROM employees GROUP BY department) UPDATE employees SET salary = CAST(salary*1.05 AS INT) FROM a WHERE a.d=employees.department AND salary<a.m",
+    "UPDATE employees AS e SET salary = floor(e.salary*1.05) WHERE e.salary < (SELECT AVG(salary) FROM employees WHERE department=e.department)",
+    "UPDATE employees SET salary = salary + CAST(salary*0.05 AS INTEGER) WHERE id IN (SELECT id FROM (SELECT id, salary, AVG(salary) OVER (PARTITION BY department) a FROM employees) WHERE salary<a)"
+   ],
+   "wrong": [
+    "UPDATE employees SET salary = salary*1.05 WHERE salary < (SELECT AVG(salary) FROM employees x WHERE x.department=employees.department)",
+    "UPDATE employees SET salary = ROUND(salary*1.05) WHERE salary < (SELECT AVG(salary) FROM employees x WHERE x.department=employees.department)",
+    "UPDATE employees SET salary = CAST(salary*1.05 AS INTEGER) WHERE salary < (SELECT AVG(salary) FROM employees)",
+    "UPDATE employees SET salary = CAST(salary*1.05 AS INTEGER) WHERE salary <= (SELECT AVG(salary) FROM employees x WHERE x.department=employees.department)"
+   ]
+  },
+  {
+   "exercise": "gold-5",
+   "right": [
+    "BEGIN; UPDATE orders SET status='cancelled' WHERE id=107; UPDATE products SET stock = stock + (SELECT SUM(quantity) FROM order_items i WHERE i.order_id=107 AND i.product_id=products.id) WHERE id IN (SELECT product_id FROM order_items WHERE order_id=107); COMMIT;",
+    "BEGIN TRANSACTION; UPDATE products SET stock = stock + COALESCE((SELECT SUM(quantity) FROM order_items WHERE order_id=107 AND product_id=products.id),0); UPDATE orders SET status='cancelled' WHERE id=107; END",
+    "BEGIN; UPDATE products AS p SET stock = p.stock + t.q FROM (SELECT product_id, SUM(quantity) q FROM order_items WHERE order_id=107 GROUP BY product_id) t WHERE t.product_id=p.id; UPDATE orders SET status='cancelled' WHERE id=107; COMMIT"
+   ],
+   "wrong": [
+    "UPDATE products SET stock = stock + (SELECT SUM(quantity) FROM order_items i WHERE i.order_id=107 AND i.product_id=products.id) WHERE id IN (SELECT product_id FROM order_items WHERE order_id=107); UPDATE orders SET status='cancelled' WHERE id=107",
+    "BEGIN; UPDATE orders SET status='cancelled' WHERE id=107; COMMIT",
+    "BEGIN; UPDATE products SET stock=stock+1 WHERE id=8; UPDATE orders SET status='cancelled' WHERE id=107; COMMIT",
+    "BEGIN; UPDATE products SET stock = stock + (SELECT SUM(quantity) FROM order_items i WHERE i.order_id=107 AND i.product_id=products.id) WHERE id IN (SELECT product_id FROM order_items WHERE order_id=107); UPDATE orders SET status='cancelled' WHERE id=107; DELETE FROM order_items WHERE order_id=107; COMMIT"
+   ]
+  },
+  {
+   "exercise": "gold-6",
+   "right": [
+    "SELECT DISTINCT customer_id FROM orders WHERE strftime('%Y-%m',order_date)='2025-01' AND customer_id IN (SELECT customer_id FROM orders WHERE strftime('%Y-%m',order_date)='2025-02')",
+    "SELECT customer_id FROM orders WHERE substr(order_date,1,7) IN ('2025-01','2025-02') GROUP BY customer_id HAVING COUNT(DISTINCT substr(order_date,1,7))=2",
+    "SELECT customer_id FROM orders WHERE order_date BETWEEN '2025-02-01' AND '2025-02-28' INTERSECT SELECT customer_id FROM orders WHERE order_date BETWEEN '2025-01-01' AND '2025-01-31'",
+    "SELECT DISTINCT a.customer_id FROM orders a JOIN orders b ON a.customer_id=b.customer_id WHERE a.order_date LIKE '2025-01%' AND b.order_date LIKE '2025-02%'"
+   ],
+   "wrong": [
+    "SELECT DISTINCT customer_id FROM orders WHERE order_date BETWEEN '2025-01-01' AND '2025-02-28'",
+    "SELECT customer_id FROM orders WHERE order_date LIKE '2025-01%' AND order_date LIKE '2025-02%'",
+    "SELECT customer_id FROM orders WHERE order_date < '2025-03-01' GROUP BY customer_id HAVING COUNT(*)=2",
+    "SELECT customer_id FROM orders WHERE order_date LIKE '2025-01%' EXCEPT SELECT customer_id FROM orders WHERE order_date LIKE '2025-02%'"
+   ]
+  },
+  {
+   "exercise": "pro-1",
+   "right": [
+    "SELECT c.name, o.order_date, o.status FROM customers c JOIN orders o ON o.customer_id=c.id WHERE o.id = (SELECT id FROM orders x WHERE x.customer_id=c.id ORDER BY order_date DESC, id DESC LIMIT 1)",
+    "SELECT name, order_date, status FROM (SELECT c.name, o.order_date, o.status, RANK() OVER (PARTITION BY c.id ORDER BY o.order_date DESC, o.id DESC) r FROM customers c JOIN orders o ON o.customer_id=c.id) WHERE r=1",
+    "SELECT c.name, o.order_date, o.status FROM customers c JOIN orders o ON o.customer_id=c.id WHERE NOT EXISTS (SELECT 1 FROM orders x WHERE x.customer_id=c.id AND (x.order_date, x.id) > (o.order_date, o.id))"
+   ],
+   "wrong": [
+    "SELECT c.name, MAX(o.order_date), o.status FROM customers c JOIN orders o ON o.customer_id=c.id GROUP BY c.id",
+    "SELECT c.name, o.order_date, o.status FROM customers c JOIN orders o ON o.customer_id=c.id WHERE o.order_date=(SELECT MAX(order_date) FROM orders x WHERE x.customer_id=c.id)",
+    "SELECT c.name, o.order_date, o.status FROM customers c JOIN orders o ON o.customer_id=c.id WHERE o.id=(SELECT MAX(id) FROM orders x WHERE x.customer_id=c.id)",
+    "SELECT c.name, o.order_date, o.status FROM customers c JOIN (SELECT *, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date DESC, id) rn FROM orders) o ON o.customer_id=c.id AND o.rn=1"
+   ]
+  },
+  {
+   "exercise": "pro-2",
+   "right": [
+    "WITH m AS (SELECT substr(o.order_date,1,7) month, SUM(i.quantity*i.unit_price) revenue FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.status<>'cancelled' GROUP BY 1) SELECT month, revenue, (SELECT SUM(revenue) FROM m x WHERE x.month<=m.month) FROM m ORDER BY 1",
+    "SELECT strftime('%Y-%m',o.order_date) AS month, SUM(i.quantity*i.unit_price) AS revenue, SUM(SUM(i.quantity*i.unit_price)) OVER (ORDER BY strftime('%Y-%m',o.order_date)) AS running FROM orders o JOIN order_items i ON i.order_id=o.id AND o.status!='cancelled' GROUP BY month ORDER BY month",
+    "WITH m AS (SELECT substr(o.order_date,1,7) month, SUM(i.quantity*i.unit_price) revenue FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.status IN ('paid','shipped','pending') GROUP BY 1) SELECT a.month, a.revenue, SUM(b.revenue) FROM m a JOIN m b ON b.month<=a.month GROUP BY a.month ORDER BY a.month"
+   ],
+   "wrong": [
+    "WITH m AS (SELECT substr(o.order_date,1,7) month, SUM(i.quantity*i.unit_price) revenue FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.status<>'cancelled' GROUP BY 1) SELECT month, revenue, SUM(revenue) OVER () FROM m ORDER BY month",
+    "WITH m AS (SELECT substr(o.order_date,1,7) month, SUM(i.quantity*i.unit_price) revenue FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.status<>'cancelled' GROUP BY 1) SELECT month, revenue, SUM(revenue) OVER (ORDER BY month) FROM m ORDER BY month DESC",
+    "WITH m AS (SELECT substr(o.order_date,1,7) month, SUM(i.quantity*i.unit_price) revenue FROM orders o JOIN order_items i ON i.order_id=o.id GROUP BY 1) SELECT month, revenue, SUM(revenue) OVER (ORDER BY month) FROM m ORDER BY month"
+   ]
+  },
+  {
+   "exercise": "pro-3",
+   "right": [
+    "WITH RECURSIVE t(id, boss_id) AS (VALUES(2,2),(3,3) UNION ALL SELECT e.id, t.boss_id FROM employees e JOIN t ON e.manager_id=t.id) SELECT e.name, t.boss_id FROM t JOIN employees e ON e.id=t.id WHERE e.id NOT IN (2,3)",
+    "WITH RECURSIVE t AS (SELECT id, name, manager_id AS boss_id FROM employees WHERE manager_id=2 OR manager_id=3 UNION ALL SELECT e.id, e.name, t.boss_id FROM t, employees e WHERE e.manager_id=t.id) SELECT name, boss_id FROM t ORDER BY boss_id, name",
+    "WITH RECURSIVE t(id, boss_id) AS (SELECT id, id FROM employees WHERE id IN (2,3) UNION ALL SELECT e.id, t.boss_id FROM employees e JOIN t ON e.manager_id=t.id) SELECT e.name, t.boss_id FROM t JOIN employees e ON e.id=t.id WHERE t.id <> t.boss_id"
+   ],
+   "wrong": [
+    "SELECT name, manager_id FROM employees WHERE manager_id IN (2,3)",
+    "WITH RECURSIVE t(id,name,boss) AS (SELECT id,name,id FROM employees WHERE id IN (2,3) UNION ALL SELECT e.id,e.name,t.boss FROM employees e JOIN t ON e.manager_id=t.id) SELECT name,boss FROM t",
+    "WITH RECURSIVE t(id,name,boss) AS (SELECT id,name,manager_id FROM employees WHERE manager_id IN (2,3) UNION ALL SELECT e.id,e.name,e.manager_id FROM employees e JOIN t ON e.manager_id=t.id) SELECT name,boss FROM t"
+   ]
+  },
+  {
+   "exercise": "pro-4",
+   "right": [
+    "SELECT DISTINCT c.name FROM customers c JOIN visits a ON a.customer_id=c.id JOIN visits b ON b.customer_id=c.id AND b.visit_date=date(a.visit_date,'+1 day') JOIN visits d ON d.customer_id=c.id AND d.visit_date=date(a.visit_date,'+2 days')",
+    "SELECT name FROM customers c WHERE EXISTS (SELECT 1 FROM (SELECT customer_id, julianday(LEAD(visit_date,2) OVER (PARTITION BY customer_id ORDER BY visit_date)) - julianday(visit_date) d FROM visits) x WHERE x.customer_id=c.id AND d=2)",
+    "WITH g AS (SELECT customer_id, date(visit_date, '-'||DENSE_RANK() OVER (PARTITION BY customer_id ORDER BY visit_date)||' days') k FROM visits) SELECT DISTINCT c.name FROM g JOIN customers c ON c.id=g.customer_id GROUP BY g.customer_id, g.k HAVING COUNT(*)>2"
+   ],
+   "wrong": [
+    "SELECT name FROM customers WHERE id IN (SELECT customer_id FROM visits GROUP BY customer_id HAVING COUNT(*)>=3)",
+    "SELECT DISTINCT c.name FROM customers c JOIN visits a ON a.customer_id=c.id JOIN visits b ON b.customer_id=c.id AND b.visit_date=date(a.visit_date,'+1 day')",
+    "SELECT c.name FROM customers c JOIN visits a ON a.customer_id=c.id JOIN visits b ON b.customer_id=c.id AND b.visit_date=date(a.visit_date,'+1 day') JOIN visits d ON d.customer_id=c.id AND d.visit_date=date(a.visit_date,'+2 days')"
+   ]
+  },
+  {
+   "exercise": "pro-5",
+   "right": [
+    "SELECT p.category, SUM(i.quantity*i.unit_price), ROUND(SUM(i.quantity*i.unit_price)*100.0/(SELECT SUM(i2.quantity*i2.unit_price) FROM order_items i2 JOIN orders o2 ON o2.id=i2.order_id WHERE o2.status<>'cancelled'),1) FROM order_items i JOIN products p ON p.id=i.product_id JOIN orders o ON o.id=i.order_id WHERE o.status<>'cancelled' GROUP BY p.category",
+    "SELECT p.category, SUM(i.quantity*i.unit_price) AS revenue, round(100*SUM(i.quantity*i.unit_price)/SUM(SUM(i.quantity*i.unit_price)) OVER (),1) AS share FROM order_items i JOIN products p ON p.id=i.product_id JOIN orders o ON o.id=i.order_id WHERE o.status<>'cancelled' GROUP BY p.category ORDER BY share DESC",
+    "WITH r AS (SELECT p.category c, SUM(i.quantity*i.unit_price) rev FROM order_items i, products p, orders o WHERE p.id=i.product_id AND o.id=i.order_id AND o.status!='cancelled' GROUP BY 1), t AS (SELECT SUM(rev) s FROM r) SELECT c, rev, round(rev*100/s, 1) FROM r, t"
+   ],
+   "wrong": [
+    "SELECT p.category, SUM(i.quantity*i.unit_price), 100.0*SUM(i.quantity*i.unit_price)/SUM(SUM(i.quantity*i.unit_price)) OVER () FROM order_items i JOIN products p ON p.id=i.product_id JOIN orders o ON o.id=i.order_id WHERE o.status<>'cancelled' GROUP BY p.category",
+    "SELECT p.category, SUM(i.quantity*i.unit_price), ROUND(100.0*SUM(i.quantity*i.unit_price)/(SELECT SUM(quantity*unit_price) FROM order_items),1) FROM order_items i JOIN products p ON p.id=i.product_id JOIN orders o ON o.id=i.order_id WHERE o.status<>'cancelled' GROUP BY p.category",
+    "SELECT p.category, SUM(i.quantity*i.unit_price), ROUND(SUM(i.quantity*i.unit_price)/SUM(SUM(i.quantity*i.unit_price)) OVER (),1) FROM order_items i JOIN products p ON p.id=i.product_id JOIN orders o ON o.id=i.order_id WHERE o.status<>'cancelled' GROUP BY p.category"
+   ]
+  },
+  {
+   "exercise": "pro-6",
+   "right": [
+    "CREATE INDEX i ON order_items(product_id)",
+    "create index idx_x on order_items (product_id, quantity);",
+    "CREATE INDEX i ON order_items(quantity, product_id)"
+   ],
+   "wrong": [
+    "CREATE INDEX i ON order_items(order_id)",
+    "CREATE INDEX i ON orders(status)",
+    "CREATE INDEX i ON products(id)"
+   ]
+  },
+  {
+   "exercise": "pro-7",
+   "right": [
+    "SELECT department, MAX(salary) FROM employees e WHERE salary < (SELECT MAX(salary) FROM employees x WHERE x.department=e.department) GROUP BY department",
+    "SELECT department, salary FROM (SELECT DISTINCT department, salary FROM employees) e WHERE (SELECT COUNT(DISTINCT salary) FROM employees x WHERE x.department=e.department AND x.salary>e.salary)=1",
+    "WITH d AS (SELECT DISTINCT department, salary FROM employees), r AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY department ORDER BY salary DESC) n FROM d) SELECT department, salary FROM r WHERE n=2"
+   ],
+   "wrong": [
+    "SELECT department, salary FROM (SELECT department, salary, RANK() OVER (PARTITION BY department ORDER BY salary DESC) r FROM employees) WHERE r=2",
+    "SELECT department, salary FROM (SELECT department, salary, ROW_NUMBER() OVER (PARTITION BY department ORDER BY salary DESC) r FROM employees) WHERE r=2",
+    "SELECT department, salary FROM (SELECT department, salary, DENSE_RANK() OVER (PARTITION BY department ORDER BY salary DESC) r FROM employees) WHERE r=2",
+    "SELECT department, MAX(salary) FROM employees WHERE salary < (SELECT MAX(salary) FROM employees) GROUP BY department"
+   ]
+  }
+ ]
+}

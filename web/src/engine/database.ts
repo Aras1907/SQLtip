@@ -6,7 +6,8 @@ export type Value = null | number | bigint | string | Uint8Array;
 /** [v] is what grading compares, [t] is what the user sees. */
 export interface Row { v: Value[]; t: string[] }
 export interface QueryResult { columns: string[]; rows: Row[]; truncated: boolean }
-export interface TableInfo { name: string; columns: string[]; sample: QueryResult }
+/** [rows] holds the first rows only when [total] is larger than a page. */
+export interface TableInfo { name: string; columns: string[]; total: number; rows: QueryResult }
 
 export class SqlTimeout extends Error {
   constructor() {
@@ -16,6 +17,12 @@ export class SqlTimeout extends Error {
 
 export const TIMEOUT_MS = 2500;
 export const MAX_ROWS = 500;
+/** How many rows of a table the schema shows before "Show all". */
+export const PAGE_ROWS = 50;
+
+/** How many rows of a table are on screen, so that a cut table never looks complete. */
+export const rowsLabel = (shown: number, total: number) =>
+  shown < total ? `First ${shown} of ${total} rows` : `${total} ${total === 1 ? 'row' : 'rows'}`;
 
 export function formatValue(v: Value, real = false): string {
   if (v === null) return 'NULL';
@@ -43,6 +50,8 @@ export class Database {
   /** With [timeLimit] off the caller must stop runaway queries itself (the app terminates the worker). */
   constructor(private sqlite: Sqlite3Static, dataset: Dataset, variantId: string | null = null, private timeLimit = true) {
     this.db = new sqlite.oo1.DB(':memory:', 'c');
+    // Read "text" in double quotes as a string when no column has that name, as the app's SQLite does.
+    sqlite.capi.sqlite3_db_config(this.db, sqlite.capi.SQLITE_DBCONFIG_DQS_DML, 1, 0);
     this.exec('PRAGMA foreign_keys = ON');
     split(dataset.schema).forEach((s) => this.exec(s));
     split(dataset.data).forEach((s) => this.exec(s));
@@ -137,11 +146,17 @@ export class Database {
     return new Map(this.tableNames().map((t) => [t, this.columns(t)]));
   }
 
-  schema(sampleRows = 4): TableInfo[] {
+  /** The first [limit] rows of a table, or all of them. */
+  table(name: string, limit = Number.MAX_SAFE_INTEGER): QueryResult {
+    return this.run(`SELECT * FROM "${name}" LIMIT ${limit}`, TIMEOUT_MS, limit)!;
+  }
+
+  schema(pageRows = PAGE_ROWS): TableInfo[] {
     return this.tableNames().map((name) => ({
       name,
       columns: this.run(`SELECT name, type FROM pragma_table_info('${name}')`)!.rows.map((r) => `${r.t[0]} ${r.t[1]}`.trim()),
-      sample: this.run(`SELECT * FROM "${name}" LIMIT ${sampleRows}`, TIMEOUT_MS, sampleRows)!,
+      total: Number(this.run(`SELECT COUNT(*) FROM "${name}"`)!.rows[0].v[0]),
+      rows: this.table(name, pageRows),
     }));
   }
 

@@ -1,6 +1,6 @@
 import './style.css';
 import { exam, exercise, unit, type Exercise } from './content';
-import { account, app, clearDrafts, failures, feedback, forgetLocalState, repository, result, revealedInReview, runner, session, shown, type View } from './ui/context';
+import { account, app, clearDrafts, failures, feedback, forgetLocalState, repository, result, revealedInReview, runner, session, shown, submitted, type View } from './ui/context';
 import { icon, mascot } from './ui/art';
 import { confirmDialog, fill, h } from './ui/dom';
 import { SyncEngine } from './sync/engine';
@@ -57,7 +57,7 @@ function build(path: string): View {
       // A review must be answered from memory, not from last time's text.
       clearDrafts('review:');
       revealedInReview.clear();
-      for (const map of [feedback, failures, shown.hint, shown.solution]) for (const key of map.keys()) if (key.startsWith('review:')) map.delete(key);
+      for (const map of [feedback, failures, shown.hint, submitted]) for (const key of map.keys()) if (key.startsWith('review:')) map.delete(key);
       return reviewView(list);
     }
   }

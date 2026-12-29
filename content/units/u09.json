@@ -10,7 +10,7 @@
  "exercises": [
   {
    "type": "write",
-   "prompt": "Add a product with id 50, name 'Webcam', category 'Electronics', price 60 and stock 10.",
+   "prompt": "Add one product to `products`: id 50, name 'Webcam', category 'Electronics', price 60, stock 10.",
    "solution": "INSERT INTO products (id, name, category, price, stock) VALUES (50, 'Webcam', 'Electronics', 60, 10)",
    "hint": "INSERT INTO table (columns) VALUES (values).",
    "explain": "Naming the columns keeps the statement safe if the table changes.",
@@ -21,7 +21,7 @@
   },
   {
    "type": "write",
-   "prompt": "Raise the price of all Kitchen products by 10 percent.",
+   "prompt": "Raise the price of every product in the Kitchen category by 10 percent.",
    "solution": "UPDATE products SET price = price * 1.1 WHERE category = 'Kitchen'",
    "hint": "UPDATE ... SET price = price * 1.1 WHERE ...",
    "explain": "SET can use the current value of the row.",
@@ -38,7 +38,7 @@
   },
   {
    "type": "fix",
-   "prompt": "This should delete only the items of cancelled orders, but it wipes the whole table. Fix it.",
+   "prompt": "This statement should delete only the order lines (rows of `order_items`) that belong to cancelled orders. Instead it deletes every row. Fix it.",
    "starter": "DELETE FROM order_items",
    "solution": "DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE status = 'cancelled')",
    "hint": "Use a subquery in WHERE to pick the order ids.",
@@ -50,10 +50,14 @@
   },
   {
    "type": "write",
-   "prompt": "Upsert a signup: insert id 1, email 'new@example.com', signed_at '2025-02-01' into signups. If id 1 already exists, update its email and signed_at instead.",
+   "prompt": "Save a signup in `signups` with id 1, email 'new@example.com' and signed_at '2025-02-01'. Write one statement that works in both cases. If id 1 does not exist, it adds the row. If id 1 exists, it changes that row's email and signed_at.",
    "solution": "INSERT INTO signups (id, email, signed_at) VALUES (1, 'new@example.com', '2025-02-01') ON CONFLICT(id) DO UPDATE SET email = excluded.email, signed_at = excluded.signed_at",
    "hint": "INSERT ... ON CONFLICT(id) DO UPDATE SET ...",
    "explain": "excluded refers to the row you tried to insert.",
+   "require": {
+    "pattern": "\\b(insert|replace into)\\b",
+    "message": "Use INSERT, so that the row is also added when id 1 does not exist yet."
+   },
    "state": [
     "signups"
    ],
@@ -61,7 +65,7 @@
   },
   {
    "type": "choice",
-   "prompt": "products has CHECK (price > 0), and some prices are below 20. What happens here?",
+   "prompt": "The table `products` has the rule CHECK (price > 0). Some prices are below 20. What happens when you run this statement?",
    "sql": "UPDATE products SET price = price - 20;",
    "options": [
     {
@@ -83,7 +87,7 @@
   },
   {
    "type": "write",
-   "prompt": "In one transaction, move 2 units of stock from product 2 to product 3: subtract from 2, add to 3, then commit.",
+   "prompt": "Move 2 units of stock from product 2 to product 3. Take 2 from the stock of product 2 and add 2 to product 3. Both changes must be saved together, in one transaction.",
    "solution": "BEGIN; UPDATE products SET stock = stock - 2 WHERE id = 2; UPDATE products SET stock = stock + 2 WHERE id = 3; COMMIT",
    "hint": "BEGIN; two UPDATEs; COMMIT;",
    "explain": "Inside a transaction both changes apply together or not at all.",
@@ -91,7 +95,7 @@
     "products"
    ],
    "require": {
-    "pattern": "\\bbegin\\b",
+    "pattern": "\\b(begin|savepoint)\\b",
     "message": "Wrap the two updates in BEGIN ... COMMIT."
    },
    "id": "u09-6"

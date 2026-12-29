@@ -103,7 +103,23 @@ textarea { resize: vertical; min-height: 7rem; }
 input[type=radio] { accent-color: var(--accent); width: 1.1rem; height: 1.1rem; flex: none; }
 
 /* Tables */
+/* The shades at the edges show that a table goes on sideways. The covers scroll with it and hide them at the ends. */
 .scroll { overflow-x: auto; }
+.schema-table .scroll {
+  background:
+    linear-gradient(to right, var(--card) 40%, transparent) left / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--card) 40%, transparent) right / 2.5rem 100% no-repeat local,
+    linear-gradient(to right, var(--muted), transparent) left / .625rem 100% no-repeat scroll,
+    linear-gradient(to left, var(--muted), transparent) right / .625rem 100% no-repeat scroll;
+}
+.schema-table { flex: none; min-width: 0; }
+.schema-table h3 { margin: 0; }
+.table-toggle { width: 100%; justify-content: flex-start; flex-wrap: wrap; gap: .5rem; text-align: left; }
+.table-toggle::before { content: '\25B8'; }
+.table-toggle[aria-expanded=true]::before { content: '\25BE'; }
+.table-toggle .small { color: inherit; font-weight: 400; }
+td.null { color: var(--muted); font-style: italic; }
+.dialog-close { position: sticky; bottom: -1.25rem; background: var(--card); padding: .5rem 0; }
 table { border-collapse: collapse; font-family: var(--mono); font-size: .8125rem; }
 caption { text-align: left; font-family: system-ui, sans-serif; font-weight: 700; font-size: .875rem; padding-bottom: .25rem; }
 th, td { text-align: left; padding: .2rem .75rem .2rem 0; vertical-align: top; max-width: 18rem; white-space: pre-wrap; }
@@ -251,7 +267,7 @@ button.node:active:not(:disabled) { border: 0; margin-top: 0; }
 @media (prefers-color-scheme: dark) { .feedback.good { --edge: #2f8c7d; } }
 .explain { display: flex; flex-direction: column; gap: .625rem; overflow-y: auto; min-height: 0; flex: 0 1 auto; }
 .explain > * { flex: none; }
-.feedback > button, .feedback .verdict { flex: none; }
+.feedback .verdict { flex: none; }
 .feedback .verdict { display: flex; align-items: center; gap: .625rem; }
 .verdict { display: flex; gap: .5rem; align-items: center; font-weight: 800; font-size: 1.25rem; }
 .feedback .grow { line-height: 1.25; }
@@ -391,4 +407,18 @@ button.avatar:active { margin: 0; translate: 0 2px; box-shadow: 0 2px 0 var(--ed
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .pulse { opacity: .4; scale: 1.16; }
   .confetti { display: none; }
+}
+
+/* Answer sheet: yours and the right one, one above the other, side by side when there is room. */
+dialog.answers { width: min(34rem, calc(100vw - 1rem)); }
+.compare { display: grid; grid-template-columns: minmax(0, 1fr); gap: .875rem; align-items: start; }
+.answer-sheet, .answer-sheet > *, .compare section, .compare .result { min-width: 0; }
+.answer-sheet h3, .answer-sheet p { margin: 0; }
+.answer-sheet tr.differs td { font-weight: 700; border-block: 2px solid var(--text); }
+.choices { display: flex; flex-wrap: wrap; gap: .5rem; flex: none; }
+.choices > button { flex: 1 1 9rem; }
+.choices > .primary-action { flex-grow: 2; }
+@media (min-width: 43.75rem) {
+  .compare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  dialog.answers { width: min(64rem, calc(100vw - 4rem)); }
 }

@@ -10,37 +10,37 @@
  "exercises": [
   {
    "type": "blank",
-   "prompt": "Show each employee's salary next to their department average.",
+   "prompt": "Fill the gap. The query must show each employee's name and salary next to the average salary of their department.",
    "template": "SELECT name, salary, AVG(salary) ___ (PARTITION BY department) FROM employees",
    "blanks": [
     "OVER"
    ],
    "solution": "SELECT name, salary, AVG(salary) OVER (PARTITION BY department) FROM employees",
-   "hint": "The keyword that makes an aggregate a window function.",
+   "hint": "You need the keyword that turns an aggregate into a window function.",
    "explain": "With OVER the rows are kept and each sees its department's average.",
    "id": "u11-1"
   },
   {
    "type": "write",
-   "prompt": "Rank products by price, most expensive first, with RANK. Return name, price and the rank.",
+   "prompt": "Give every product a rank by price. The most expensive product has rank 1. Equal prices get the same rank, and the next rank is skipped. Show `name`, `price`, then the rank.",
    "solution": "SELECT name, price, RANK() OVER (ORDER BY price DESC) FROM products",
    "hint": "RANK() OVER (ORDER BY ...).",
    "explain": "RANK gives equal prices the same number and then skips numbers.",
    "mistakes": [
     {
      "pattern": "DENSE_RANK",
-     "feedback": "DENSE_RANK does not skip numbers after a tie; the task asks for RANK."
+     "feedback": "DENSE_RANK does not skip a rank after equal prices. This task wants the next rank skipped."
     },
     {
      "pattern": "ROW_NUMBER",
-     "feedback": "ROW_NUMBER numbers ties differently; the task asks for RANK."
+     "feedback": "ROW_NUMBER gives equal prices different numbers. This task wants them to share one rank."
     }
    ],
    "id": "u11-2"
   },
   {
    "type": "choice",
-   "prompt": "Values are ranked from high to low. Three rows tie for rank 4. What does RANK give the next row?",
+   "prompt": "Values are ranked from high to low with RANK. Three rows share rank 4. Which rank does the next row get?",
    "options": [
     {
      "text": "5",
@@ -61,7 +61,7 @@
   },
   {
    "type": "write",
-   "prompt": "Show each order's id, order_date and a running count of orders. Order the output by order_date then id, and count one order at a time in that same order.",
+   "prompt": "Show each order with a running count. Return `id`, `order_date`, then the number of orders up to and including this one. Count in order of order_date, and by id when dates are equal. Sort the output the same way.",
    "solution": "SELECT id, order_date, COUNT(*) OVER (ORDER BY order_date, id) FROM orders ORDER BY order_date, id",
    "hint": "Order the window by date and id.",
    "explain": "A unique window order makes the running value grow row by row.",
@@ -76,7 +76,7 @@
   },
   {
    "type": "write",
-   "prompt": "For each order of customer 1 show order_date and the previous order_date of that customer (NULL for the first), in date order.",
+   "prompt": "Show the orders of customer 1, oldest first. For each, show its `order_date`, then the date of the order before it. The first order has NULL there.",
    "solution": "SELECT order_date, LAG(order_date) OVER (ORDER BY order_date) FROM orders WHERE customer_id = 1 ORDER BY order_date",
    "hint": "LAG looks one row back.",
    "explain": "LAG(x) returns x from the previous row in the window order.",
@@ -85,7 +85,7 @@
   },
   {
    "type": "write",
-   "prompt": "For customer 2's visits return visit_date and the number of visits in the frame made of this row and the two visits before it, in date order.",
+   "prompt": "Show the visits of customer 2, oldest first. For each, show `visit_date`, then how many visits there are among this one and the two before it (so 1, 2, then at most 3).",
    "solution": "SELECT visit_date, COUNT(*) OVER (ORDER BY visit_date ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) FROM visits WHERE customer_id = 2 ORDER BY visit_date",
    "hint": "ROWS BETWEEN 2 PRECEDING AND CURRENT ROW.",
    "explain": "A frame limits which rows around the current one are aggregated.",

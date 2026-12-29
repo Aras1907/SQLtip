@@ -73,6 +73,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     var track by mutableStateOf(repository.track)
         private set
     val feedback = mutableStateMapOf<String, Grade>()
+    /** What was checked last, for the answer sheet. */
+    val submitted = mutableStateMapOf<String, Answer>()
     var sandbox by mutableStateOf<SandboxOutput?>(null)
         private set
     /** Wrong checks per exercise screen, to decide when to offer the solution. */
@@ -164,15 +166,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if (busy) return
         busy = true
         viewModelScope.launch {
-            val grade = withContext(Dispatchers.Default) {
-                safely {
-                    when (exercise.type) {
-                        ExerciseType.choice -> grader.gradeChoice(exercise, answer.choice)
-                        ExerciseType.blank -> grader.gradeBlanks(exercise, answer.blanks)
-                        else -> grader.grade(exercise, answer.text)
-                    }
-                }
-            }
+            val grade = withContext(Dispatchers.Default) { grade(exercise, answer) }
+            submitted[key] = answer
             feedback[key] = grade
             val before = Rules.xp(repository.progress.value)
             if (!grade.unanswered) {
@@ -192,6 +187,24 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             busy = false
         }
     }
+
+    /** Grades without recording anything. */
+    fun grade(exercise: Exercise, answer: Answer): Grade = safely {
+        when (exercise.type) {
+            ExerciseType.choice -> grader.gradeChoice(exercise, answer.choice)
+            ExerciseType.blank -> grader.gradeBlanks(exercise, answer.blanks)
+            else -> grader.grade(exercise, answer.text)
+        }
+    }
+
+    /** What the solution returns on the sample data. */
+    fun expectedResult(exercise: Exercise): QueryResult? = try {
+        Database(content.dataset(exercise.dataset)).use { it.run(exercise.solution) }
+    } catch (e: Exception) {
+        null
+    }
+
+    fun revealed(key: String) = key in revealedInReview
 
     /** A grading bug must show up as a message, never as a crash. */
     private fun safely(block: () -> Grade): Grade = try {

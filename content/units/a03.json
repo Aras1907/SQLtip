@@ -12,7 +12,7 @@
  "exercises": [
   {
    "type": "write",
-   "prompt": "Return the median amount of the paid orders. With an even number of orders, take the average of the two middle values.",
+   "prompt": "Return the median amount of the paid orders, as one number. With an even number of orders, the median is the average of the two middle values.",
    "dataset": "product",
    "solution": "WITH r AS (SELECT amount, ROW_NUMBER() OVER (ORDER BY amount) AS rn, COUNT(*) OVER () AS n FROM orders WHERE status = 'paid') SELECT AVG(amount) FROM r WHERE rn IN ((n + 1) / 2, (n + 2) / 2)",
    "mistakes": [
@@ -31,7 +31,7 @@
   },
   {
    "type": "blank",
-   "prompt": "Find the 90th percentile of paid order amounts: the smallest amount at or below which at least 90% of paid orders lie.",
+   "prompt": "Return one number: the 90th percentile of paid order amounts. It is the smallest amount such that at least 90% of paid orders are equal to it or lower.",
    "dataset": "product",
    "template": "SELECT MIN(amount) FROM (SELECT amount, ___() OVER (ORDER BY amount) AS share FROM orders WHERE status = 'paid') WHERE share >= ___",
    "blanks": [
@@ -107,7 +107,7 @@
   },
   {
    "type": "write",
-   "prompt": "Return the population standard deviation of paid order amounts, rounded to 2 decimals: the square root of the mean squared distance from the mean.",
+   "prompt": "Return the population standard deviation of paid order amounts, rounded to 2 decimals. It is the square root of the average squared distance from the mean.",
    "dataset": "product",
    "solution": "WITH m AS (SELECT AVG(amount) AS mean FROM orders WHERE status = 'paid') SELECT ROUND(SQRT(AVG((amount - mean) * (amount - mean))), 2) FROM orders, m WHERE status = 'paid'",
    "mistakes": [
@@ -125,7 +125,7 @@
     },
     {
      "pattern": "^(?!.*round)",
-     "feedback": "Round the result as the task says."
+     "feedback": "Check the rounding. The task says how many decimals to keep."
     }
    ],
    "hint": "Compute the mean in a CTE, then use SQRT and AVG.",
@@ -134,7 +134,7 @@
   },
   {
    "type": "fix",
-   "prompt": "This should return the mean amount of a paid order, but it averages one average per user. Fix it.",
+   "prompt": "This query should return the average amount of all paid orders, where every order counts once. It averages one average per user instead. Fix it.",
    "dataset": "product",
    "starter": "SELECT AVG(a) FROM (SELECT AVG(amount) AS a FROM orders WHERE status = 'paid' GROUP BY user_id)",
    "solution": "SELECT AVG(amount) FROM orders WHERE status = 'paid'",

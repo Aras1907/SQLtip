@@ -20,6 +20,7 @@ export function handle(sqlite: Sqlite3Static, request: Request): unknown {
     }
   }
   if (request.kind === 'schema') return new Database(sqlite, request.dataset, null, false).use((db) => db.schema());
+  if (request.kind === 'table') return new Database(sqlite, request.dataset, null, false).use((db) => db.table(request.name));
   if (request.kind === 'query') return new Database(sqlite, request.dataset, null, false).use((db) => db.run(request.sql)!);
   return sandbox(sqlite, request);
 }

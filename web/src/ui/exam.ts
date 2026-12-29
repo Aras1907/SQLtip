@@ -1,4 +1,4 @@
-import { answerText, assemble, datasetOf, exercise as findExercise, type Exam, type Exercise } from '../content';
+import { assemble, datasetOf, exercise as findExercise, type Exam, type Exercise } from '../content';
 import { expired, remainingMs, score, start, type ExamResult, type QuestionResult } from '../progress/exams';
 import * as rules from '../progress/rules';
 import { clearDrafts, now, repository, runner, session, today, type View } from './context';
@@ -7,7 +7,8 @@ import { codeBlock, confirmDialog, fill, h, placeDock, rich } from './dom';
 import { reducedMotion, twoPanes } from './game';
 import { figures } from './figures';
 import { question, schemaButton, schemaPane } from './question';
-import { answered, computation } from './solution';
+import { answerSheet } from './answer';
+import { answered } from './solution';
 
 export function discardExam() {
   repository.examSession = null;
@@ -152,22 +153,18 @@ function verdict(good: boolean, text: string) {
 
 function review(number: number, exercise: Exercise, result: QuestionResult) {
   const good = result.code === 'CORRECT';
-  const a = result.answer;
-  const yours = exercise.type === 'choice' ? (exercise.options![a.choice]?.text ?? '')
-    : exercise.type === 'blank' ? (a.blanks.every((b) => !b.trim()) ? '' : assemble(exercise, a.blanks))
-      : a.text;
   return h('section', { class: 'panel', 'aria-label': `Question ${number}` },
     verdict(good, `${number}. ${good ? 'Correct' : 'Wrong'}`),
     h('p', {}, rich(exercise.prompt)),
     figures(exercise),
     exercise.sql ? codeBlock(exercise.sql) : null,
-    h('h3', {}, 'Your answer'),
-    yours.trim() ? answered(exercise, yours) : h('p', {}, 'No answer'),
-    good ? null : h('p', {}, rich(result.message)),
-    h('h3', {}, 'Expected answer'),
-    answered(exercise, answerText(exercise)),
-    computation(exercise),
-    h('p', {}, rich(exercise.explain ?? '')));
+    // A right answer needs no comparison; every other one gets the same sheet as in a lesson.
+    good ? [
+      h('h3', {}, 'Your answer'),
+      answered(exercise, exercise.type === 'choice' ? exercise.options![result.answer.choice].text
+        : exercise.type === 'blank' ? assemble(exercise, result.answer.blanks) : result.answer.text),
+      h('p', {}, rich(exercise.explain ?? '')),
+    ] : answerSheet(exercise, result.answer, null));
 }
 
 /** The boss's health after the attempt: it drains by the score, and the mark shows what defeats it. */

@@ -1,4 +1,4 @@
-import { expect, test as base, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test as base, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 const content = (file: string) => JSON.parse(readFileSync(new URL(`../../content/${file}`, import.meta.url), 'utf8'));
@@ -97,9 +97,10 @@ test('a guest learns: typo, wrong answer, hint, solution, finishing a unit, back
 
   await page.getByRole('button', { name: /^Hint/ }).click();
   await expect(page.getByText(/^Hint: /)).toBeVisible();
-  await page.getByRole('button', { name: 'Show solution (no XP)' }).click();
-  await expect(page.getByRole('heading', { name: 'Solution' })).toBeVisible();
+  await page.getByRole('button', { name: 'Show answer (no XP)' }).click();
+  await expect(page.getByRole('heading', { name: 'Correct answer' })).toBeVisible();
   await page.getByRole('button', { name: 'Copy into editor' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await check(page);
   await expect(feedback(page)).toContainText('Correct');
 
@@ -886,3 +887,183 @@ for (const scheme of ['light', 'dark'] as const) {
     });
   }
 }
+
+/** The last row can be scrolled to, and nothing lies over it. */
+async function reachable(row: Locator) {
+  // Its first cell: a wide row does not fit sideways, it scrolls inside its table.
+  const cell = row.locator('td').first();
+  await cell.evaluate((td) => td.scrollIntoView({ block: 'center', inline: 'nearest' }));
+  await expect(cell).toBeInViewport({ ratio: 0.95 });
+  expect(await cell.evaluate((td) => {
+    const box = td.getBoundingClientRect();
+    return td.contains(document.elementFromPoint(box.left + 2, box.top + box.height / 2));
+  })).toBe(true);
+}
+
+for (const [name, viewport] of [['phone-320', { width: 320, height: 640 }], ['phone-390', { width: 390, height: 844 }], ['landscape', { width: 844, height: 390 }], ['desktop', { width: 1280, height: 800 }]] as const) {
+  test(`the schema shows every row and says how many (${name})`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/#/unit/a01');
+    await begin(page);
+    const wide = viewport.width >= 1100;
+    if (!wide) await page.getByRole('button', { name: 'Schema' }).click();
+    const schema = wide ? page.locator('.schema-pane') : page.getByRole('dialog');
+    const table = (t: string) => schema.locator(`[data-table="${t}"]`);
+    for (const [t, total] of [['ab_summary', 8], ['events', 385], ['experiment', 400], ['marketing', 18], ['monthly_sales', 31], ['orders', 177], ['raw_signups', 24], ['users', 200]] as const) {
+      const toggle = table(t).locator('.table-toggle');
+      if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+      await expect(toggle).toContainText(total > 50 ? `First 50 of ${total} rows` : `${total} rows`);
+      await expect(table(t).locator('tbody tr')).toHaveCount(Math.min(total, 50));
+      if (t !== 'experiment') await toggle.click();
+    }
+    await page.screenshot({ path: `${shots}schema-${name}-first-page.png` });
+    await table('experiment').getByRole('button', { name: 'Show all 400 rows' }).click();
+    await expect(table('experiment').locator('tbody tr')).toHaveCount(400);
+    await expect(table('experiment').locator('.table-toggle')).toContainText('400 rows');
+    await expect(table('experiment').locator('tbody tr').last()).toContainText('400');
+    await reachable(table('experiment').locator('tbody tr').last());
+    await page.screenshot({ path: `${shots}schema-${name}-last-row.png` });
+    // The other tables are still in reach, and a wide table scrolls inside itself, not the page.
+    await table('users').locator('.table-toggle').click();
+    await reachable(table('users').locator('tbody tr').first());
+    await page.screenshot({ path: `${shots}schema-${name}-wide-table.png` });
+    const last = table('users').locator('tbody tr').first().locator('td').last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 0.95 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}
+
+const phone = { width: 390, height: 844 };
+const small = { width: 320, height: 640 };
+const desktop = { width: 1280, height: 800 };
+const sheet = (page: Page) => page.getByRole('dialog').locator('.answer-sheet');
+const showAnswer = (page: Page) => page.getByRole('button', { name: /^Show answer/ });
+/** Opens exercise [index] of unit [n], solving nothing. */
+async function lessonAt(page: Page, n: number, index: number) {
+  await seed(page, n - 1, ['bronze', 'silver'].slice(0, Math.floor((n - 1) / 3)));
+  await page.goto(`/#/unit/u${String(n).padStart(2, '0')}`);
+  await begin(page);
+  for (let i = 0; i < index; i++) await page.getByRole('button', { name: 'Skip' }).click();
+}
+/** Yours and the right one are one above the other on a phone, side by side on a wide screen, and nothing sticks out. */
+async function compared(page: Page, root: Locator, wide: boolean) {
+  const [mine, right] = await root.locator('.compare').first().locator('section').all();
+  const a = (await mine.boundingBox())!;
+  const b = (await right.boundingBox())!;
+  if (wide) expect(b.x).toBeGreaterThanOrEqual(a.x + a.width);
+  else expect(b.y).toBeGreaterThanOrEqual(a.y + a.height);
+  const view = page.viewportSize()!.width;
+  for (const box of [a, b]) expect(box.x + box.width).toBeLessThanOrEqual(view);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(view);
+}
+
+for (const [name, size] of Object.entries({ small, phone, desktop })) {
+  test(`answer sheet of a query, ${name}: sort advice, both results, no XP after seeing it`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await lessonAt(page, 3, 4);
+    const exercise = unit(3).exercises[4];
+    // Refused input is not a try, so there is no answer to offer.
+    await check(page);
+    await expect(feedback(page)).toHaveAttribute('data-code', 'EMPTY_INPUT');
+    await expect(showAnswer(page)).toHaveCount(0);
+
+    const typed = 'SELECT name, price FROM products order by name DESC, price ASC LIMIT 4 OFFSET 2';
+    await answer(page, exercise, typed);
+    await check(page);
+    await expect(feedback(page)).toContainText('You sort by name first, so price only matters');
+    await expect(feedback(page)).not.toContainText('which columns you select');
+    await expect(feedback(page).locator('.explain')).toHaveJSProperty('scrollTop', 0);
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+    await page.screenshot({ path: `${shots}answer-panel-${name}.png`, animations: 'disabled' });
+    expect((await stored(page)).tries[exercise.id].revealed).toBeFalsy();
+
+    await page.getByRole('button', { name: 'Show answer (no XP)' }).click();
+    await expect(sheet(page)).toContainText(typed);
+    await expect(sheet(page)).toContainText(exercise.solution);
+    await expect(sheet(page).getByRole('region', { name: 'Your result' })).toContainText('4 rows');
+    await expect(sheet(page).getByRole('region', { name: 'Expected result' })).toContainText('Row 1 is the first that differs');
+    await expect(sheet(page).getByRole('img', { name: 'first row that differs' })).toHaveCount(2);
+    await compared(page, sheet(page), size === desktop);
+    await page.screenshot({ path: `${shots}sheet-query-${name}.png`, animations: 'disabled' });
+    await page.getByRole('button', { name: 'Close' }).click();
+    expect((await stored(page)).tries[exercise.id].revealed).toBe(true);
+    await expect(showAnswer(page)).toHaveText('Show answer');
+
+    await answer(page, exercise);
+    await check(page);
+    await expect(feedback(page)).toContainText('Correct');
+    await expect(showAnswer(page)).toHaveCount(0);
+    expect((await stored(page)).solved[exercise.id].xp ?? 0).toBe(0);
+  });
+}
+
+test('answer sheet: an error in place of a result, and the changed rows when only those expose the answer', async ({ page }) => {
+  await lessonAt(page, 7, 0);
+  await answer(page, unit(7).exercises[0], 'SELECT name, price FORM products');
+  await check(page);
+  await page.getByRole('button', { name: 'Show answer (no XP)' }).click();
+  await expect(sheet(page).getByRole('region', { name: 'Your result' })).toContainText('looks like a typo for FROM');
+  await expect(sheet(page).getByRole('region', { name: 'Expected result' })).toContainText(/\d+ rows?/);
+  await page.getByRole('button', { name: 'Close' }).click();
+  await answer(page, unit(7).exercises[0], 'SELECT name, price FROM products WHERE price > 224');
+  await check(page);
+  await expect(feedback(page)).toHaveAttribute('data-code', 'HARDCODED');
+  await showAnswer(page).click();
+  await expect(sheet(page)).toContainText('wrong when the rows change');
+  await expect(sheet(page).getByRole('region', { name: 'Your result on changed data' })).toContainText('first that differs');
+});
+
+for (const [name, size] of Object.entries({ phone, desktop })) {
+  test(`answer sheet of a choice, ${name}: both options with their reasons`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await lessonAt(page, 1, 3);
+    const options = unit(1).exercises[3].options;
+    const chosen = options.findIndex((o: any) => !o.correct);
+    await page.locator('.option input').nth(chosen).check();
+    await check(page);
+    await page.getByRole('button', { name: 'Show answer (no XP)' }).click();
+    const plain = (text: string) => text.replaceAll('`', '');
+    await expect(sheet(page).getByRole('region', { name: 'Your answer' })).toContainText(plain(options[chosen].why));
+    await expect(sheet(page).getByRole('region', { name: 'Correct answer' })).toContainText(plain(options.find((o: any) => o.correct).why));
+    await compared(page, sheet(page), size === desktop);
+    await page.screenshot({ path: `${shots}sheet-choice-${name}.png`, animations: 'disabled' });
+  });
+
+  test(`exam review, ${name}: a sheet for every wrong or empty question, none before`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await seed(page, 3);
+    await page.goto('/#/exam/bronze');
+    await page.getByRole('button', { name: 'Start exam' }).click();
+    await expect(showAnswer(page)).toHaveCount(0);
+    await expect(page.locator('.answer-sheet')).toHaveCount(0);
+    // One right, one wrong, the rest empty.
+    await answer(page, exams[0].questions[0]);
+    await page.getByRole('button', { name: /^Question 2/ }).click();
+    await answer(page, exams[0].questions[1], 'SELECT 1');
+    await page.getByRole('button', { name: 'Submit exam' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Submit' }).click();
+    const sheets = page.locator('.answer-sheet');
+    await expect(sheets).toHaveCount(exams[0].questions.length - 1);
+    await expect(sheets.getByRole('region', { name: 'Correct answer' })).toHaveCount(exams[0].questions.length - 1);
+    await expect(sheets.first()).toContainText('SELECT 1');
+    await expect(sheets.nth(1)).toContainText('No answer');
+    await compared(page, sheets.first(), size === desktop);
+    await sheets.first().scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${shots}sheet-exam-${name}.png`, animations: 'disabled' });
+  });
+}
+
+test('every prompt fits a 320 px screen', async ({ page }) => {
+  await page.setViewportSize(small);
+  await lessonAt(page, 1, 0);
+  const prompts = [
+    ...Array.from({ length: 12 }, (_, i) => [unit(i + 1), content(`units/a${String(i + 1).padStart(2, '0')}.json`)]).flat().flatMap((u: any) => u.exercises),
+    ...exams.flatMap((e: any) => e.questions),
+  ].map((e: any) => e.prompt as string);
+  const wide = await page.locator('.prompt').evaluate((el, all) => all.filter((text) => {
+    el.textContent = text.replaceAll('`', '');
+    return document.documentElement.scrollWidth > window.innerWidth || el.scrollWidth > el.clientWidth;
+  }), prompts);
+  expect(wide).toEqual([]);
+});

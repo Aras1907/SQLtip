@@ -12,7 +12,7 @@
  "exercises": [
   {
    "type": "write",
-   "prompt": "For buyers (users with a paid order), return the correlation r between sessions and total paid amount, rounded to 2 decimals.",
+   "prompt": "Use buyers only (users with a paid order). Return one number: the correlation r between `sessions` and the total amount of their paid orders, rounded to 2 decimals.",
    "dataset": "product",
    "solution": "WITH s AS (SELECT u.sessions AS x, SUM(o.amount) AS y FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.id), m AS (SELECT AVG(x) AS mx, AVG(y) AS my FROM s) SELECT ROUND(SUM((x - mx) * (y - my)) / SQRT(SUM((x - mx) * (x - mx)) * SUM((y - my) * (y - my))), 2) FROM s, m",
    "mistakes": [
@@ -26,7 +26,7 @@
     },
     {
      "pattern": "^(?!.*round)",
-     "feedback": "Round the result as the task says."
+     "feedback": "Check the rounding. The task says how many decimals to keep."
     }
    ],
    "hint": "One row per buyer first; then the means; then the sums.",
@@ -62,7 +62,7 @@
   },
   {
    "type": "write",
-   "prompt": "For buyers, compare those who contacted support with those who did not: show `contacted_support`, the number of buyers and their mean total paid amount (1 decimal).",
+   "prompt": "Use buyers only. Compare those who contacted support with those who did not. Show `contacted_support`, the number of buyers, then the average of their total paid amounts (1 decimal).",
    "dataset": "product",
    "solution": "WITH s AS (SELECT u.contacted_support, SUM(o.amount) AS spend FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.id) SELECT contacted_support, COUNT(*) AS buyers, ROUND(AVG(spend), 1) AS mean_spend FROM s GROUP BY contacted_support ORDER BY contacted_support",
    "mistakes": [
@@ -81,7 +81,7 @@
   },
   {
    "type": "write",
-   "prompt": "Repeat the comparison within engagement bands: show 1 or 0 for `sessions >= 10`, then `contacted_support`, the number of buyers and their mean total paid amount (1 decimal).",
+   "prompt": "Use buyers only (users with a paid order). Split them into two activity groups, and inside each group compare users with and without support contact. Show first 1 if `sessions` is 10 or more and 0 if not. Then show `contacted_support`, the number of buyers, and the average of their total paid amounts (1 decimal).",
    "dataset": "product",
    "solution": "WITH s AS (SELECT u.id, u.sessions >= 10 AS engaged, u.contacted_support, SUM(o.amount) AS spend FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.id) SELECT engaged, contacted_support, COUNT(*) AS buyers, ROUND(AVG(spend), 1) AS mean_spend FROM s GROUP BY engaged, contacted_support ORDER BY engaged, contacted_support",
    "mistakes": [

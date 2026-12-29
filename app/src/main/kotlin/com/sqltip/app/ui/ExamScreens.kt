@@ -235,7 +235,7 @@ fun ResultScreen(model: AppViewModel, result: ExamResult) {
             }
             result.questions.forEachIndexed { i, q ->
                 val exercise = model.content.exercise(q.id) ?: return@forEachIndexed
-                Review(i + 1, exercise, model.content.dataset(exercise.dataset), q)
+                Review(model, i + 1, exercise, model.content.dataset(exercise.dataset), q)
             }
         }
     }
@@ -251,26 +251,29 @@ private fun Verdict(good: Boolean, text: String) {
 }
 
 @Composable
-private fun Review(number: Int, exercise: Exercise, dataset: Dataset, result: QuestionResult) {
+private fun Review(model: AppViewModel, number: Int, exercise: Exercise, dataset: Dataset, result: QuestionResult) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Verdict(result.correct, "$number. " + if (result.correct) "Correct" else "Wrong")
             Text(rich(exercise.prompt))
             Figures(exercise, dataset)
             if (exercise.sql.isNotEmpty()) CodeBlock(exercise.sql)
-            Text("Your answer", style = MaterialTheme.typography.labelLarge)
-            val answer = result.answer
-            val yours = when (exercise.type) {
-                ExerciseType.choice -> exercise.options.getOrNull(answer.choice)?.text.orEmpty()
-                ExerciseType.blank -> if (answer.blanks.all(String::isBlank)) "" else exercise.assemble(answer.blanks)
-                else -> answer.text
+            // A right answer needs no comparison; every other one gets the same sheet as in a lesson.
+            if (result.correct) {
+                val answer = result.answer
+                Text("Your answer", style = MaterialTheme.typography.labelLarge)
+                Answered(
+                    exercise,
+                    when (exercise.type) {
+                        ExerciseType.choice -> exercise.options.getOrNull(answer.choice)?.text.orEmpty()
+                        ExerciseType.blank -> exercise.assemble(answer.blanks)
+                        else -> answer.text
+                    },
+                )
+                Text(rich(exercise.explain))
+            } else {
+                AnswerSheet(model, exercise, result.answer, null)
             }
-            if (yours.isBlank()) Text("No answer") else Answered(exercise, yours)
-            if (!result.correct) Text(rich(result.message))
-            Text("Expected answer", style = MaterialTheme.typography.labelLarge)
-            Answered(exercise, exercise.answerText)
-            if (exercise.type == ExerciseType.number) Computation(exercise)
-            Text(rich(exercise.explain))
         }
     }
 }

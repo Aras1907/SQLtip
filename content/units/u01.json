@@ -10,7 +10,7 @@
  "exercises": [
   {
    "type": "write",
-   "prompt": "Show the name and price of every product.",
+   "prompt": "Show two columns for every product: `name`, then `price`.",
    "solution": "SELECT name, price FROM products",
    "hint": "List the two columns after SELECT, separated by a comma.",
    "explain": "SELECT name, price FROM products reads two columns from every row.",
@@ -18,7 +18,7 @@
   },
   {
    "type": "blank",
-   "prompt": "List each country customers come from, once each.",
+   "prompt": "Fill the gap. The query must list every country that customers come from. Each country appears once.",
    "template": "SELECT ___ country FROM customers",
    "blanks": [
     "DISTINCT"
@@ -30,7 +30,7 @@
   },
   {
    "type": "write",
-   "prompt": "Show every product name as item and its price as cost. The column names must match.",
+   "prompt": "Show two columns for every product. First the name, in a column called `item`. Then the price, in a column called `cost`.",
    "solution": "SELECT name AS item, price AS cost FROM products",
    "hint": "Use AS after each column.",
    "explain": "AS gives a column a new name in the result only; the table is unchanged.",
@@ -62,7 +62,7 @@
   },
   {
    "type": "fix",
-   "prompt": "This should list the name and department of all employees, but it fails. Fix it.",
+   "prompt": "This query should show the `name` and `department` of every employee, but it fails. Fix it.",
    "starter": "SELECT name department, FROM employees",
    "solution": "SELECT name, department FROM employees",
    "hint": "Look at where the comma is.",
@@ -71,7 +71,7 @@
   },
   {
    "type": "write",
-   "prompt": "Show each product name together with the value of its stock (price times stock), as stock_value.",
+   "prompt": "Show two columns for every product: `name`, then the value of its stock. The value is price times stock. Call that column `stock_value`.",
    "solution": "SELECT name, price * stock AS stock_value FROM products",
    "hint": "You can calculate with columns: price * stock.",
    "explain": "Expressions are computed per row and can be named with AS.",

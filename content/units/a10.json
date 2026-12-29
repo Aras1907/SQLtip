@@ -12,7 +12,7 @@
  "exercises": [
   {
    "type": "write",
-   "prompt": "For each variant of `experiment` show: variant, visitors, conversions and the conversion rate in percent (1 decimal).",
+   "prompt": "For each variant in `experiment`, show the variant, the number of visitors, the number of conversions, then the conversion rate in percent (1 decimal).",
    "dataset": "product",
    "solution": "SELECT variant, COUNT(*) AS visitors, SUM(converted) AS conversions, ROUND(100.0 * SUM(converted) / COUNT(*), 1) AS rate FROM experiment GROUP BY variant ORDER BY variant",
    "mistakes": [
@@ -22,7 +22,7 @@
     },
     {
      "pattern": "^(?!.*round)",
-     "feedback": "Round the result as the task says."
+     "feedback": "Check the rounding. The task says how many decimals to keep."
     }
    ],
    "hint": "SUM of a 0/1 column counts the ones.",
@@ -31,7 +31,7 @@
   },
   {
    "type": "blank",
-   "prompt": "Fill the gaps of the z statistic with the pooled standard error √(p(1 − p)(1/nA + 1/nB)), where p is the conversion rate of both variants together.",
+   "prompt": "Fill the gaps in the z statistic. Use the pooled standard error √(p(1 − p)(1/nA + 1/nB)), where p is the conversion rate of both variants together.",
    "dataset": "product",
    "template": "WITH a AS (SELECT COUNT(*) AS n, AVG(converted) AS r FROM experiment WHERE variant = 'A'), b AS (SELECT COUNT(*) AS n, AVG(converted) AS r FROM experiment WHERE variant = 'B'), p AS (SELECT AVG(converted) AS p FROM experiment) SELECT ROUND((b.r - a.r) / ___(p.p * (1 - p.p) * (___)), 2) FROM a, b, p",
    "blanks": [
@@ -51,7 +51,7 @@
   },
   {
    "type": "number",
-   "prompt": "Give the lower end of the 95% confidence interval for B minus A, in percentage points (2 decimals). Use the unpooled error √(pA(1 − pA)/nA + pB(1 − pB)/nB) and 1.96.",
+   "prompt": "Give the lower end of the 95% confidence interval for the rate of B minus the rate of A, in percentage points with 2 decimals. Use the unpooled error √(pA(1 − pA)/nA + pB(1 − pB)/nB) and 1.96.",
    "dataset": "product",
    "answer": 2.7,
    "tolerance": 0.01,

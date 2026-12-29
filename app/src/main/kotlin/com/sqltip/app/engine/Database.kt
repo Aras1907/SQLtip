@@ -12,7 +12,12 @@ data class QueryResult(val columns: List<String>, val rows: List<List<Any?>>, va
 
 class SqlTimeout : Exception("The query ran too long and was stopped.")
 
-data class TableInfo(val name: String, val columns: List<String>, val sample: QueryResult)
+/** [rows] holds the first rows only when [total] is larger than a page. */
+data class TableInfo(val name: String, val columns: List<String>, val total: Int, val rows: QueryResult)
+
+/** How many rows of a table are on screen, so that a cut table never looks complete. */
+fun rowsLabel(shown: Int, total: Int): String =
+    if (shown < total) "First $shown of $total rows" else "$total ${if (total == 1) "row" else "rows"}"
 
 /**
  * A fresh in-memory SQLite database. Every attempt gets its own instance, so user
@@ -97,9 +102,13 @@ class Database(dataset: Dataset, variantId: String? = null) : AutoCloseable {
     fun columns(table: String): List<String> =
         run("SELECT name FROM pragma_table_info('${table.replace("'", "''")}')")!!.rows.map { it[0] as String }
 
-    fun schema(sampleRows: Int = 4): List<TableInfo> = tableNames().map { t ->
+    /** The first [limit] rows of a table, or all of them. */
+    fun table(name: String, limit: Int = Int.MAX_VALUE): QueryResult = run("SELECT * FROM \"$name\" LIMIT $limit", maxRows = limit)!!
+
+    fun schema(pageRows: Int = PAGE_ROWS): List<TableInfo> = tableNames().map { t ->
         val types = run("SELECT name, type FROM pragma_table_info('$t')")!!.rows.map { "${it[0]} ${it[1]}".trim() }
-        TableInfo(t, types, run("SELECT * FROM \"$t\" LIMIT $sampleRows", maxRows = sampleRows)!!)
+        val total = (run("SELECT COUNT(*) FROM \"$t\"")!!.rows[0][0] as Number).toInt()
+        TableInfo(t, types, total, table(t, pageRows))
     }
 
     override fun close() = connection.close()
@@ -107,6 +116,8 @@ class Database(dataset: Dataset, variantId: String? = null) : AutoCloseable {
     companion object {
         const val TIMEOUT_MS = 2500L
         const val MAX_ROWS = 500
+        /** How many rows of a table the schema shows before "Show all". */
+        const val PAGE_ROWS = 50
     }
 }
 

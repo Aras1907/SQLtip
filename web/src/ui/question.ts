@@ -1,5 +1,6 @@
 /** The inputs for one question. */
 import { datasetOf, type Exercise } from '../content';
+import { rowsLabel, type QueryResult, type TableInfo } from '../engine/database';
 import type { Answer } from '../progress/exams';
 import { add, codeBlock, dialog, fill, h, resultTable, rich } from './dom';
 import { draft, runner, setDraft } from './context';
@@ -99,13 +100,41 @@ export function question(
   return { el, editor: edit, answer };
 }
 
+/** One table of the schema: every row, or the first page of a long table and a button for the rest. */
+function schemaTable(dataset: ReturnType<typeof datasetOf>, t: TableInfo, open: boolean) {
+  const count = h('span', { class: 'small' }, rowsLabel(t.rows.rows.length, t.total));
+  const body = h('div', { class: 'stack' });
+  const toggle = h('button', { type: 'button', class: 'outline table-toggle', 'aria-expanded': String(open) }, h('span', { class: 'strong' }, t.name), count);
+  const show = (rows: QueryResult) => {
+    count.textContent = rowsLabel(rows.rows.length, t.total);
+    const more = rows.rows.length < t.total && h('button', {
+      type: 'button',
+      class: 'outline',
+      onclick: () => {
+        more && (more.disabled = true);
+        runner.run({ kind: 'table', dataset, name: t.name }).then(show, (e: Error) => body.append(h('p', { class: 'error' }, e.message)));
+      },
+    }, `Show all ${t.total} rows`);
+    fill(body,
+      h('p', { class: 'mono small' }, t.columns.join(', ')),
+      resultTable(rows, t.name, rows.rows.length, false),
+      more);
+  };
+  show(t.rows);
+  body.hidden = !open;
+  toggle.addEventListener('click', () => {
+    body.hidden = !body.hidden;
+    toggle.setAttribute('aria-expanded', String(!body.hidden));
+  });
+  return h('section', { class: 'schema-table', 'data-table': t.name }, h('h3', {}, toggle), body);
+}
+
 const schemaTables = (dataset: ReturnType<typeof datasetOf>) => {
   const tables = h('div', { class: 'stack', role: 'status' }, h('p', {}, 'Loading...'));
   runner.run({ kind: 'schema', dataset }).then(
-    (list) => fill(tables, list.map((t) => h('section', {},
-      h('h3', {}, t.name),
-      h('p', { class: 'mono small' }, t.columns.join(', ')),
-      resultTable(t.sample, `Sample rows of ${t.name}`, 50, false)))),
+    (list) => fill(tables,
+      h('p', { class: 'small' }, 'Tap a table name to open or close it. Wide tables scroll sideways.'),
+      list.map((t, i) => schemaTable(dataset, t, i === 0))),
     (e: Error) => fill(tables, h('p', {}, e.message)),
   );
   return tables;
@@ -133,7 +162,7 @@ export function schemaButton(exercise: Pick<Exercise, 'dataset'>) {
     class: 'quiet schema-open',
     onclick: () => dialog('Schema', (close) => [
       h('p', {}, dataset.description), schemaTables(dataset),
-      h('div', { class: 'row end' }, h('button', { onclick: close }, 'Close')),
+      h('div', { class: 'row end dialog-close' }, h('button', { onclick: close }, 'Close')),
     ]),
   }, 'Schema');
 }

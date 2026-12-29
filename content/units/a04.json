@@ -41,7 +41,7 @@
   },
   {
    "type": "write",
-   "prompt": "Make the data for a histogram of paid order amounts in bins of 20 (0 to 19, 20 to 39 and so on): return the start of each bin that has orders and the number of orders, lowest bin first.",
+   "prompt": "Group paid order amounts into ranges of 20: 0 to 19, 20 to 39 and so on. For each range that has orders, show the first number of the range, then the number of orders. Lowest range first.",
    "dataset": "product",
    "solution": "SELECT amount / 20 * 20 AS bin, COUNT(*) FROM orders WHERE status = 'paid' GROUP BY bin ORDER BY bin",
    "ordered": true,
@@ -158,7 +158,7 @@
   },
   {
    "type": "write",
-   "prompt": "Make the data for a bar chart of paid revenue by the user’s country: country and revenue, highest first.",
+   "prompt": "Add up the amount of paid orders for each user country. Show the country, then that revenue. Highest revenue first.",
    "dataset": "product",
    "solution": "SELECT u.country, SUM(o.amount) FROM orders o JOIN users u ON u.id = o.user_id WHERE o.status = 'paid' GROUP BY u.country ORDER BY SUM(o.amount) DESC",
    "ordered": true,

@@ -12,7 +12,7 @@
  "exercises": [
   {
    "type": "write",
-   "prompt": "From `orders`, show each month (as `2025-01`) and its paid revenue, oldest first.",
+   "prompt": "Use `orders`. For each month (written like 2025-01), show the month, then the total amount of its paid orders. Oldest month first.",
    "dataset": "product",
    "solution": "SELECT substr(order_date, 1, 7), SUM(amount) FROM orders WHERE status = 'paid' GROUP BY substr(order_date, 1, 7) ORDER BY 1",
    "ordered": true,
@@ -32,7 +32,7 @@
   },
   {
    "type": "blank",
-   "prompt": "Fill the gaps: month-over-month revenue growth in percent for every complete month (the data ends on 10 July 2025), oldest first.",
+   "prompt": "Fill the gaps. The query must show each month and how much its revenue grew from the month before, in percent. Use only complete months (the data ends on 10 July 2025). Oldest first.",
    "dataset": "product",
    "template": "SELECT month, ROUND(100.0 * (revenue - ___(revenue) OVER (ORDER BY month)) / LAG(revenue) OVER (ORDER BY month), 1) AS growth FROM monthly_sales WHERE month < ___ ORDER BY month",
    "blanks": [
@@ -76,7 +76,7 @@
   },
   {
    "type": "write",
-   "prompt": "For January to June 2025 show the month and the average revenue of that month and the two months before it, rounded to a whole number, oldest first.",
+   "prompt": "For each month from January to June 2025, average the revenue of three months: that month and the two before it. Show the month, then the average rounded to a whole number. Oldest first.",
    "dataset": "product",
    "solution": "SELECT month, ma FROM (SELECT month, ROUND(AVG(revenue) OVER (ORDER BY month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)) AS ma FROM monthly_sales) WHERE month BETWEEN '2025-01' AND '2025-06' ORDER BY month",
    "ordered": true,
@@ -87,7 +87,7 @@
     },
     {
      "pattern": "^(?!.*round)",
-     "feedback": "Round the result as the task says."
+     "feedback": "Check the rounding. The task says how many decimals to keep."
     }
    ],
    "hint": "ROWS BETWEEN 2 PRECEDING AND CURRENT ROW, in a subquery.",

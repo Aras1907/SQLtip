@@ -4,6 +4,7 @@ import com.sqltip.app.engine.Code
 import com.sqltip.app.engine.Database
 import com.sqltip.app.engine.ErrorExplainer
 import com.sqltip.app.engine.Grader
+import com.sqltip.app.engine.QueryResult
 import com.sqltip.app.engine.Sql
 import com.sqltip.app.engine.SqlTimeout
 import com.sqltip.app.engine.TokenKind
@@ -82,9 +83,19 @@ class EngineTest {
 
     @Test fun mistakeTipsAndResultsAreAttached() {
         val g = grade("u03-3", "SELECT name, price FROM products ORDER BY price LIMIT 3")
-        assertTrue(g.tip!!.contains("DESC"))
+        assertTrue(g.message.contains("from high to low: DESC"))
+        assertNull(g.tip)
+        assertTrue(grade("u03-1", "SELECT name FROM customers WHERE city = NULL").tip!!.contains("IS NULL"))
         assertEquals(3, g.actual!!.rows.size)
         assertEquals(3, g.expected!!.rows.size)
+    }
+
+    @Test fun theAnswerSheetPointsAtTheFirstDifferingRow() {
+        fun rows(vararg v: Int) = QueryResult(listOf("a"), v.map { listOf<Any?>(it) })
+        assertEquals(1 to 1, Grader.firstDifference(rows(1, 3, 2), rows(1, 2, 3), true))
+        assertEquals(null to 2, Grader.firstDifference(rows(1, 2), rows(1, 2, 3), true))
+        assertEquals(2 to 1, Grader.firstDifference(rows(3, 1, 1), rows(1, 2, 3), false))
+        assertEquals(null to null, Grader.firstDifference(rows(2, 1), rows(1, 2), false))
     }
 
     @Test fun numbersCompareByValue() {

@@ -1,5 +1,21 @@
 package com.sqltip.app.ui
 
+import kotlinx.coroutines.launch
+import com.sqltip.app.engine.rowsLabel
+import com.sqltip.app.engine.TableInfo
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +44,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -297,19 +314,31 @@ fun CodeBlock(sql: String) {
 }
 
 @Composable
-fun ResultTable(result: QueryResult, caption: String? = null, maxRows: Int = 50) {
+fun ResultTable(result: QueryResult, caption: String? = null, maxRows: Int = 50, mark: Int? = null) {
     Column(Modifier.fillMaxWidth()) {
         if (caption != null) Text(caption, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(bottom = 4.dp))
         val shown = result.rows.take(maxRows)
-        val scale = LocalDensity.current.fontScale
-        val widths = result.columns.indices.map { i ->
-            val longest = maxOf(result.columns[i].length, shown.maxOfOrNull { formatValue(it[i]).length } ?: 4)
-            (longest.coerceIn(3, 26) * 8.6f * scale + 16f).dp
-        }
+        val widths = columnWidths(result.columns, shown)
         Column(Modifier.horizontalScroll(rememberScrollState()).semantics { contentDescription = caption ?: "Result table" }) {
-            Row { result.columns.forEachIndexed { i, c -> Cell(c, widths[i], true) } }
-            HorizontalDivider(Modifier.width(widths.fold(0.dp) { a, b -> a + b }))
-            shown.forEach { row -> Row { row.forEachIndexed { i, v -> Cell(formatValue(v), widths[i], false) } } }
+            if (mark == null) {
+                HeaderRow(result.columns, widths)
+                shown.forEach { DataRow(it, widths) }
+            } else {
+                // A first column points at the row, so that it is not marked by colour alone.
+                Row(Modifier.padding(start = 24.dp)) { HeaderRow(result.columns, widths) }
+                shown.forEachIndexed { i, row ->
+                    Row(
+                        if (i == mark) Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest).testTag("differs") else Modifier,
+                    ) {
+                        Text(
+                            if (i == mark) "≠" else "", style = mono.copy(fontWeight = FontWeight.Bold),
+                            modifier = Modifier.width(24.dp).padding(vertical = 4.dp)
+                                .semantics { if (i == mark) contentDescription = "first row that differs" },
+                        )
+                        DataRow(row, widths)
+                    }
+                }
+            }
         }
         val more = result.rows.size - shown.size
         if (result.rows.isEmpty()) Text("(no rows)", style = MaterialTheme.typography.bodySmall)
@@ -318,13 +347,42 @@ fun ResultTable(result: QueryResult, caption: String? = null, maxRows: Int = 50)
 }
 
 @Composable
-private fun Cell(text: String, width: androidx.compose.ui.unit.Dp, header: Boolean) {
+private fun columnWidths(columns: List<String>, rows: List<List<Any?>>): List<Dp> {
+    val scale = LocalDensity.current.fontScale
+    val longest = remember(columns, rows) {
+        columns.indices.map { i -> maxOf(columns[i].length, rows.maxOfOrNull { cellText(it[i]).length } ?: 4) }
+    }
+    return longest.map { (it.coerceIn(3, 26) * 8.6f * scale + 16f).dp }
+}
+
+/** NULL and empty text are marked, so neither looks like the other. */
+private fun cellText(v: Any?) = if (v == "") "(empty)" else formatValue(v)
+
+@Composable
+private fun HeaderRow(columns: List<String>, widths: List<Dp>) {
+    Column {
+        Row { columns.forEachIndexed { i, c -> Cell(c, widths[i], header = true) } }
+        HorizontalDivider(Modifier.width(widths.fold(0.dp) { a, b -> a + b }))
+    }
+}
+
+@Composable
+private fun DataRow(row: List<Any?>, widths: List<Dp>) {
+    Row { row.forEachIndexed { i, v -> Cell(cellText(v), widths[i], marked = v == null || v == "") } }
+}
+
+/** A long value wraps; it is never cut off. */
+@Composable
+private fun Cell(text: String, width: Dp, header: Boolean = false, marked: Boolean = false) {
     Text(
         text,
-        style = mono.copy(fontSize = 13.sp, fontWeight = if (header) FontWeight.Bold else FontWeight.Normal),
+        style = mono.copy(
+            fontSize = 13.sp,
+            fontWeight = if (header) FontWeight.Bold else FontWeight.Normal,
+            fontStyle = if (marked) FontStyle.Italic else FontStyle.Normal,
+        ),
+        color = if (marked) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
         modifier = Modifier.width(width).padding(horizontal = 8.dp, vertical = 4.dp),
-        maxLines = 3,
-        overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -334,22 +392,62 @@ fun SchemaButton(dataset: Dataset) {
     var open by rememberSaveable { mutableStateOf(false) }
     TextButton(onClick = { open = true }) { Text("Schema") }
     if (!open) return
-    val tables by produceState(emptyList<com.sqltip.app.engine.TableInfo>(), dataset.id) {
+    val tables by produceState(emptyList<TableInfo>(), dataset.id) {
         value = withContext(Dispatchers.Default) { Database(dataset).use { it.schema() } }
     }
-    ModalBottomSheet(onDismissRequest = { open = false }) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
+    // Opens at full height: half a sheet shows next to no rows, above all in landscape.
+    ModalBottomSheet(onDismissRequest = { open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        if (tables.isNotEmpty()) SchemaList(dataset, tables)
+    }
+}
+
+/** Every table with its rows. Rows are list items, so a long table scrolls smoothly; tables open and close. */
+@Composable
+private fun SchemaList(dataset: Dataset, tables: List<TableInfo>) {
+    var opened by rememberSaveable(dataset.id) { mutableStateOf(listOf(tables.first().name)) }
+    /** All rows of the long tables for which they were asked for. */
+    val all = remember(dataset.id) { mutableStateMapOf<String, QueryResult>() }
+    val sideways = remember(dataset.id) { tables.associate { it.name to ScrollState(0) } }
+    val scope = rememberCoroutineScope()
+    val widths = tables.associate { t -> t.name to columnWidths(t.rows.columns, (all[t.name] ?: t.rows).rows) }
+    LazyColumn(Modifier.fillMaxWidth().testTag("schema"), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp)) {
+        item {
             Text(dataset.description, style = MaterialTheme.typography.bodyMedium)
-            tables.forEach { table ->
-                Column {
-                    Text(table.name, style = MaterialTheme.typography.titleMedium)
-                    Text(table.columns.joinToString(", "), style = mono.copy(fontSize = 12.sp))
-                    Spacer(Modifier.padding(4.dp))
-                    ResultTable(table.sample, "Sample rows of ${table.name}")
+            Text("Tap a table name to open or close it.", style = MaterialTheme.typography.bodySmall)
+        }
+        tables.forEach { table ->
+            val name = table.name
+            val rows = all[name] ?: table.rows
+            val expanded = name in opened
+            item(key = "name $name") {
+                Text(
+                    "${if (expanded) "\u25BE" else "\u25B8"} $name \u00B7 ${rowsLabel(rows.rows.size, table.total)}",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.fillMaxWidth()
+                        .clickable(onClickLabel = if (expanded) "Close table" else "Open table", role = Role.Button) {
+                            opened = if (expanded) opened - name else opened + name
+                        }
+                        .heightIn(min = 48.dp).padding(vertical = 12.dp).testTag("table-$name")
+                        .semantics { heading(); stateDescription = if (expanded) "Open" else "Closed" },
+                )
+            }
+            if (!expanded) return@forEach
+            val scroll = sideways.getValue(name)
+            item(key = "columns $name") {
+                Text(table.columns.joinToString(", "), style = mono.copy(fontSize = 12.sp))
+                // The largest value means that the width is not measured yet.
+                if (scroll.maxValue in 1 until Int.MAX_VALUE) {
+                    Text("Swipe the table sideways to see every column.", style = MaterialTheme.typography.bodySmall)
                 }
+                Box(Modifier.padding(top = 8.dp).horizontalScroll(scroll)) { HeaderRow(rows.columns, widths.getValue(name)) }
+            }
+            items(rows.rows.size, key = { "row $name $it" }) { i ->
+                Box(Modifier.horizontalScroll(scroll).testTag("row-$name-$i")) { DataRow(rows.rows[i], widths.getValue(name)) }
+            }
+            if (rows.rows.size < table.total) item(key = "more $name") {
+                OutlinedButton(onClick = {
+                    scope.launch { all[name] = withContext(Dispatchers.Default) { Database(dataset).use { it.table(name) } } }
+                }) { Text("Show all ${table.total} rows") }
             }
         }
     }

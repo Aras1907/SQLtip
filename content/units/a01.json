@@ -12,7 +12,7 @@
  "exercises": [
   {
    "type": "write",
-   "prompt": "For each channel, show the channel and the number of users who signed up, most users first; ties by channel name A to Z.",
+   "prompt": "Count the users who signed up through each channel. Show the channel, then the number of users. Put the largest number first. If two numbers are equal, sort by channel, A to Z.",
    "dataset": "product",
    "solution": "SELECT channel, COUNT(*) FROM users GROUP BY channel ORDER BY COUNT(*) DESC, channel",
    "ordered": true,
@@ -28,7 +28,7 @@
   },
   {
    "type": "blank",
-   "prompt": "Fill the gaps: the buyer rate is the percentage of all users with at least one paid order.",
+   "prompt": "Fill the gaps. The buyer rate is the percentage of all users who have at least one order with status `paid`.",
    "dataset": "product",
    "template": "SELECT 100.0 * COUNT(___ user_id) / (SELECT COUNT(*) FROM ___) AS buyer_rate FROM orders WHERE status = 'paid'",
    "blanks": [
@@ -48,7 +48,7 @@
   },
   {
    "type": "number",
-   "prompt": "What percentage of all users have at least one paid order? Round to 1 decimal.",
+   "prompt": "What percentage of all users have at least one paid order (status `paid`)? Round to 1 decimal.",
    "dataset": "product",
    "answer": 31.0,
    "tolerance": 0.05,
@@ -98,7 +98,7 @@
   },
   {
    "type": "fix",
-   "prompt": "This should return paid orders per buyer, rounded to 2 decimals, but the fraction disappears. Fix it.",
+   "prompt": "This query should return the average number of paid orders per buyer, rounded to 2 decimals. The decimals are lost. Fix it.",
    "dataset": "product",
    "starter": "SELECT ROUND(COUNT(*) / COUNT(DISTINCT user_id), 2) FROM orders WHERE status = 'paid'",
    "solution": "SELECT ROUND(1.0 * COUNT(*) / COUNT(DISTINCT user_id), 2) FROM orders WHERE status = 'paid'",
@@ -114,7 +114,7 @@
   },
   {
    "type": "number",
-   "prompt": "Average revenue per user (ARPU): paid revenue divided by all users who signed up. Round to 2 decimals.",
+   "prompt": "ARPU means average revenue per user. Divide the total amount of paid orders by the number of all users, including those who never paid. Round to 2 decimals.",
    "dataset": "product",
    "answer": 49.89,
    "tolerance": 0.005,

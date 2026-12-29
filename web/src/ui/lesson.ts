@@ -1,16 +1,16 @@
-import { answerText, datasetOf, type Exercise, type Unit } from '../content';
+import { datasetOf, type Exercise, type Unit } from '../content';
 import { correct, unanswered, type Grade } from '../engine/grader';
 import { get, has } from '../progress/progress';
 import * as rules from '../progress/rules';
+import { openAnswerSheet } from './answer';
 import { mascot } from './art';
-import { failures, feedback, now, repository, revealedInReview, runner, shown, today, type View } from './context';
+import { failures, feedback, now, repository, revealedInReview, runner, shown, submitted, today, type View } from './context';
 import { codeBlock, fill, h, placeDock, resultTable, rich } from './dom';
 import { confetti, levelFigures, stars, twoPanes } from './game';
 import { question, schemaButton, schemaPane } from './question';
-import { answered, computation } from './solution';
 
 /** The panel that rises after a check: the outcome, the whole explanation (it scrolls) and one button. */
-function feedbackPanel(exercise: Exercise, grade: Grade, xp: number, combo: number, button: string, press: () => void) {
+function feedbackPanel(exercise: Exercise, grade: Grade, xp: number, combo: number, button: string, press: () => void, answer: HTMLElement | null) {
   const good = correct(grade);
   return h('section', { class: `feedback ${good ? 'good' : 'bad'}`, 'data-code': grade.code, 'aria-label': 'Feedback' },
     // Mascot and words, so the outcome never depends on colour.
@@ -24,7 +24,7 @@ function feedbackPanel(exercise: Exercise, grade: Grade, xp: number, combo: numb
       good && exercise.explain ? h('p', {}, rich(exercise.explain)) : null,
       grade.actual ? resultTable(grade.actual, 'Your result', good ? 8 : 12) : null,
       !good && grade.expected ? resultTable(grade.expected, 'Expected', 12) : null),
-    h('button', { class: 'primary-action', onclick: press }, button));
+    h('div', { class: 'choices' }, h('button', { class: 'primary-action', onclick: press }, button), answer));
 }
 
 const chapterOf = (unit: Unit) => rules.chapters(unit.track ?? 'sql').find((c) => c.units.includes(unit))?.exam?.id;
@@ -176,6 +176,24 @@ function exercisePage(o: {
 
   const focusAnswer = () => (input.el.querySelector<HTMLElement>('textarea, input[type=text], input:checked, input') ?? checkButton).focus();
 
+  /** Seeing the answer gives up the XP, or in the review the chance to clear the mistake. */
+  function answerButton(look: string) {
+    const free = review || has(repository.progress.solved, exercise.id) || get(repository.progress.tries, exercise.id)?.revealed;
+    return h('button', {
+      type: 'button',
+      class: look,
+      onclick: () => {
+        const grade = feedback.get(key) ?? null;
+        const answer = (grade && submitted.get(key)) || input.answer();
+        if (review) revealedInReview.add(key);
+        else if (!has(repository.progress.solved, exercise.id)) repository.update((x) => rules.recordReveal(x, exercise.id, now()));
+        openAnswerSheet(exercise, answer, grade, input.editor ? () => { input.editor!.set(exercise.solution!); dismiss(); } : undefined);
+        // The label no longer warns; the button stays, so that focus returns to it.
+        document.querySelectorAll('.show-answer').forEach((b) => (b.textContent = 'Show answer'));
+      },
+    }, free ? 'Show answer' : 'Show answer (no XP)');
+  }
+
   function refresh() {
     const p = repository.progress;
     const solved = has(p.solved, exercise.id);
@@ -197,28 +215,12 @@ function exercisePage(o: {
           refresh();
         },
       }, solved || review ? 'Hint' : `Hint (-${rules.HINT_COST} XP)`) : null,
-      !shown.solution.has(key) && (failed >= rules.REVEAL_AFTER || tries?.revealed) ? h('button', {
-        class: 'outline',
-        onclick: () => {
-          shown.solution.add(key);
-          dismissed = feedback.get(key) ?? null;
-          if (review) revealedInReview.add(key);
-          else if (!has(repository.progress.solved, exercise.id)) repository.update((x) => rules.recordReveal(x, exercise.id, now()));
-          refresh();
-        },
-      }, 'Show solution (no XP)') : null,
+      // The way back to the answer once the panel is gone, as after a reload.
+      !panel && (failed >= rules.REVEAL_AFTER || tries?.revealed || (review && revealedInReview.has(key))) ? answerButton('outline') : null,
       schemaButton(exercise),
       grade && !panel ? h('button', { class: 'quiet', onclick: () => { dismissed = null; drawn = null; refresh(); live.querySelector('button')?.focus(); } }, 'Show feedback') : null);
 
-    fill(help,
-      shown.hint.has(key) ? h('p', {}, rich(`Hint: ${exercise.hint}`)) : null,
-      shown.solution.has(key) ? [
-        h('h3', {}, 'Solution'),
-        answered(exercise, answerText(exercise)),
-        computation(exercise),
-        h('p', {}, rich(exercise.explain ?? '')),
-        input.editor ? h('button', { class: 'quiet', onclick: () => input.editor!.set(exercise.solution!) }, 'Copy into editor') : null,
-      ] : null);
+    fill(help, shown.hint.has(key) ? h('p', {}, rich(`Hint: ${exercise.hint}`)) : null);
 
     fill(nav,
       !review && index > 0 ? h('button', { class: 'quiet', onclick: () => o.go(index - 1) }, 'Previous') : null,
@@ -231,7 +233,8 @@ function exercisePage(o: {
     if (panel && drawn !== grade) {
       const right = correct(grade);
       fill(live, feedbackPanel(exercise, grade, gained, combo, right ? 'Continue' : 'Try again',
-        right ? o.onward : () => { dismiss(); focusAnswer(); }));
+        right ? o.onward : () => { dismiss(); focusAnswer(); },
+        right || unanswered(grade) ? null : answerButton('outline show-answer')));
     } else if (!panel) fill(live);
     drawn = panel ? grade : null;
     dock.hidden = panel;
@@ -246,8 +249,10 @@ function exercisePage(o: {
     dismissed = null;
     refresh();
     let grade: Grade;
+    const answer = input.answer();
+    submitted.set(key, answer);
     try {
-      grade = await runner.run({ kind: 'grade', exercise, dataset: datasetOf(exercise), answer: input.answer() });
+      grade = await runner.run({ kind: 'grade', exercise, dataset: datasetOf(exercise), answer });
     } catch (e) {
       grade = { code: 'SQL_ERROR', message: (e as Error).message };
     }

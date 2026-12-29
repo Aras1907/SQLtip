@@ -2,6 +2,7 @@ import type { Sqlite3Static } from '@sqlite.org/sqlite-wasm';
 import { assemble, type Dataset, type Exercise } from '../content';
 import { Database, MAX_ROWS, SqlTimeout, sqliteMessage, TIMEOUT_MS, type QueryResult, type Row, type Value } from './database';
 import { explain } from './explainer';
+import { limits, orderAdvice, unlimited } from './ordering';
 import { parseNumber } from './numbers';
 import { codeOnly, firstWord, split, tokenize } from './sql';
 
@@ -23,6 +24,8 @@ export interface Grade {
   tip?: string;
   actual?: QueryResult;
   expected?: QueryResult;
+  /** The message explains the order, so no other tip is needed beside it. */
+  ordering?: boolean;
 }
 
 export const correct = (g: Grade) => g.code === 'CORRECT';
@@ -66,6 +69,10 @@ export function timeoutGrade(exercise: Exercise, sql: string): Grade {
   return grade_('TIMEOUT', `Stopped after ${TIMEOUT_MS / 1000} seconds. Look for a recursive CTE with no end condition${join}.`);
 }
 
+const errorCodes = new Set<Code>([
+  'SYNTAX_ERROR', 'UNKNOWN_TABLE', 'UNKNOWN_COLUMN', 'AMBIGUOUS_COLUMN', 'UNKNOWN_FUNCTION',
+  'MISUSED_AGGREGATE', 'CONSTRAINT_VIOLATION', 'SQL_ERROR', 'TIMEOUT',
+]);
 const otherCommands = new Set(['insert', 'update', 'delete', 'create', 'drop', 'alter', 'replace', 'begin', 'commit', 'rollback', 'pragma', 'explain', 'attach']);
 
 /** Grades on what a query does, never on how it is written. */
@@ -93,14 +100,15 @@ export class Grader {
     }
     const dataset = this.datasets.get(exercise.dataset ?? 'shop')!;
     const base = this.attempt(exercise, sql, statements, dataset, null);
-    if (!correct(base)) return { ...base, tip: tipFor(exercise, sql) };
+    // A tip is about what the query returns, so it would only mislead when the query did not run.
+    if (!correct(base)) return errorCodes.has(base.code) || base.ordering ? base : { ...base, tip: tipFor(exercise, sql) };
     for (const variant of dataset.variants ?? []) {
       const other = this.attempt(exercise, sql, statements, dataset, variant.id);
       if (!correct(other)) {
         return grade_(
           'HARDCODED',
-          'Right on the sample data, but wrong when the rows change. Do not hard-code values you read from the tables; let the query work them out.',
-          { tip: tipFor(exercise, sql) ?? other.message, actual: other.actual, expected: other.expected },
+          'Your answer is right on the sample data, but wrong when the rows change. Check NULL, ties, values that are exactly on a limit, and two rows with the same name. Do not type in values that you read from the tables. Result tables here show the changed data, not the tables in the schema.',
+          { tip: other.ordering ? other.message : (tipFor(exercise, sql) ?? other.message), actual: other.actual, expected: other.expected },
         );
       }
     }
@@ -128,6 +136,7 @@ export class Grader {
         }
         const expected = this.database(dataset, variant).use((r) => r.run(exercise.solution!)!);
         grade = compare(exercise, sql, actual, expected);
+        if (!correct(grade) && exercise.ordered) grade = this.explainOrder(db, exercise, sql, grade);
       }
       const need = exercise.require;
       if (correct(grade) && need && !new RegExp(need.pattern, 'i').test(codeOnly(sql))) {
@@ -137,12 +146,45 @@ export class Grader {
     });
   }
 
+  /**
+   * Rewords a wrong answer whose columns and filter are right, so that only the order or the rows kept by
+   * LIMIT and OFFSET are at fault. The code stays.
+   */
+  private explainOrder(db: Database, exercise: Exercise, sql: string, grade: Grade): Grade {
+    const { actual, expected } = grade;
+    if (!actual || !expected || actual.columns.length !== expected.columns.length) return grade;
+    const all = (query: string): Row[] | null => {
+      const open = unlimited(query);
+      if (open === null) return null;
+      try {
+        const result = db.run(open);
+        return result && !result.truncated ? result.rows : null;
+      } catch {
+        return null;
+      }
+    };
+    const wanted = all(exercise.solution!);
+    if (!wanted) return grade;
+    const mine = all(sql);
+    if (mine && sameRows(mine, wanted)) {
+      const advice = orderAdvice(sql, exercise.solution!, expected);
+      if (advice) return { ...grade, message: advice, ordering: true };
+    }
+    // The rows are real ones, only not the ones that LIMIT and OFFSET should keep.
+    if (limits(exercise.solution!) && !sameRows(actual.rows, expected.rows) && subtract(actual.rows, wanted).length === 0) {
+      return { ...grade, message: 'These rows are in the table, but they are not the ones asked for. Which rows LIMIT and OFFSET keep depends on the order: check ORDER BY first (which column leads, ASC or DESC, the tie-breaker), then the LIMIT and OFFSET numbers and any WHERE.', ordering: true };
+    }
+    return grade;
+  }
+
   private gradeScript(exercise: Exercise, db: Database, dataset: Dataset, variant: string | null): Grade {
     if (db.rollbackIfOpen()) return grade_('TRANSACTION_OPEN', 'Your transaction was never committed, so the changes are lost. Finish it with COMMIT.');
     return this.database(dataset, variant).use((reference) => {
       split(exercise.solution!).forEach((s) => reference.run(s));
       reference.rollbackIfOpen();
-      for (const table of exercise.state ?? []) {
+      // The tables the task is about first, then the rest, which must be left as they were.
+      const state = exercise.state ?? [];
+      for (const table of new Set([...state, ...(state.length ? reference.tableNames() : [])])) {
         const query = `SELECT * FROM "${table}"`;
         if (!db.tableNames().includes(table)) return grade_('WRONG_STATE', `Table \`${table}\` no longer exists.`);
         const got = db.run(query)!;
@@ -154,7 +196,7 @@ export class Grader {
           const lacking = subtract(want.rows, got.rows);
           return grade_(
             'WRONG_STATE',
-            `\`${table}\` ends up different from expected: ${extra.length} row(s) should not be there and ${lacking.length} are missing. Below: only the differing rows.`,
+            `\`${table}\` ends up different from expected: ${extra.length} row(s) should not be there and ${lacking.length} ${lacking.length === 1 ? 'is' : 'are'} missing. Below: only the differing rows.`,
             { actual: { columns: got.columns, rows: extra, truncated: false }, expected: { columns: want.columns, rows: lacking, truncated: false } },
           );
         }
@@ -185,8 +227,8 @@ function compare(exercise: Exercise, sql: string, actual: QueryResult, expected:
     if (actual.columns.length !== expected.columns.length) {
       return wrong('WRONG_COLUMN_COUNT', `Expected ${expected.columns.length} column(s) but got ${actual.columns.length}.`);
     }
-    if (solution.includes('group by') && !code.includes('group by') && /\b(count|sum|avg|min|max|total) ?\(/.test(code)) {
-      return wrong('MISSING_GROUP_BY', 'You need one result per group, but there is no GROUP BY, so the aggregate collapses everything together.');
+    if (actual.rows.length < expected.rows.length && solution.includes('group by') && !code.includes('group by') && /\b(count|sum|avg|min|max|total) ?\(/.test(code)) {
+      return wrong('MISSING_GROUP_BY', 'You need one result per group, but there is no GROUP BY, so all rows are combined into one.');
     }
     const extra = subtract(actual.rows, expected.rows);
     const lacking = subtract(expected.rows, actual.rows);
@@ -200,7 +242,7 @@ function compare(exercise: Exercise, sql: string, actual: QueryResult, expected:
     if (actual.rows.length < expected.rows.length) {
       return wrong('MISSING_ROWS', `${counts} Rows are missing: check for a filter that is too strict, ${joins ? 'an INNER JOIN that drops unmatched rows, ' : ''}or NULLs.`);
     }
-    return wrong('WRONG_VALUES', `Right number of rows, but ${extra.length} of them have different values. Check which columns you select and how they are calculated.`);
+    return wrong('WRONG_VALUES', `Right number of rows, but ${extra.length} of them ${extra.length === 1 ? 'has' : 'have'} different values. Check which columns you select, in which order, and how they are calculated.`);
   }
   if (exercise.ordered && !actual.rows.every((r, i) => sameRow(r, expected.rows[i]))) {
     return wrong('WRONG_ORDER', 'The rows are right but in the wrong order. Check ORDER BY: which columns, ASC or DESC, and the tie-breaker.');
@@ -242,3 +284,20 @@ export function subtract(a: Row[], b: Row[]): Row[] {
 }
 
 export const sameRows = (a: Row[], b: Row[]) => a.length === b.length && subtract(a, b).length === 0;
+
+/** Where the answer sheet points: the first row of each result that the other one does not match, if any. */
+export function firstDifference(actual: QueryResult, expected: QueryResult, ordered: boolean): [number | null, number | null] {
+  if (actual.columns.length !== expected.columns.length) return [null, null];
+  const a = actual.rows;
+  const e = expected.rows;
+  if (ordered) {
+    let i = 0;
+    while (i < a.length && i < e.length && sameRow(a[i], e[i])) i++;
+    return [i < a.length ? i : null, i < e.length ? i : null];
+  }
+  const first = (rows: Row[], others: Row[]) => {
+    const [row] = subtract(rows, others);
+    return row ? rows.indexOf(row) : null;
+  };
+  return [first(a, e), first(e, a)];
+}

@@ -15,7 +15,7 @@
    "questions": [
     {
      "type": "write",
-     "prompt": "Return the distinct countries of customers who have an email, sorted A to Z.",
+     "prompt": "List the countries of customers who have an email address. Show each country once, sorted A to Z.",
      "solution": "SELECT DISTINCT country FROM customers WHERE email IS NOT NULL ORDER BY country",
      "explain": "Filter NULLs with IS NOT NULL, remove repeats with DISTINCT, then sort.",
      "ordered": true,
@@ -23,7 +23,7 @@
     },
     {
      "type": "write",
-     "prompt": "Show name and price of in-stock products (stock above 0) priced from 10 to 100 inclusive whose name contains the letter o. Cheapest first; ties by name.",
+     "prompt": "Show `name` and `price` of products that meet all three conditions: stock above 0, price from 10 to 100 (both included), and a name that contains the letter o. Sort by price, lowest first. If two prices are equal, sort by name, A to Z.",
      "solution": "SELECT name, price FROM products WHERE stock > 0 AND price BETWEEN 10 AND 100 AND name LIKE '%o%' ORDER BY price, name",
      "explain": "Three conditions joined with AND, then a two-key sort.",
      "ordered": true,
@@ -31,7 +31,7 @@
     },
     {
      "type": "fix",
-     "prompt": "Return the ids of orders that are not cancelled and that either have no employee or were placed on or after 2025-04-01. The query is wrong.",
+     "prompt": "This query is wrong. Fix it. It should return the `id` of orders that are not cancelled and that also meet at least one of these: the order has no employee, or it was placed on 2025-04-01 or later.",
      "starter": "SELECT id FROM orders WHERE status <> 'cancelled' AND employee_id = NULL OR order_date >= '2025-04-01'",
      "solution": "SELECT id FROM orders WHERE status <> 'cancelled' AND (employee_id IS NULL OR order_date >= '2025-04-01')",
      "explain": "Use IS NULL, and parentheses so the status filter applies to both alternatives.",
@@ -39,7 +39,7 @@
     },
     {
      "type": "write",
-     "prompt": "Show name, city (or 'n/a' when missing) and joined for the 3 most recently joined customers who do not live in Istanbul. Customers without a city count as not living in Istanbul. Newest first.",
+     "prompt": "Find the 3 customers who joined most recently (column `joined`) among those who do not live in Istanbul. A customer without a city counts as not living in Istanbul. Show `name`, then the city, then `joined`. Show 'n/a' for a missing city. Newest first.",
      "solution": "SELECT name, COALESCE(city, 'n/a'), joined FROM customers WHERE city IS NULL OR city <> 'Istanbul' ORDER BY joined DESC LIMIT 3",
      "explain": "city <> 'Istanbul' alone would silently drop NULL cities.",
      "ordered": true,
@@ -47,7 +47,7 @@
     },
     {
      "type": "choice",
-     "prompt": "How many rows are returned?",
+     "prompt": "How many rows does this query return?",
      "sql": "SELECT name FROM customers WHERE city NOT IN ('Lisbon', NULL)",
      "options": [
       {
@@ -70,7 +70,7 @@
     },
     {
      "type": "write",
-     "prompt": "List each distinct category of products costing over 30 that are in stock, in reverse alphabetical order.",
+     "prompt": "Look at products that cost more than 30 and have stock above 0. List their categories, each once, in reverse alphabetical order (Z to A).",
      "solution": "SELECT DISTINCT category FROM products WHERE price > 30 AND stock > 0 ORDER BY category DESC",
      "explain": "DISTINCT applies after WHERE; DESC reverses the order.",
      "ordered": true,
@@ -92,7 +92,7 @@
    "questions": [
     {
      "type": "write",
-     "prompt": "For each customer show name and total spent on non-cancelled orders, 0 for those with nothing. Highest first; ties by name.",
+     "prompt": "For every customer, show the name and the total they spent (quantity times unit_price) on orders that are not cancelled. Show 0 for a customer who spent nothing. Put the highest total first. If totals are equal, sort by name, A to Z. Two customers can have the same name: treat them as two customers.",
      "solution": "SELECT c.name, COALESCE(SUM(i.quantity * i.unit_price), 0) AS spent FROM customers c LEFT JOIN orders o ON o.customer_id = c.id AND o.status <> 'cancelled' LEFT JOIN order_items i ON i.order_id = o.id GROUP BY c.id, c.name ORDER BY spent DESC, c.name",
      "explain": "LEFT JOIN twice, keep the status condition in ON, COALESCE the sum.",
      "ordered": true,
@@ -100,14 +100,14 @@
     },
     {
      "type": "write",
-     "prompt": "Show manager name and number of direct reports for managers with at least 2.",
+     "prompt": "A direct report is an employee whose manager_id points to that manager. Show the name of each manager with at least 2 direct reports, then the number of them. Two managers can have the same name: treat them as two managers.",
      "solution": "SELECT m.name, COUNT(*) FROM employees e JOIN employees m ON m.id = e.manager_id GROUP BY m.id, m.name HAVING COUNT(*) >= 2",
      "explain": "Self join, group by manager, filter with HAVING.",
      "id": "silver-2"
     },
     {
      "type": "fix",
-     "prompt": "This should show each customer's name, number of orders and number of item lines, but the order count is inflated. Fix it.",
+     "prompt": "This query should show each customer's name, number of orders, then number of order lines (rows of `order_items`). The number of orders is too high. Fix it. Two customers can have the same name: treat them as two customers.",
      "starter": "SELECT c.name, COUNT(o.id), COUNT(i.id) FROM customers c JOIN orders o ON o.customer_id = c.id JOIN order_items i ON i.order_id = o.id GROUP BY c.id",
      "solution": "SELECT c.name, COUNT(DISTINCT o.id), COUNT(i.id) FROM customers c JOIN orders o ON o.customer_id = c.id JOIN order_items i ON i.order_id = o.id GROUP BY c.id",
      "explain": "Joining items repeats each order (fan-out); count distinct order ids.",
@@ -115,21 +115,21 @@
     },
     {
      "type": "write",
-     "prompt": "List the names of products never bought in a shipped order.",
+     "prompt": "Show the names of products that do not appear in any shipped order.",
      "solution": "SELECT p.name FROM products p LEFT JOIN (SELECT i.product_id FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.status = 'shipped') s ON s.product_id = p.id WHERE s.product_id IS NULL",
      "explain": "Anti-join against the set of products in shipped orders.",
      "id": "silver-4"
     },
     {
      "type": "write",
-     "prompt": "Show category and number of distinct customers who bought from it (any order status), only where that number is at least 3.",
+     "prompt": "For each product category, count the different customers who ordered from it, with any order status. Show the category and that number, only where the number is 3 or more.",
      "solution": "SELECT p.category, COUNT(DISTINCT o.customer_id) FROM products p JOIN order_items i ON i.product_id = p.id JOIN orders o ON o.id = i.order_id GROUP BY p.category HAVING COUNT(DISTINCT o.customer_id) >= 3",
      "explain": "Count distinct customers per category.",
      "id": "silver-5"
     },
     {
      "type": "write",
-     "prompt": "Show each employee who has handled at least one order: name, number of orders handled and number of different customers served.",
+     "prompt": "For each employee who handled at least one order, show the name, then the number of orders handled, then the number of different customers in those orders. Two employees can have the same name: treat them as two employees.",
      "solution": "SELECT e.name, COUNT(*), COUNT(DISTINCT o.customer_id) FROM employees e JOIN orders o ON o.employee_id = e.id GROUP BY e.id, e.name",
      "explain": "COUNT(*) counts orders, COUNT(DISTINCT) counts customers.",
      "id": "silver-6"
@@ -150,21 +150,21 @@
    "questions": [
     {
      "type": "write",
-     "prompt": "Return the names of customers whose every order is shipped (they must have at least one order).",
+     "prompt": "Show the names of customers who have at least one order and whose orders are all shipped.",
      "solution": "SELECT name FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id) AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id AND o.status <> 'shipped')",
      "explain": "'Every' is expressed as: some exist, and none that violate.",
      "id": "gold-1"
     },
     {
      "type": "write",
-     "prompt": "For each category return the name and price of its most expensive product (all ties).",
+     "prompt": "For each product category, find the most expensive product. Show its `name`, then its `price`. If several products share the highest price in a category, show all of them.",
      "solution": "SELECT name, price FROM products p WHERE price = (SELECT MAX(price) FROM products x WHERE x.category = p.category)",
      "explain": "A correlated MAX keeps ties.",
      "id": "gold-2"
     },
     {
      "type": "write",
-     "prompt": "Per month (like 2025-01) show the month, the number of orders, and how many of them are cancelled or pending. Months in order.",
+     "prompt": "For each month (written like 2025-01), show the month, the number of orders, then the number of those orders that are cancelled or pending. Sort by month, oldest first.",
      "solution": "SELECT strftime('%Y-%m', order_date) AS month, COUNT(*), SUM(CASE WHEN status IN ('cancelled','pending') THEN 1 ELSE 0 END) FROM orders GROUP BY month ORDER BY month",
      "explain": "Group by the formatted month and use conditional aggregation.",
      "ordered": true,
@@ -172,7 +172,7 @@
     },
     {
      "type": "write",
-     "prompt": "Give a 5 percent raise (rounded down to a whole number) to every employee earning less than their department's average salary. Calculate the averages from the salaries before the change.",
+     "prompt": "Give a raise of 5 percent to every employee who earns less than the average salary of their department. Round each new salary down to a whole number. Use the averages from before any salary changes.",
      "solution": "UPDATE employees SET salary = CAST(salary * 1.05 AS INTEGER) WHERE id IN (SELECT e.id FROM employees e JOIN (SELECT department, AVG(salary) AS a FROM employees GROUP BY department) d ON d.department = e.department WHERE e.salary < d.a)",
      "explain": "Select the ids first so the averages do not shift while rows change.",
      "state": [
@@ -182,9 +182,13 @@
     },
     {
      "type": "write",
-     "prompt": "Cancel order 107 and put its items back in stock, in one transaction.",
+     "prompt": "Cancel order 107. Set its status to cancelled and add the quantities of its order lines back to the stock of those products. Save both changes together, in one transaction.",
      "solution": "BEGIN; UPDATE products SET stock = stock + (SELECT SUM(quantity) FROM order_items i WHERE i.order_id = 107 AND i.product_id = products.id) WHERE id IN (SELECT product_id FROM order_items WHERE order_id = 107); UPDATE orders SET status = 'cancelled' WHERE id = 107; COMMIT",
      "explain": "Two updates that must succeed together.",
+     "require": {
+      "pattern": "\\b(begin|savepoint)\\b",
+      "message": "Wrap the changes in BEGIN ... COMMIT."
+     },
      "state": [
       "products",
       "orders"
@@ -193,7 +197,7 @@
     },
     {
      "type": "fix",
-     "prompt": "This should return the customer_id of customers who ordered in both January and February 2025, but returns those who ordered in either. Fix it.",
+     "prompt": "This query should return the `customer_id` of customers who ordered in January 2025 and also in February 2025. It returns customers who ordered in either month. Fix it.",
      "starter": "SELECT customer_id FROM orders WHERE order_date LIKE '2025-01%' UNION SELECT customer_id FROM orders WHERE order_date LIKE '2025-02%'",
      "solution": "SELECT customer_id FROM orders WHERE order_date LIKE '2025-01%' INTERSECT SELECT customer_id FROM orders WHERE order_date LIKE '2025-02%'",
      "explain": "INTERSECT keeps only rows present in both results.",
@@ -224,14 +228,14 @@
    "questions": [
     {
      "type": "write",
-     "prompt": "For each customer with orders, return the name and the date and status of their latest order. If two orders share the latest date, take the higher order id.",
+     "prompt": "For each customer with orders, show the name, then the date and the status of their latest order. If two orders have the same latest date, use the one with the higher order id.",
      "solution": "SELECT c.name, o.order_date, o.status FROM customers c JOIN (SELECT *, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date DESC, id DESC) AS rn FROM orders) o ON o.customer_id = c.id AND o.rn = 1",
      "explain": "Top 1 per group with ROW_NUMBER.",
      "id": "pro-1"
     },
     {
      "type": "write",
-     "prompt": "Monthly revenue of non-cancelled orders with a running total: month (like 2025-01), revenue, running total. In month order.",
+     "prompt": "Revenue is quantity times unit_price on orders that are not cancelled. For each month (like 2025-01), show the month, its revenue, then the total revenue from the first month up to this one. Sort by month, oldest first.",
      "solution": "WITH m AS (SELECT strftime('%Y-%m', o.order_date) AS month, SUM(i.quantity * i.unit_price) AS revenue FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.status <> 'cancelled' GROUP BY month) SELECT month, revenue, SUM(revenue) OVER (ORDER BY month) FROM m ORDER BY month",
      "explain": "Aggregate per month, then a window over the months.",
      "ordered": true,
@@ -239,28 +243,28 @@
     },
     {
      "type": "write",
-     "prompt": "Return every employee below Marcus (id 2) or Priya (id 3) at any depth, with the id of which of the two they report up to. Columns: name, boss_id.",
+     "prompt": "Find everyone who works below Marcus (id 2) or Priya (id 3), directly or through other people. Show the employee name, then the id (2 or 3) of the one they are under. Call the columns name and boss_id.",
      "solution": "WITH RECURSIVE t(id, name, boss) AS (SELECT id, name, manager_id FROM employees WHERE manager_id IN (2, 3) UNION ALL SELECT e.id, e.name, t.boss FROM employees e JOIN t ON e.manager_id = t.id) SELECT name, boss FROM t",
      "explain": "Carry the root boss down the recursion.",
      "id": "pro-3"
     },
     {
      "type": "write",
-     "prompt": "Find customers who visited on at least 3 consecutive days at some point. Return each name once.",
+     "prompt": "Find the customers who visited on 3 or more days in a row at least once. Show each name once.",
      "solution": "WITH g AS (SELECT customer_id, julianday(visit_date) - ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY visit_date) AS grp FROM visits), runs AS (SELECT customer_id FROM g GROUP BY customer_id, grp HAVING COUNT(*) >= 3) SELECT name FROM customers WHERE id IN (SELECT customer_id FROM runs)",
      "explain": "Gaps and islands, then keep islands of length 3 or more.",
      "id": "pro-4"
     },
     {
      "type": "write",
-     "prompt": "For each category show the category, its revenue from non-cancelled orders and its percentage share of all such revenue, rounded to 1 decimal.",
+     "prompt": "Revenue is quantity times unit_price on orders that are not cancelled. For each product category, show the category, its revenue, then its share of all revenue in percent, rounded to 1 decimal.",
      "solution": "WITH r AS (SELECT p.category, SUM(i.quantity * i.unit_price) AS revenue FROM order_items i JOIN products p ON p.id = i.product_id JOIN orders o ON o.id = i.order_id WHERE o.status <> 'cancelled' GROUP BY p.category) SELECT category, revenue, ROUND(100.0 * revenue / SUM(revenue) OVER (), 1) FROM r",
      "explain": "An empty OVER () gives the grand total next to each row.",
      "id": "pro-5"
     },
     {
      "type": "write",
-     "prompt": "Create an index that lets this query search instead of scan:\nSELECT * FROM order_items WHERE product_id = 2 AND quantity > 1",
+     "prompt": "Create an index so that this query can search instead of scan:\nSELECT * FROM order_items WHERE product_id = 2 AND quantity > 1",
      "solution": "CREATE INDEX idx_items_product_qty ON order_items(product_id, quantity)",
      "explain": "Equality column first, then the range column.",
      "planQuery": "SELECT * FROM order_items WHERE product_id = 2 AND quantity > 1",
@@ -268,14 +272,14 @@
     },
     {
      "type": "write",
-     "prompt": "Return the second highest distinct salary in each department that has one: department, salary.",
+     "prompt": "In each department, find the second highest salary. Equal salaries count as one. Show `department`, then `salary`, one row per department. Leave out departments without a second salary.",
      "solution": "SELECT DISTINCT department, salary FROM (SELECT department, salary, DENSE_RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS r FROM employees) WHERE r = 2",
      "explain": "DENSE_RANK ranks distinct values without gaps.",
      "id": "pro-7"
     },
     {
      "type": "choice",
-     "prompt": "What does this return?",
+     "prompt": "This query returns one number. What is it?",
      "sql": "SELECT COUNT(*) FROM (SELECT SUM(salary) OVER (ORDER BY salary) AS s FROM employees WHERE salary = 95000) WHERE s = 95000",
      "options": [
       {
@@ -314,7 +318,7 @@
    "questions": [
     {
      "type": "write",
-     "prompt": "For each channel show the channel, its users, its users with a paid order and that share in percent (1 decimal). Highest share first; ties by channel A to Z.",
+     "prompt": "For each channel, show four columns: channel, number of users, number of users with a paid order, and the second as a percentage of the first (1 decimal). Highest percentage first. If two are equal, sort by channel, A to Z.",
      "dataset": "product",
      "solution": "SELECT u.channel, COUNT(DISTINCT u.id), COUNT(DISTINCT o.user_id), ROUND(100.0 * COUNT(DISTINCT o.user_id) / COUNT(DISTINCT u.id), 1) AS rate FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.channel ORDER BY rate DESC, u.channel",
      "ordered": true,
@@ -333,7 +337,7 @@
       },
       {
        "pattern": "^(?!.*round)",
-       "feedback": "Round the result as the task says."
+       "feedback": "Check the rounding. The task says how many decimals to keep."
       }
      ],
      "explain": "A LEFT JOIN keeps users who never paid; the status condition belongs in ON.",
@@ -341,7 +345,7 @@
     },
     {
      "type": "number",
-     "prompt": "What is the paid revenue per user of Spain and the UK taken together? Round to 2 decimals.",
+     "prompt": "Take the users from Spain and the UK as one group. Divide their total paid revenue by the number of those users. Round to 2 decimals.",
      "dataset": "product",
      "answer": 86.49,
      "tolerance": 0.005,
@@ -362,7 +366,7 @@
     },
     {
      "type": "write",
-     "prompt": "Delete the duplicate signups from `raw_signups`. Two rows are duplicates when their emails match ignoring case and surrounding spaces; keep the smallest id. Rows without an email stay.",
+     "prompt": "Delete the duplicate rows in `raw_signups`. Two rows are duplicates when their emails are equal after ignoring upper and lower case and spaces around the email. Keep the row with the smallest id. Keep all rows without an email.",
      "dataset": "product",
      "solution": "DELETE FROM raw_signups WHERE email IS NOT NULL AND id NOT IN (SELECT MIN(id) FROM raw_signups WHERE email IS NOT NULL GROUP BY LOWER(TRIM(email)))",
      "mistakes": [
@@ -383,7 +387,7 @@
     },
     {
      "type": "fix",
-     "prompt": "This should return the median total paid amount per buyer, but it computes the median of single orders. Fix it.",
+     "prompt": "This query should return the median of the total paid amount per buyer. It returns the median of single orders instead. Fix it.",
      "dataset": "product",
      "starter": "WITH r AS (SELECT amount, ROW_NUMBER() OVER (ORDER BY amount) AS rn, COUNT(*) OVER () AS n FROM orders WHERE status = 'paid') SELECT AVG(amount) FROM r WHERE rn IN ((n + 1) / 2, (n + 2) / 2)",
      "solution": "WITH s AS (SELECT SUM(amount) AS spend FROM orders WHERE status = 'paid' GROUP BY user_id), r AS (SELECT spend, ROW_NUMBER() OVER (ORDER BY spend) AS rn, COUNT(*) OVER () AS n FROM s) SELECT AVG(spend) FROM r WHERE rn IN ((n + 1) / 2, (n + 2) / 2)",
@@ -525,7 +529,7 @@
    "questions": [
     {
      "type": "write",
-     "prompt": "For each month from January to June 2025 show the month number as two digits (`01`) and revenue growth over the same month of 2024 in percent (1 decimal), in month order.",
+     "prompt": "For each month from January to June 2025, compare its revenue with the same month of 2024. Show the month number as two digits (like 01), then the growth in percent (1 decimal). Oldest month first.",
      "dataset": "product",
      "solution": "SELECT substr(n.month, 6), ROUND(100.0 * (n.revenue - p.revenue) / p.revenue, 1) FROM monthly_sales n JOIN monthly_sales p ON p.month = '2024' || substr(n.month, 5) WHERE n.month BETWEEN '2025-01' AND '2025-06' ORDER BY n.month",
      "ordered": true,
@@ -536,7 +540,7 @@
       },
       {
        "pattern": "^(?!.*round)",
-       "feedback": "Round the result as the task says."
+       "feedback": "Check the rounding. The task says how many decimals to keep."
       }
      ],
      "explain": "Joining the table to itself pairs each month with the same month a year earlier.",
@@ -599,7 +603,7 @@
     },
     {
      "type": "write",
-     "prompt": "For each device show: device, its share of all users and its share of all paid revenue, both in percent with 1 decimal. Sort by device A to Z.",
+     "prompt": "For each device, show the device, its share of all users, then its share of all paid revenue. Both shares are in percent with 1 decimal. Sort by device, A to Z.",
      "dataset": "product",
      "solution": "SELECT u.device, ROUND(100.0 * COUNT(DISTINCT u.id) / (SELECT COUNT(*) FROM users), 1), ROUND(100.0 * SUM(o.amount) / (SELECT SUM(amount) FROM orders WHERE status = 'paid'), 1) FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.device ORDER BY u.device",
      "ordered": true,
@@ -614,7 +618,7 @@
       },
       {
        "pattern": "^(?!.*round)",
-       "feedback": "Round the result as the task says."
+       "feedback": "Check the rounding. The task says how many decimals to keep."
       }
      ],
      "explain": "Desktop users are half the users but bring most of the revenue.",
@@ -649,7 +653,7 @@
     },
     {
      "type": "write",
-     "prompt": "Count, per device, the users who viewed, then added to cart, then reached checkout, each step on the same day as the one before or later. Show device and users, sorted by device A to Z.",
+     "prompt": "For each device, count the users who did all of this: viewed, then added to cart, then reached checkout. Each step must be on the same day as the step before it, or later. Show the device, then the number of users. Sort by device, A to Z.",
      "dataset": "product",
      "solution": "WITH f AS (SELECT user_id, MIN(CASE WHEN step = 'view' THEN event_date END) AS v, MIN(CASE WHEN step = 'cart' THEN event_date END) AS c, MIN(CASE WHEN step = 'checkout' THEN event_date END) AS k FROM events GROUP BY user_id) SELECT u.device, COUNT(*) FROM f JOIN users u ON u.id = f.user_id WHERE c >= v AND k >= c GROUP BY u.device ORDER BY u.device",
      "ordered": true,
@@ -699,7 +703,7 @@
     },
     {
      "type": "fix",
-     "prompt": "This should give the pooled month-1 retention of the January to May cohorts (1 decimal), but it returns 100. Fix it.",
+     "prompt": "This query should return one number for the January to May signups together: the percentage with a paid order in the month after signup (1 decimal). It returns 100. Fix it.",
      "dataset": "product",
      "starter": "SELECT ROUND(100.0 * COUNT(DISTINCT o.user_id) / COUNT(DISTINCT u.id), 1) FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' AND substr(o.order_date, 1, 7) = substr(date(u.signup_date, 'start of month', '+1 month'), 1, 7) WHERE u.signup_date < '2025-06-01'",
      "solution": "SELECT ROUND(100.0 * COUNT(DISTINCT o.user_id) / COUNT(DISTINCT u.id), 1) FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' AND substr(o.order_date, 1, 7) = substr(date(u.signup_date, 'start of month', '+1 month'), 1, 7) WHERE u.signup_date < '2025-06-01'",
@@ -734,7 +738,7 @@
    "questions": [
     {
      "type": "number",
-     "prompt": "Compute the z statistic for B against A in this test, with the pooled error √(p(1 − p)(1/nA + 1/nB)). Round to 2 decimals.",
+     "prompt": "Compute the z statistic of B against A in this test. Use the pooled error √(p(1 − p)(1/nA + 1/nB)), where p is the rate of both groups together. Round to 2 decimals.",
      "dataset": "product",
      "answer": 1.55,
      "tolerance": 0.006,
@@ -812,7 +816,7 @@
     },
     {
      "type": "write",
-     "prompt": "Check every test in `ab_summary` for a sample ratio mismatch against a planned 50/50 split. With group sizes a and b the statistic is (a − b)² / (a + b). Return the experiment and the statistic (1 decimal) for those above 10.83 (p < 0.001).",
+     "prompt": "Every test in `ab_summary` planned two equal groups. With group sizes a and b, compute (a − b)² / (a + b). Show the experiment name and this value (1 decimal) only for tests where it is above 10.83.",
      "dataset": "product",
      "solution": "SELECT a.experiment, ROUND(1.0 * (a.users - b.users) * (a.users - b.users) / (a.users + b.users), 1) FROM ab_summary a JOIN ab_summary b ON b.experiment = a.experiment AND a.variant = 'A' AND b.variant = 'B' WHERE 1.0 * (a.users - b.users) * (a.users - b.users) / (a.users + b.users) > 10.83",
      "mistakes": [
@@ -826,7 +830,7 @@
       },
       {
        "pattern": "^(?!.*round)",
-       "feedback": "Round the result as the task says."
+       "feedback": "Check the rounding. The task says how many decimals to keep."
       }
      ],
      "explain": "Only `new_checkout` fails: its results should not be trusted until the cause is found.",
@@ -834,7 +838,7 @@
     },
     {
      "type": "write",
-     "prompt": "How many buyers are “at risk”: at least 2 paid orders, and the last paid order more than 45 days before 2025-07-01?",
+     "prompt": "Count the buyers who are \"at risk\". Such a buyer has at least 2 paid orders, and their last paid order is more than 45 days before 2025-07-01. How many are there?",
      "dataset": "product",
      "solution": "SELECT COUNT(*) FROM (SELECT user_id FROM orders WHERE status = 'paid' GROUP BY user_id HAVING COUNT(*) >= 2 AND julianday('2025-07-01') - julianday(MAX(order_date)) > 45)",
      "mistakes": [
@@ -852,7 +856,7 @@
     },
     {
      "type": "fix",
-     "prompt": "This should show the return on ad spend per channel (2 decimals), highest first, but it is far too low. Fix it.",
+     "prompt": "This query should show paid revenue divided by ad spend (2 decimals) for each channel that has both, highest first. The values are far too low. Fix it.",
      "dataset": "product",
      "starter": "SELECT m.channel, ROUND(1.0 * SUM(o.amount) / SUM(m.spend), 2) AS roas FROM marketing m JOIN users u ON u.channel = m.channel JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY m.channel ORDER BY roas DESC",
      "solution": "SELECT s.channel, ROUND(1.0 * r.revenue / s.spend, 2) AS roas FROM (SELECT channel, SUM(spend) AS spend FROM marketing GROUP BY channel) s JOIN (SELECT u.channel, SUM(o.amount) AS revenue FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.channel) r ON r.channel = s.channel ORDER BY roas DESC",

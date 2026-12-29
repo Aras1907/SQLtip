@@ -22,6 +22,8 @@ data class Grade(
     val tip: String? = null,
     val actual: QueryResult? = null,
     val expected: QueryResult? = null,
+    /** The message explains the order, so no other tip is needed beside it. */
+    val ordering: Boolean = false,
 ) {
     val correct: Boolean get() = code == Code.CORRECT
 
@@ -83,14 +85,15 @@ class Grader(private val datasets: Map<String, Dataset>) {
         }
         val dataset = datasets.getValue(exercise.dataset)
         val base = attempt(exercise, sql, statements, dataset, null)
-        if (!base.correct) return base.copy(tip = tipFor(exercise, sql))
+        // A tip is about what the query returns, so it would only mislead when the query did not run.
+        if (!base.correct) return if (base.code in errorCodes || base.ordering) base else base.copy(tip = tipFor(exercise, sql))
         for (variant in dataset.variants) {
             val other = attempt(exercise, sql, statements, dataset, variant.id)
             if (!other.correct) {
                 return Grade(
                     Code.HARDCODED,
-                    "Right on the sample data, but wrong when the rows change. Do not hard-code values you read from the tables; let the query work them out.",
-                    tipFor(exercise, sql) ?: other.message,
+                    "Your answer is right on the sample data, but wrong when the rows change. Check NULL, ties, values that are exactly on a limit, and two rows with the same name. Do not type in values that you read from the tables. Result tables here show the changed data, not the tables in the schema.",
+                    if (other.ordering) other.message else tipFor(exercise, sql) ?: other.message,
                     other.actual, other.expected,
                 )
             }
@@ -119,7 +122,8 @@ class Grader(private val datasets: Map<String, Dataset>) {
                 val result = actual ?: return Grade(Code.NOT_A_QUERY, "Your statement returned no result. Write a SELECT query.")
                 if (result.truncated) return Grade(Code.ROW_LIMIT, "More than ${Database.MAX_ROWS} rows. ${if (joins) "Check your join conditions and recursion limit." else "Check your filter and recursion limit."}", actual = result)
                 val expected = Database(dataset, variant).use { it.run(exercise.solution)!! }
-                compare(exercise, sql, result, expected)
+                val compared = compare(exercise, sql, result, expected)
+                if (compared.correct || !exercise.ordered) compared else explainOrder(db, exercise, sql, compared)
             }
             val missing = exercise.require?.takeUnless { Regex(it.pattern, RegexOption.IGNORE_CASE).containsMatchIn(Sql.codeOnly(sql)) }
             return if (grade.correct && missing != null)
@@ -128,12 +132,42 @@ class Grader(private val datasets: Map<String, Dataset>) {
         }
     }
 
+    /**
+     * Rewords a wrong answer whose columns and filter are right, so that only the order or the rows kept by
+     * LIMIT and OFFSET are at fault. The code stays.
+     */
+    private fun explainOrder(db: Database, exercise: Exercise, sql: String, grade: Grade): Grade {
+        val actual = grade.actual ?: return grade
+        val expected = grade.expected ?: return grade
+        if (actual.columns.size != expected.columns.size) return grade
+        fun all(query: String): List<List<Any?>>? = Ordering.unlimited(query)?.let {
+            try {
+                db.run(it)?.takeUnless { r -> r.truncated }?.rows
+            } catch (e: SqlTimeout) {
+                null
+            } catch (e: SQLException) {
+                null
+            }
+        }
+        val wanted = all(exercise.solution) ?: return grade
+        val mine = all(sql)
+        if (mine != null && sameRows(mine, wanted)) {
+            Ordering.advice(sql, exercise.solution, expected)?.let { return grade.copy(message = it, ordering = true) }
+        }
+        // The rows are real ones, only not the ones that LIMIT and OFFSET should keep.
+        if (Ordering.limits(exercise.solution) && !sameRows(actual.rows, expected.rows) && subtract(actual.rows, wanted).isEmpty()) {
+            return grade.copy(message = "These rows are in the table, but they are not the ones asked for. Which rows LIMIT and OFFSET keep depends on the order: check ORDER BY first (which column leads, ASC or DESC, the tie-breaker), then the LIMIT and OFFSET numbers and any WHERE.", ordering = true)
+        }
+        return grade
+    }
+
     private fun gradeScript(exercise: Exercise, db: Database, dataset: Dataset, variant: String?): Grade {
         if (db.rollbackIfOpen()) return Grade(Code.TRANSACTION_OPEN, "Your transaction was never committed, so the changes are lost. Finish it with COMMIT.")
         Database(dataset, variant).use { reference ->
             Sql.split(exercise.solution).forEach { reference.run(it) }
             reference.rollbackIfOpen()
-            for (table in exercise.state) {
+            // The tables the task is about first, then the rest, which must be left as they were.
+            for (table in (exercise.state + if (exercise.state.isEmpty()) emptyList() else reference.tableNames()).distinct()) {
                 val query = "SELECT * FROM \"$table\""
                 if (table !in db.tableNames()) return Grade(Code.WRONG_STATE, "Table `$table` no longer exists.")
                 val got = db.run(query)!!
@@ -145,7 +179,7 @@ class Grader(private val datasets: Map<String, Dataset>) {
                     val lacking = subtract(want.rows, got.rows)
                     return Grade(
                         Code.WRONG_STATE,
-                        "`$table` ends up different from expected: ${extra.size} row(s) should not be there and ${lacking.size} are missing. Below: only the differing rows.",
+                        "`$table` ends up different from expected: ${extra.size} row(s) should not be there and ${lacking.size} ${if (lacking.size == 1) "is" else "are"} missing. Below: only the differing rows.",
                         actual = QueryResult(got.columns, extra), expected = QueryResult(want.columns, lacking),
                     )
                 }
@@ -172,8 +206,8 @@ class Grader(private val datasets: Map<String, Dataset>) {
             if (actual.columns.size != expected.columns.size) {
                 return wrong(Code.WRONG_COLUMN_COUNT, "Expected ${expected.columns.size} column(s) but got ${actual.columns.size}.")
             }
-            if ("group by" in solution && "group by" !in code && Regex("\\b(count|sum|avg|min|max|total) ?\\(").containsMatchIn(code)) {
-                return wrong(Code.MISSING_GROUP_BY, "You need one result per group, but there is no GROUP BY, so the aggregate collapses everything together.")
+            if (actual.rows.size < expected.rows.size && "group by" in solution && "group by" !in code && Regex("\\b(count|sum|avg|min|max|total) ?\\(").containsMatchIn(code)) {
+                return wrong(Code.MISSING_GROUP_BY, "You need one result per group, but there is no GROUP BY, so all rows are combined into one.")
             }
             val extra = subtract(actual.rows, expected.rows)
             val lacking = subtract(expected.rows, actual.rows)
@@ -186,7 +220,7 @@ class Grader(private val datasets: Map<String, Dataset>) {
                     wrong(Code.EXTRA_ROWS, "$counts Too many rows: your ${if (joins) "filter or join condition" else "filter"} lets through rows it should not.")
                 actual.rows.size < expected.rows.size ->
                     wrong(Code.MISSING_ROWS, "$counts Rows are missing: check for a filter that is too strict, ${if (joins) "an INNER JOIN that drops unmatched rows, " else ""}or NULLs.")
-                else -> wrong(Code.WRONG_VALUES, "Right number of rows, but ${extra.size} of them have different values. Check which columns you select and how they are calculated.")
+                else -> wrong(Code.WRONG_VALUES, "Right number of rows, but ${extra.size} of them ${if (extra.size == 1) "has" else "have"} different values. Check which columns you select, in which order, and how they are calculated.")
             }
         }
         if (exercise.ordered && !actual.rows.indices.all { sameRow(actual.rows[it], expected.rows[it]) }) {
@@ -208,6 +242,10 @@ class Grader(private val datasets: Map<String, Dataset>) {
 
     companion object {
         const val DEFAULT_TOLERANCE = 1e-7
+        private val errorCodes = setOf(
+            Code.SYNTAX_ERROR, Code.UNKNOWN_TABLE, Code.UNKNOWN_COLUMN, Code.AMBIGUOUS_COLUMN, Code.UNKNOWN_FUNCTION,
+            Code.MISUSED_AGGREGATE, Code.CONSTRAINT_VIOLATION, Code.SQL_ERROR, Code.TIMEOUT,
+        )
         private val otherCommands = setOf("insert", "update", "delete", "create", "drop", "alter", "replace", "begin", "commit", "rollback", "pragma", "explain", "attach")
 
         fun sameValue(a: Any?, b: Any?): Boolean = when {
@@ -234,5 +272,22 @@ class Grader(private val datasets: Map<String, Dataset>) {
         }
 
         fun sameRows(a: List<List<Any?>>, b: List<List<Any?>>): Boolean = a.size == b.size && subtract(a, b).isEmpty()
+
+        /** Where the answer sheet points: the first row of each result that the other one does not match, if any. */
+        fun firstDifference(actual: QueryResult, expected: QueryResult, ordered: Boolean): Pair<Int?, Int?> {
+            if (actual.columns.size != expected.columns.size) return null to null
+            val a = actual.rows
+            val e = expected.rows
+            if (ordered) {
+                var i = 0
+                while (i < a.size && i < e.size && sameRow(a[i], e[i])) i++
+                return i.takeIf { it < a.size } to i.takeIf { it < e.size }
+            }
+            fun first(rows: List<List<Any?>>, others: List<List<Any?>>): Int? {
+                val row = subtract(rows, others).firstOrNull() ?: return null
+                return rows.indexOfFirst { it === row }
+            }
+            return first(a, e) to first(e, a)
+        }
     }
 }

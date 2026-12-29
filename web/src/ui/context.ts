@@ -1,5 +1,5 @@
 /** State shared by the screens. */
-import type { ExamResult, ExamSession } from '../progress/exams';
+import type { Answer, ExamResult, ExamSession } from '../progress/exams';
 import { Repository, type KeyValueStore } from '../progress/repository';
 import { Runner } from '../engine/runner';
 import type { Grade } from '../engine/grader';
@@ -48,7 +48,9 @@ export const feedback = new Map<string, Grade>();
 /** Wrong checks per exercise screen, to decide when to offer the solution. */
 export const failures = new Map<string, number>();
 export const revealedInReview = new Set<string>();
-export const shown = { hint: new Set<string>(), solution: new Set<string>() };
+export const shown = { hint: new Set<string>() };
+/** What was checked last, for the answer sheet. */
+export const submitted = new Map<string, Answer>();
 
 export const app = {
   sandbox: null as SandboxOutput | null,
@@ -68,7 +70,7 @@ export function forgetLocalState() {
   feedback.clear();
   revealedInReview.clear();
   shown.hint.clear();
-  shown.solution.clear();
+  submitted.clear();
   clearDrafts('');
 }
 

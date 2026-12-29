@@ -10,19 +10,19 @@
  "exercises": [
   {
    "type": "blank",
-   "prompt": "Name a step that totals each order, then list totals over 200 (order_id, total).",
+   "prompt": "Fill the gap. The query first works out the total of each order under the name `totals`. Then it shows `order_id` and `total` for totals above 200.",
    "template": "___ totals AS (SELECT order_id, SUM(quantity * unit_price) AS total FROM order_items GROUP BY order_id) SELECT order_id, total FROM totals WHERE total > 200",
    "blanks": [
     "WITH"
    ],
    "solution": "WITH totals AS (SELECT order_id, SUM(quantity * unit_price) AS total FROM order_items GROUP BY order_id) SELECT order_id, total FROM totals WHERE total > 200",
-   "hint": "The keyword that starts a common table expression.",
+   "hint": "You need the keyword that starts a common table expression.",
    "explain": "A CTE can be filtered like a table, including on aggregated columns.",
    "id": "u10-1"
   },
   {
    "type": "write",
-   "prompt": "Return the numbers 1 to 10, one per row, in ascending order.",
+   "prompt": "Make the database produce the numbers 1 to 10, one per row, smallest first. Use a recursive CTE.",
    "solution": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 10) SELECT i FROM n ORDER BY i",
    "hint": "Start at 1 and add 1 while below 10.",
    "explain": "The anchor row is SELECT 1; the recursive part adds rows until the WHERE stops it.",
@@ -35,7 +35,7 @@
   },
   {
    "type": "fix",
-   "prompt": "This should count from 1 to 5 but never stops. Fix it.",
+   "prompt": "This query should return the numbers 1 to 5, but it never stops. Fix it.",
    "starter": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT i FROM n",
    "solution": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 5) SELECT i FROM n",
    "hint": "The recursive part needs a WHERE.",
@@ -44,7 +44,7 @@
   },
   {
    "type": "write",
-   "prompt": "Using a CTE of spending per customer (non-cancelled orders), show name and spent for customers who spent more than the average spender.",
+   "prompt": "First work out how much each customer spent on orders that are not cancelled (quantity times unit_price). Then show the name and the amount spent of the customers who spent more than the average of those amounts. Two customers can have the same name: treat them as two customers.",
    "solution": "WITH s AS (SELECT o.customer_id, SUM(i.quantity * i.unit_price) AS spent FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.status <> 'cancelled' GROUP BY o.customer_id) SELECT c.name, s.spent FROM s JOIN customers c ON c.id = s.customer_id WHERE s.spent > (SELECT AVG(spent) FROM s)",
    "hint": "Build the spending CTE once, then use it twice.",
    "explain": "A CTE can be referenced several times, here for rows and for the average.",
@@ -52,7 +52,7 @@
   },
   {
    "type": "write",
-   "prompt": "Starting from employee 1, list every employee's name with their depth in the hierarchy (employee 1 has depth 0).",
+   "prompt": "List employee 1 and everyone below employee 1, at any depth. Show the name, then the depth. Employee 1 has depth 0, their direct reports have depth 1, and so on. Use a recursive CTE.",
    "solution": "WITH RECURSIVE t(id, name, depth) AS (SELECT id, name, 0 FROM employees WHERE id = 1 UNION ALL SELECT e.id, e.name, t.depth + 1 FROM employees e JOIN t ON e.manager_id = t.id) SELECT name, depth FROM t",
    "hint": "Anchor on id 1, then join employees whose manager is already in the CTE.",
    "explain": "Each recursion step adds the next level of reports.",
@@ -64,7 +64,7 @@
   },
   {
    "type": "write",
-   "prompt": "List every date from 2025-03-01 to 2025-03-08 on which customer 1 did NOT visit (see visits).",
+   "prompt": "List every date from 2025-03-01 to 2025-03-08 (both included) on which customer 1 did not visit. Visits are in the table `visits`. Return one column with the dates.",
    "solution": "WITH RECURSIVE d(day) AS (SELECT '2025-03-01' UNION ALL SELECT date(day, '+1 day') FROM d WHERE day < '2025-03-08') SELECT day FROM d WHERE day NOT IN (SELECT visit_date FROM visits WHERE customer_id = 1)",
    "hint": "Generate the dates with date(day, '+1 day'), then exclude visited ones.",
    "explain": "A generated calendar lets you find what is missing from the data.",

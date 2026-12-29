@@ -12,7 +12,7 @@
  "exercises": [
   {
    "type": "write",
-   "prompt": "Show each step and the number of different users who reached it, in funnel order: view, cart, checkout, purchase.",
+   "prompt": "For each step, show the step, then the number of different users who reached it. Sort the steps in this order: view, cart, checkout, purchase.",
    "dataset": "product",
    "solution": "SELECT step, COUNT(DISTINCT user_id) AS users FROM events GROUP BY step ORDER BY CASE step WHEN 'view' THEN 1 WHEN 'cart' THEN 2 WHEN 'checkout' THEN 3 ELSE 4 END",
    "ordered": true,
@@ -28,7 +28,7 @@
   },
   {
    "type": "number",
-   "prompt": "What is the overall conversion: users who purchased as a percentage of users who viewed? Round to 1 decimal.",
+   "prompt": "What percentage of the users who viewed also purchased? Round to 1 decimal.",
    "dataset": "product",
    "answer": 45.9,
    "tolerance": 0.05,
@@ -55,7 +55,7 @@
   },
   {
    "type": "number",
-   "prompt": "In an ordered funnel, a cart counts only on the day of a view or later. What percentage of viewers then added to cart? Round to 1 decimal.",
+   "prompt": "Count an add to cart only if the same user viewed on that day or earlier. What percentage of the users who viewed then added to cart? Round to 1 decimal.",
    "dataset": "product",
    "answer": 70.4,
    "tolerance": 0.05,
@@ -78,7 +78,7 @@
   },
   {
    "type": "fix",
-   "prompt": "This should count the users who viewed and then (the same day or later) added to cart, but it counts everyone with a cart. Fix it.",
+   "prompt": "This query should count the users who viewed and then added to cart, on the same day or later. It counts every user with a cart. Fix it.",
    "dataset": "product",
    "starter": "SELECT COUNT(DISTINCT user_id) FROM events WHERE step = 'cart'",
    "solution": "SELECT COUNT(DISTINCT c.user_id) FROM events c WHERE c.step = 'cart' AND EXISTS (SELECT 1 FROM events v WHERE v.user_id = c.user_id AND v.step = 'view' AND v.event_date <= c.event_date)",
@@ -132,7 +132,7 @@
   },
   {
    "type": "write",
-   "prompt": "For each device show: device, viewers, purchasers and purchasers as a percentage of viewers (1 decimal), sorted by device A to Z.",
+   "prompt": "For each device, show four columns: device, users who viewed, users who purchased, and purchasers as a percentage of viewers (1 decimal). Sort by device, A to Z.",
    "dataset": "product",
    "solution": "SELECT u.device, COUNT(DISTINCT CASE WHEN e.step = 'view' THEN e.user_id END), COUNT(DISTINCT CASE WHEN e.step = 'purchase' THEN e.user_id END), ROUND(100.0 * COUNT(DISTINCT CASE WHEN e.step = 'purchase' THEN e.user_id END) / COUNT(DISTINCT CASE WHEN e.step = 'view' THEN e.user_id END), 1) FROM events e JOIN users u ON u.id = e.user_id GROUP BY u.device ORDER BY u.device",
    "ordered": true,
@@ -147,7 +147,7 @@
     },
     {
      "pattern": "^(?!.*round)",
-     "feedback": "Round the result as the task says."
+     "feedback": "Check the rounding. The task says how many decimals to keep."
     }
    ],
    "hint": "CASE inside COUNT(DISTINCT ...) picks the step.",

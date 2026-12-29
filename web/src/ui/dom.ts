@@ -43,7 +43,8 @@ export function codeBlock(sql: string) {
   );
 }
 
-export function resultTable(result: QueryResult, caption = 'Result table', maxRows = 50, showCaption = true) {
+/** With [mark] a first column points at that row. */
+export function resultTable(result: QueryResult, caption = 'Result table', maxRows = 50, showCaption = true, mark: number | null = null) {
   const shown = result.rows.slice(0, maxRows);
   const more = result.rows.length - shown.length;
   return h(
@@ -52,8 +53,14 @@ export function resultTable(result: QueryResult, caption = 'Result table', maxRo
     h('div', { class: 'scroll', tabindex: 0, role: 'group', 'aria-label': caption },
       h('table', {},
         h('caption', { class: showCaption ? '' : 'hidden' }, caption),
-        h('thead', {}, h('tr', {}, result.columns.map((c) => h('th', { scope: 'col' }, c)))),
-        h('tbody', {}, shown.map((r) => h('tr', {}, r.t.map((v) => h('td', {}, v))))),
+        h('thead', {}, h('tr', {},
+          mark === null ? null : h('th', { scope: 'col' }, h('span', { class: 'hidden' }, 'Differs')),
+          result.columns.map((c) => h('th', { scope: 'col' }, c)))),
+        h('tbody', {}, shown.map((r, row) => h('tr', { class: row === mark ? 'differs' : null },
+          mark === null ? null : h('td', {}, row === mark ? h('span', { role: 'img', 'aria-label': 'first row that differs' }, '≠') : ''),
+          r.t.map((v, i) =>
+            // NULL and empty text are marked, so neither looks like the other or like the word.
+            r.v[i] === null || r.v[i] === '' ? h('td', { class: 'null' }, v || '(empty)') : h('td', {}, v))))),
       ),
     ),
     !result.rows.length && h('p', { class: 'small' }, '(no rows)'),

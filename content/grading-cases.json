@@ -560,6 +560,155 @@
    "exercise": "a03-1",
    "sql": "SELECT 52",
    "code": "HARDCODED"
+  },
+  {
+   "id": "no-tip-when-it-did-not-run",
+   "exercise": "u09-2",
+   "sql": "UPDATE products SET prise = prise * 1.1",
+   "code": "UNKNOWN_COLUMN",
+   "tipless": true
+  },
+  {
+   "id": "group-by-advice-not-for-subqueries",
+   "exercise": "u05-5",
+   "sql": "SELECT c.name, (SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.id) FROM customers c",
+   "code": "EXTRA_ROWS",
+   "excludes": "GROUP BY, so"
+  },
+  {
+   "id": "column-order",
+   "exercise": "u01-1",
+   "sql": "SELECT price, name FROM products",
+   "code": "WRONG_VALUES",
+   "includes": "in which order"
+  },
+  {
+   "id": "edge-rows",
+   "exercise": "u02-1",
+   "sql": "SELECT name, price FROM products WHERE price >= 100",
+   "code": "HARDCODED",
+   "includes": "wrong when the rows change"
+  },
+  {
+   "id": "double-quoted-text",
+   "exercise": "u02-2",
+   "sql": "SELECT name FROM customers WHERE country IN (\"Portugal\", \"Turkey\")",
+   "code": "CORRECT"
+  },
+  {
+   "id": "collateral-damage",
+   "exercise": "u09-1",
+   "sql": "INSERT INTO products VALUES (50,'Webcam','Electronics',60,10); DELETE FROM signups",
+   "code": "WRONG_STATE",
+   "includes": "`signups`"
+  },
+  {
+   "id": "upsert-needs-insert",
+   "exercise": "u09-4",
+   "sql": "UPDATE signups SET email='new@example.com', signed_at='2025-02-01' WHERE id=1",
+   "code": "MISSING_TECHNIQUE"
+  },
+  {
+   "id": "order-name-first-desc",
+   "exercise": "u03-5",
+   "sql": "SELECT name, price FROM products order by name DESC, price ASC LIMIT 4 OFFSET 2",
+   "code": "WRONG_VALUES",
+   "includes": "You sort by name first, so price only matters when two rows have the same name.",
+   "excludes": "which columns you select",
+   "tipless": true
+  },
+  {
+   "id": "order-name-first",
+   "exercise": "u03-5",
+   "sql": "SELECT name, price FROM products ORDER BY name ASC, price ASC LIMIT 4 OFFSET 2",
+   "code": "WRONG_VALUES",
+   "includes": "You sort by name first, so price only matters when two rows have the same name.",
+   "excludes": "which columns you select",
+   "tipless": true
+  },
+  {
+   "id": "order-name-first-positions",
+   "exercise": "u03-5",
+   "sql": "SELECT p.name AS item, p.price cost FROM products p -- order by price\nORDER BY 1, cost LIMIT 4 OFFSET 2",
+   "code": "WRONG_VALUES",
+   "includes": "You sort by name first, so price only matters when two rows have the same name.",
+   "excludes": "which columns you select",
+   "tipless": true
+  },
+  {
+   "id": "order-direction",
+   "exercise": "u03-5",
+   "sql": "SELECT name, price FROM products ORDER BY price DESC, name LIMIT 4 OFFSET 2",
+   "code": "WRONG_VALUES",
+   "includes": "price should go from low to high: ASC.",
+   "excludes": "which columns you select",
+   "tipless": true
+  },
+  {
+   "id": "order-tie-missing",
+   "exercise": "u03-5",
+   "sql": "SELECT name, price FROM products ORDER BY price LIMIT 4 OFFSET 2",
+   "code": "WRONG_ORDER",
+   "includes": "Add name as the next column in ORDER BY, from A to Z: ASC.",
+   "excludes": "which columns you select",
+   "tipless": true
+  },
+  {
+   "id": "order-tie-direction",
+   "exercise": "u03-5",
+   "sql": "SELECT name, price FROM products ORDER BY price, name DESC LIMIT 4 OFFSET 2",
+   "code": "WRONG_ORDER",
+   "includes": "name should go from A to Z: ASC.",
+   "excludes": "which columns you select",
+   "tipless": true
+  },
+  {
+   "id": "order-none",
+   "exercise": "u03-5",
+   "sql": "SELECT name, price FROM products LIMIT 4 OFFSET 2",
+   "code": "WRONG_VALUES",
+   "includes": "There is no ORDER BY",
+   "excludes": "which columns you select",
+   "tipless": true
+  },
+  {
+   "id": "order-unreadable",
+   "exercise": "u03-5",
+   "sql": "SELECT name, price FROM products ORDER BY upper(name) LIMIT 4 OFFSET 2",
+   "code": "WRONG_VALUES",
+   "includes": "check ORDER BY first",
+   "excludes": "which columns you select",
+   "tipless": true
+  },
+  {
+   "id": "order-wrong-offset",
+   "exercise": "u03-5",
+   "sql": "SELECT name, price FROM products ORDER BY price, name LIMIT 4 OFFSET 3",
+   "code": "WRONG_VALUES",
+   "includes": "LIMIT and OFFSET",
+   "excludes": "which columns you select",
+   "tipless": true
+  },
+  {
+   "id": "order-not-before-columns",
+   "exercise": "u03-5",
+   "sql": "SELECT name, stock FROM products ORDER BY name LIMIT 4 OFFSET 2",
+   "code": "WRONG_VALUES",
+   "includes": "which columns you select"
+  },
+  {
+   "id": "order-not-before-where",
+   "exercise": "u03-6",
+   "sql": "SELECT id, order_date FROM orders ORDER BY order_date",
+   "code": "EXTRA_ROWS",
+   "includes": "Too many rows"
+  },
+  {
+   "id": "one-has",
+   "exercise": "u01-1",
+   "sql": "SELECT name, CASE WHEN id = 1 THEN 0 ELSE price END FROM products",
+   "code": "WRONG_VALUES",
+   "includes": "1 of them has different"
   }
  ],
  "charts": [

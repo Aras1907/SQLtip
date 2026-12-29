@@ -3,6 +3,7 @@ package com.sqltip.app
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -172,6 +173,23 @@ class MainFlowTest {
         rule.onNodeWithTag("map").assertIsDisplayed()
     }
 
+    @Test fun theAnswerSheetOpensFromAWrongAnswerAndTypingGoesOn() {
+        openUnit("u01")
+        submit("SELECT name FROM products")
+        press("Show answer (no XP)")
+        rule.waitUntil(15_000) { exists("Correct answer") && exists("Expected result") }
+        rule.onNodeWithTag("answer-sheet").assertExists()
+        rule.activityRule.scenario.recreate()
+        rule.waitUntil(15_000) { exists("Correct answer") }
+        click("Close")
+        rule.waitUntil(15_000) { tagged("answer-sheet").isEmpty() }
+        press("Try again")
+        submit("SELECT name, price FROM products")
+        waitFor("Correct")
+        assert(!exists("Show answer"))
+        assert(model().repository.progress.value.solved.getValue("u01-1").xp == 0)
+    }
+
     @Test fun bossFightFailAndPassAndLeaving() {
         val exam = model().content.exam("bronze")!!
         solve(exam.units.flatMap { id -> model().content.unit(id)!!.exercises.map { it.id } })
@@ -193,6 +211,8 @@ class MainFlowTest {
         waitFor("Not passed: 0%")
         waitFor("5 more right answer(s)")
         rule.onNodeWithContentDescription("Boss health 100%").assertExists()
+        // Every empty question has its sheet.
+        rule.waitUntil(30_000) { exam.questions.all { tagged("sheet-${it.id}").isNotEmpty() } }
         click("Retry")
         press("Start exam")
         rule.runOnUiThread {
@@ -309,5 +329,24 @@ class MainFlowTest {
         click("Reset progress")
         waitFor("cannot be undone")
         press("Cancel")
+    }
+
+    @Test fun theSchemaShowsEveryRow() {
+        rule.runOnUiThread { model().chooseTrack(Track.ANALYST) }
+        rule.waitForIdle()
+        openUnit("a01")
+        click("Schema")
+        rule.waitUntil(15_000) { tagged("schema").isNotEmpty() }
+        val schema = rule.onNodeWithTag("schema")
+        schema.performScrollToNode(hasTestTag("table-experiment"))
+        rule.onNodeWithTag("table-experiment").assertTextContains("First 50 of 400 rows", substring = true).performClick()
+        schema.performScrollToNode(hasText("Show all 400 rows"))
+        press("Show all 400 rows")
+        rule.waitUntil(15_000) { !exists("Show all 400 rows") }
+        schema.performScrollToNode(hasTestTag("row-experiment-399"))
+        rule.onNodeWithTag("row-experiment-399").assertIsDisplayed()
+        // The tables after the long one are still there.
+        schema.performScrollToNode(hasTestTag("table-users"))
+        rule.onNodeWithTag("table-users").assertIsDisplayed()
     }
 }

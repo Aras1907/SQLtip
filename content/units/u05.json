@@ -10,7 +10,7 @@
  "exercises": [
   {
    "type": "write",
-   "prompt": "Show each order id with the name of the customer who placed it.",
+   "prompt": "For every order, show the order `id`, then the name of the customer who placed it.",
    "solution": "SELECT o.id, c.name FROM orders o JOIN customers c ON c.id = o.customer_id",
    "hint": "Join orders to customers on customer_id.",
    "explain": "The ON clause pairs each order with its one customer.",
@@ -18,19 +18,19 @@
   },
   {
    "type": "blank",
-   "prompt": "Show product names and quantities for order 103.",
+   "prompt": "Fill the gap. The query must show the product name and the quantity for each line of order 103.",
    "template": "SELECT p.name, i.quantity FROM order_items i JOIN products p ___ p.id = i.product_id WHERE i.order_id = 103",
    "blanks": [
     "ON"
    ],
    "solution": "SELECT p.name, i.quantity FROM order_items i JOIN products p ON p.id = i.product_id WHERE i.order_id = 103",
-   "hint": "The keyword introducing the join condition.",
+   "hint": "You need the keyword that starts the join condition.",
    "explain": "ON states how rows of the two tables belong together.",
    "id": "u05-2"
   },
   {
    "type": "fix",
-   "prompt": "This should list each customer name with their order dates, but returns nonsense. Fix it.",
+   "prompt": "This query should show each customer's name next to the date of each of their orders. The rows it returns are wrong. Fix it.",
    "starter": "SELECT c.name, o.order_date FROM customers c JOIN orders o ON o.id = c.id",
    "solution": "SELECT c.name, o.order_date FROM customers c JOIN orders o ON o.customer_id = c.id",
    "hint": "Which column of orders refers to a customer?",
@@ -39,7 +39,7 @@
   },
   {
    "type": "write",
-   "prompt": "List the names of customers who ordered at least one Electronics product. Each name once.",
+   "prompt": "Show the names of customers who ordered at least one product in the Electronics category. Show each name once.",
    "solution": "SELECT DISTINCT c.name FROM customers c JOIN orders o ON o.customer_id = c.id JOIN order_items i ON i.order_id = o.id JOIN products p ON p.id = i.product_id WHERE p.category = 'Electronics'",
    "hint": "Chain customers, orders, order_items, products. Then DISTINCT.",
    "explain": "A chain of joins follows the keys; DISTINCT removes the repeats created by multiple items.",
@@ -53,7 +53,7 @@
   },
   {
    "type": "write",
-   "prompt": "For each customer who has orders, show their name and number of orders.",
+   "prompt": "For each customer who has at least one order, show the name, then the number of orders. Two customers can have the same name: treat them as two customers.",
    "solution": "SELECT c.name, COUNT(*) FROM customers c JOIN orders o ON o.customer_id = c.id GROUP BY c.id, c.name",
    "hint": "Join, then group by the customer.",
    "explain": "Grouping by the key keeps two customers with the same name apart.",
@@ -61,7 +61,7 @@
   },
   {
    "type": "write",
-   "prompt": "Show the total revenue (quantity times unit_price) per product category, ignoring cancelled orders. Columns: category, revenue. Highest revenue first.",
+   "prompt": "Show the revenue of each product category. Revenue is the sum of quantity times unit_price from `order_items`. Leave out cancelled orders. Return `category`, then a column called `revenue`. Put the highest revenue first.",
    "solution": "SELECT p.category, SUM(i.quantity * i.unit_price) AS revenue FROM order_items i JOIN products p ON p.id = i.product_id JOIN orders o ON o.id = i.order_id WHERE o.status <> 'cancelled' GROUP BY p.category ORDER BY revenue DESC",
    "hint": "You need order_items, products and orders.",
    "explain": "Filter the order status in WHERE, then group by category.",
@@ -73,7 +73,7 @@
      "feedback": "Use unit_price from order_items: that is what was actually charged."
     },
     {
-     "pattern": "^(?!.*cancelled)",
+     "pattern": "^(?!.*\\bstatus\\b)",
      "feedback": "Cancelled orders must be excluded."
     }
    ],

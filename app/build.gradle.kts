@@ -34,8 +34,8 @@ android {
         applicationId = "com.sqltip.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.3.0"
+        versionCode = 6
+        versionName = "1.3.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // Signing is opt-in: SQLTIP_KEYSTORE_PROPERTIES names a properties file kept outside the repository.
@@ -81,7 +81,7 @@ android {
         buildConfig = true
     }
     // Test data for graders; the app never reads it.
-    androidResources { ignoreAssetsPattern = "grading-cases.json:progress-cases.json" }
+    androidResources { ignoreAssetsPattern = "answer-cases.json:grading-cases.json:progress-cases.json" }
     sourceSets["main"].assets.srcDir(rootProject.file("content"))
     sourceSets["main"].jniLibs.srcDir(jniDir)
     packaging { resources.excludes += "org/sqlite/native/**" }

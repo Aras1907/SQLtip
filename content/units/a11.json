@@ -12,7 +12,7 @@
  "exercises": [
   {
    "type": "write",
-   "prompt": "For buyers with at least 4 paid orders show: user id, whole days from their last paid order to 2025-07-01, number of paid orders and total paid amount. Highest total first; ties by user id.",
+   "prompt": "Take the buyers with 4 or more paid orders. Show the user id, the whole days from their last paid order to 2025-07-01, the number of paid orders, then the total paid amount. Highest total first. If totals are equal, smaller user id first.",
    "dataset": "product",
    "solution": "SELECT user_id, CAST(julianday('2025-07-01') - julianday(MAX(order_date)) AS INTEGER), COUNT(*), SUM(amount) FROM orders WHERE status = 'paid' GROUP BY user_id HAVING COUNT(*) >= 4 ORDER BY SUM(amount) DESC, user_id",
    "ordered": true,
@@ -32,7 +32,7 @@
   },
   {
    "type": "write",
-   "prompt": "Cost to acquire a buyer: for each channel with marketing spend, show the channel and total spend divided by its users with a paid order (2 decimals).",
+   "prompt": "Show the cost per buyer of each channel that has marketing spend and at least one user with a paid order. Return the channel, then total spend divided by the number of those users, rounded to 2 decimals.",
    "dataset": "product",
    "solution": "SELECT s.channel, ROUND(1.0 * s.spend / b.buyers, 2) FROM (SELECT channel, SUM(spend) AS spend FROM marketing GROUP BY channel) s JOIN (SELECT u.channel, COUNT(DISTINCT o.user_id) AS buyers FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.channel) b ON b.channel = s.channel",
    "mistakes": [
@@ -46,7 +46,7 @@
     },
     {
      "pattern": "^(?!.*round)",
-     "feedback": "Round the result as the task says."
+     "feedback": "Check the rounding. The task says how many decimals to keep."
     }
    ],
    "hint": "Two subqueries, one row per channel each, then join.",

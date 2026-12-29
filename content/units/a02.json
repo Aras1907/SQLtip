@@ -12,7 +12,7 @@
  "exercises": [
   {
    "type": "write",
-   "prompt": "`raw_signups` spells countries in many ways. Show each country trimmed and in lower case with its number of rows, sorted by country A to Z.",
+   "prompt": "`raw_signups` spells countries in many ways. Clean each value: remove outer spaces and use lower case. Show the cleaned country, then its number of rows. Sort by country, A to Z.",
    "dataset": "product",
    "solution": "SELECT LOWER(TRIM(country)), COUNT(*) FROM raw_signups GROUP BY LOWER(TRIM(country)) ORDER BY 1",
    "ordered": true,
@@ -85,7 +85,7 @@
   },
   {
    "type": "fix",
-   "prompt": "This should give the average age of plausible users (13 to 100), rounded to 1 decimal. Fix it.",
+   "prompt": "This query should return the average of the ages from 13 to 100, rounded to 1 decimal. Missing ages must not count. It is wrong. Fix it.",
    "dataset": "product",
    "starter": "SELECT ROUND(AVG(COALESCE(age, 0)), 1) FROM raw_signups",
    "solution": "SELECT ROUND(AVG(age), 1) FROM raw_signups WHERE age BETWEEN 13 AND 100",
@@ -105,7 +105,7 @@
   },
   {
    "type": "write",
-   "prompt": "Store every email in `raw_signups` trimmed and in lower case. Do not change anything else.",
+   "prompt": "In `raw_signups`, change every email: remove the spaces around it and make it lower case. Do not change anything else.",
    "dataset": "product",
    "solution": "UPDATE raw_signups SET email = LOWER(TRIM(email))",
    "mistakes": [
@@ -127,7 +127,7 @@
   },
   {
    "type": "blank",
-   "prompt": "Signup dates are written as `2025-03-02` or, from one form, as day/month/year. Fill the gaps so every date becomes year-month-day.",
+   "prompt": "Fill the gaps so that every signup date is written as year-month-day, like 2025-03-02. Some dates are now written as day/month/year.",
    "dataset": "product",
    "template": "SELECT id, CASE WHEN signup_date LIKE '%/%/%' THEN substr(signup_date, ___, 4) || '-' || substr(signup_date, ___, 2) || '-' || substr(signup_date, 1, 2) ELSE signup_date END AS signup_day FROM raw_signups",
    "blanks": [

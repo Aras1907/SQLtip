@@ -192,7 +192,14 @@ private fun ExercisePage(
     val tries = progress.tries[exercise.id]
     val solved = exercise.id in progress.solved
     var hintShown by rememberSaveable(key) { mutableStateOf(false) }
-    var solutionShown by rememberSaveable(key) { mutableStateOf(false) }
+    var sheet by rememberSaveable(key) { mutableStateOf(false) }
+    // Seeing the answer gives up the XP, or in the review the chance to clear the mistake.
+    val showLabel = if (review || solved || tries?.revealed == true) "Show answer" else "Show answer (no XP)"
+    fun showAnswer() {
+        focus.clearFocus()
+        if (review) model.revealInReview(key) else model.reveal(exercise.id)
+        sheet = true
+    }
     val typing = input.focused != null || input.number?.focused == true
     LaunchedEffect(typing) { if (typing) dismissed = model.feedback[key] }
     val open = grade != null && grade !== dismissed
@@ -212,6 +219,8 @@ private fun ExercisePage(
                 FeedbackPanel(
                     exercise, grade!!, model.gained[key] ?: 0, model.combo,
                     button = if (grade.correct) "Continue" else "Try again",
+                    answer = if (grade.correct || grade.unanswered) null else showLabel,
+                    onAnswer = ::showAnswer,
                 ) { if (grade.correct) onContinue() else dismissed = grade }
             } else if (!cramped() && (!keyboard || input.focused == null)) {
                 // With the keyboard open the run button of the quick-insert row takes over.
@@ -232,8 +241,9 @@ private fun ExercisePage(
                     Text(if (solved || review) "Hint" else "Hint (-${Rules.HINT_COST} XP)")
                 }
             }
-            if (!solutionShown && (failures >= Rules.REVEAL_AFTER || tries?.revealed == true)) {
-                OutlinedButton(onClick = { solutionShown = true; dismissed = model.feedback[key]; if (review) model.revealInReview(key) else model.reveal(exercise.id) }) { Text("Show solution (no XP)") }
+            // The way back to the answer once the panel is gone, as after a restart.
+            if (!open && (failures >= Rules.REVEAL_AFTER || tries?.revealed == true || review && model.revealed(key))) {
+                OutlinedButton(onClick = ::showAnswer) { Text(showLabel) }
             }
             SchemaButton(model.content.dataset(exercise.dataset))
             if (grade != null && !open) TextButton(onClick = { focus.clearFocus(); dismissed = null }) { Text("Show feedback") }
@@ -244,12 +254,12 @@ private fun ExercisePage(
             else if (solved && !review && !open) TextButton(onClick = onContinue) { Text("Finish") }
         }
         if (hintShown) Text(rich("Hint: ${exercise.hint}"))
-        if (solutionShown) {
-            Text("Solution", style = MaterialTheme.typography.labelLarge)
-            Answered(exercise, exercise.answerText)
-            if (exercise.type == ExerciseType.number) Computation(exercise)
-            Text(rich(exercise.explain))
-            input.editor?.let { editor -> TextButton(onClick = { editor.set(exercise.solution) }) { Text("Copy into editor") } }
-        }
+    }
+    if (sheet) {
+        val checked = model.feedback[key]
+        AnswerDialog(
+            model, exercise, checked?.let { model.submitted[key] } ?: input.answer(), checked,
+            copy = input.editor?.let { editor -> { editor.set(exercise.solution); sheet = false } },
+        ) { sheet = false }
     }
 }
