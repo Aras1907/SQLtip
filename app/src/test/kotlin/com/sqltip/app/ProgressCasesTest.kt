@@ -34,7 +34,7 @@ private data class Expect(
 private data class RuleCase(val name: String, val progress: Progress, val today: Long, val expect: Expect, val from: Long = 0, val to: Long = 0)
 
 @Serializable
-private data class Step(val op: String, val id: String, val now: Long, val day: Long = 0, val percent: Int = 0)
+private data class Step(val op: String, val id: String, val now: Long, val day: Long = 0, val percent: Int = 0, val wrong: Int = 0, val hint: Boolean = false, val revealed: Boolean = false)
 
 @Serializable
 private data class ActionCase(val name: String, val steps: List<Step>, val expected: Progress)
@@ -83,6 +83,7 @@ class ProgressCasesTest {
                 "hint" -> Rules.recordHint(p, s.id, s.now)
                 "reveal" -> Rules.recordReveal(p, s.id, s.now)
                 "solved" -> Rules.recordSolved(p, exercise, s.now, s.day)
+                "replay" -> Rules.recordReplay(p, exercise, Rules.Attempt(s.wrong, s.hint, s.revealed), s.now, s.day)
                 "reviewCorrect" -> Rules.recordReviewCorrect(p, exercise, s.now, s.day)
                 "exam" -> Rules.recordExam(p, content.exam(s.id)!!, s.percent, s.now, s.day)
                 else -> error("unknown op ${s.op}")

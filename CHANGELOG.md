@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1
+
+- "Practise again" on a finished level now starts a new round with empty answers. A better result raises its stars and XP; a worse one changes nothing.
+
 ## 1.4.0
 
 - Power BI course, chosen with the course switch beside SQL and Analyst: 12 units and three exams (Power BI I, II and Pro, 80% to pass) on a new retail star schema. It unlocks on its own; XP, level, streak and daily review are shared. SQLtip is not affiliated with Microsoft.

@@ -76,6 +76,7 @@ describe('rules', () => {
       else if (s.op === 'hint') p = rules.recordHint(p, s.id, s.now);
       else if (s.op === 'reveal') p = rules.recordReveal(p, s.id, s.now);
       else if (s.op === 'solved') p = rules.recordSolved(p, e, s.now, s.day);
+      else if (s.op === 'replay') p = rules.recordReplay(p, e, { wrong: s.wrong ?? 0, hint: !!s.hint, revealed: !!s.revealed, solved: false }, s.now, s.day);
       else if (s.op === 'reviewCorrect') p = rules.recordReviewCorrect(p, e, s.now, s.day);
       else if (s.op === 'exam') p = rules.recordExam(p, exam(s.id)!, s.percent, s.now, s.day);
       else throw new Error(s.op);

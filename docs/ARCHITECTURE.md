@@ -67,7 +67,7 @@ A database is discarded after each attempt, so the next one starts clean.
 
 `Progress` holds only facts: solved exercises (with the XP earned and a mistake penalty), help used, mistakes, exam records, active days and reviewed items. XP, level, streak, stars, badges and medals are computed from it, so nothing can be counted twice.
 
-XP is fixed by the first solve: a hint costs 5, a revealed solution earns 0, and repeating earns nothing. A review earns 5 XP once per exercise. Each exam's XP is earned once.
+A hint costs 5 XP and a revealed solution earns 0. Opening a finished level starts a new round with empty answers; each exercise keeps the higher XP and the lower penalty of the two results, the same choice `merge` makes, so a worse round loses nothing and XP never exceeds the base. The round itself is screen state and is not synced. A review earns 5 XP once per exercise. Each exam's XP is earned once.
 
 `merge(a, b)` takes the union of the records and the better value of each field. A profile reset stores `resetAt`; a merge drops every record not newer than the latest reset, while newer work from either side survives. The function is tested for idempotence and commutativity. It is what account sync uses. The stored JSON carries a `version`.
 

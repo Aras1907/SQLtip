@@ -266,6 +266,33 @@ class MainFlowTest {
         rule.onNodeWithTag("node-u02").assertIsDisplayed()
     }
 
+    @Test fun aFinishedLevelCanBePlayedAgainForABetterResult() {
+        val unit = model().content.unit("u01")!!
+        rule.runOnUiThread {
+            val model = model()
+            model.repository.update { start -> unit.exercises.fold(start) { p, e -> Rules.recordWrong(p, e.id, 1, model.today()) } }
+        }
+        solve(unit.exercises.map { it.id })
+        fun stars() = Rules.stars(model().repository.progress.value, unit)
+        assert(stars() == 2)
+        openUnit("u01")
+        waitFor("New round")
+        unit.exercises.forEachIndexed { i, e ->
+            waitFor("${i + 1}/${unit.exercises.size}")
+            // The round survives the activity being recreated.
+            if (i == 2) rule.activityRule.scenario.recreate()
+            answerRight(e)
+            waitFor("Correct")
+            press("Continue")
+        }
+        waitFor("Level complete")
+        assert(stars() == 3)
+        press("Back to map")
+        openUnit("u01")
+        waitFor("New round")
+        assert(model().attempts.values.none { it.solved })
+    }
+
     @Test fun tabsAndBackReturnToTheMap() {
         tab("practice")
         rule.onNodeWithText("Daily review").assertIsDisplayed()

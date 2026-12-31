@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.sqltip.app.content.CourseUnit
 import com.sqltip.app.content.Exam
 import com.sqltip.app.content.Exercise
 import com.sqltip.app.content.ExerciseType
@@ -85,6 +86,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         private set
     private val combed = mutableSetOf<String>()
     private val revealedInReview = mutableSetOf<String>()
+    /** By exercise id: the new round of a finished level. Saved with the screen, never synced. */
+    val attempts = mutableStateMapOf<String, Rules.Attempt>().apply {
+        saved.get<HashMap<String, Rules.Attempt>>("attempts")?.let(::putAll)
+    }
 
     init {
         sync?.start()
@@ -107,8 +112,43 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             feedback.keys.removeAll { it.startsWith("review:") }
             failures.keys.removeAll { it.startsWith("review:") }
         }
+        if (route.startsWith("unit/")) content.unit(route.substringAfter('/'))?.let(::newRound)
         resetCombo()
         navigate(stack + route)
+    }
+
+    /** A finished level starts again with empty answers; an unfinished one carries on where it was. */
+    private fun newRound(unit: CourseUnit) {
+        val replay = Rules.complete(repository.progress.value, unit)
+        for (id in unit.exercises.map { it.id }) {
+            if (replay) {
+                val key = "unit:$id"
+                clearDrafts(key)
+                feedback.remove(key)
+                submitted.remove(key)
+                failures.remove(key)
+                gained.remove(key)
+                attempts[id] = Rules.Attempt()
+            } else attempts.remove(id)
+        }
+        saveAttempts()
+    }
+
+    private fun saveAttempts() {
+        saved["attempts"] = HashMap(attempts)
+    }
+
+    private fun forgetAttempts() {
+        attempts.clear()
+        saveAttempts()
+    }
+
+    /** Does nothing outside a new round, or once the exercise is solved in it. */
+    private fun attempt(id: String, change: (Rules.Attempt) -> Rules.Attempt) {
+        val old = attempts[id] ?: return
+        if (old.solved) return
+        attempts[id] = change(old)
+        saveAttempts()
     }
     fun replace(route: String) {
         resetCombo()
@@ -173,14 +213,17 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             if (!grade.unanswered) {
                 if (!grade.correct) resetCombo() else if (combed.add(key)) combo++
                 if (!grade.correct) failures[key] = (failures[key] ?: 0) + 1
+                val round = if (review) null else attempts[exercise.id]?.takeUnless { it.solved }
                 repository.update { p ->
                     when {
                         grade.correct && review && key in revealedInReview -> p
                         !grade.correct -> Rules.recordWrong(p, exercise.id, now(), today())
                         review -> Rules.recordReviewCorrect(p, exercise, now(), today())
+                        round != null -> Rules.recordReplay(p, exercise, round, now(), today())
                         else -> Rules.recordSolved(p, exercise, now(), today())
                     }
                 }
+                if (!review) attempt(exercise.id) { if (grade.correct) it.copy(solved = true) else it.copy(wrong = it.wrong + 1) }
             }
             gained[key] = Rules.xp(repository.progress.value) - before
             graded(grade)
@@ -214,10 +257,12 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     fun useHint(id: String) = repository.update {
+        attempt(id) { a -> a.copy(hint = true) }
         if (id in it.solved) it else Rules.recordHint(it, id, now())
     }
 
     fun reveal(id: String) = repository.update {
+        attempt(id) { a -> a.copy(revealed = true) }
         if (id in it.solved) it else Rules.recordReveal(it, id, now())
     }
 
@@ -373,6 +418,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         resetCombo()
         feedback.clear()
         revealedInReview.clear()
+        forgetAttempts()
         clearDrafts("")
         // Stay where the account is managed, but forget everything else behind it.
         val kept = stack.filter { it == "profile" || it.startsWith("login") }
@@ -387,6 +433,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         failures.clear()
         gained.clear()
         resetCombo()
+        forgetAttempts()
         clearDrafts("")
         home()
     }

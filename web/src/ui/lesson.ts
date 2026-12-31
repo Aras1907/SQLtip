@@ -4,7 +4,7 @@ import { get, has } from '../progress/progress';
 import * as rules from '../progress/rules';
 import { openAnswerSheet } from './answer';
 import { mascot } from './art';
-import { failures, feedback, now, repository, revealedInReview, runner, shown, submitted, today, type View } from './context';
+import { clearDrafts, failures, feedback, now, repository, revealedInReview, runner, shown, submitted, today, type View } from './context';
 import { codeBlock, fill, h, placeDock, resultTable, rich } from './dom';
 import { confetti, levelFigures, stars, twoPanes } from './game';
 import { tryIt } from './interactive';
@@ -52,6 +52,15 @@ function lesson(unit: Unit | null, list: Exercise[], start: number, review: bool
   const wasComplete = !!unit && rules.complete(repository.progress, unit);
   /** Right answers in a row in this lesson. Shown only, never stored. */
   let combo = 0;
+  /** A finished level starts a new round: empty answers, and the better result counts. */
+  const round = wasComplete ? new Map<string, rules.Attempt>(list.map((e) => [e.id, rules.freshAttempt])) : null;
+  if (round) {
+    for (const e of list) {
+      for (const map of [feedback, failures, shown.hint, submitted]) map.delete(`unit:${e.id}`);
+      clearDrafts(`unit:${e.id}`);
+    }
+  }
+  const done = (id: string) => (round ? round.get(id)!.solved : has(repository.progress.solved, id));
   const combed = new Set<string>();
   const count = (key: string, right: boolean) => {
     if (!right) { combo = 0; combed.clear(); } else if (!combed.has(key)) { combed.add(key); combo++; }
@@ -95,7 +104,8 @@ function lesson(unit: Unit | null, list: Exercise[], start: number, review: bool
       h('div', { class: 'centre stack' },
         mascot('celebrating', 'large'),
         heading,
-        stars(rules.stars(p, unit!), true),
+        stars(round ? rules.roundStars([...round.values()]) : rules.stars(p, unit!), true),
+        round && rules.roundStars([...round.values()]) < rules.stars(p, unit!) ? h('p', { class: 'small' }, `Your best stays ${rules.stars(p, unit!)} of 3 stars.`) : null,
         h('p', { class: 'earned-xp' }, `+${rules.unitXp(p, unit!)} XP in this level`),
         f.level > startLevel ? h('p', { class: 'level-up' }, `Level up! You are level ${f.level}, ${rules.rank(f.level)}.`) : null,
         h('p', { class: 'strong' }, `${f.streak}-day streak`)),
@@ -118,12 +128,11 @@ function lesson(unit: Unit | null, list: Exercise[], start: number, review: bool
   /** After a right answer: on to what is still open, or to the end of the level. */
   const onward = () => {
     if (!unit) return index < list.length - 1 ? go(index + 1) : location.assign('#/practice');
-    const p = repository.progress;
-    const done = rules.complete(p, unit);
-    if (done && !wasComplete) return complete();
     const order = [...list.keys()];
-    const open_ = [...order.slice(index + 1), ...order.slice(0, index)].find((i) => !has(p.solved, list[i].id));
-    if (!done && open_ !== undefined) return go(open_);
+    const open_ = [...order.slice(index + 1), ...order.slice(0, index)].find((i) => !done(list[i].id));
+    const all = list.every((e) => done(e.id));
+    if (all && (round || !wasComplete)) return complete();
+    if (!all && open_ !== undefined) return go(open_);
     if (index < list.length - 1) return go(index + 1);
     location.assign('#/');
   };
@@ -132,7 +141,7 @@ function lesson(unit: Unit | null, list: Exercise[], start: number, review: bool
     const exercise = list[index];
     leavePage();
     page = exercisePage({
-      unit, exercise, review, index, list, go, onward, count,
+      unit, exercise, review, index, list, go, onward, count, round, done,
       briefing: () => { briefing(true); el.querySelector<HTMLElement>('.begin')?.focus(); },
     });
     show(`${index + 1}/${list.length} · ${unit?.title ?? 'Daily review'}`, page.el);
@@ -146,6 +155,7 @@ function lesson(unit: Unit | null, list: Exercise[], start: number, review: bool
 function exercisePage(o: {
   unit: Unit | null; exercise: Exercise; review: boolean; index: number; list: Exercise[];
   go(i: number): void; onward(): void; briefing(): void; count(key: string, right: boolean): number;
+  round: Map<string, rules.Attempt> | null; done(id: string): boolean;
 }) {
   const { unit, exercise, review, index, list } = o;
   const key = `${review ? 'review' : 'unit'}:${exercise.id}`;
@@ -159,7 +169,13 @@ function exercisePage(o: {
 
   const segments = h('div', { class: 'segments', role: 'img' });
   const top = h('div', { class: 'lesson-top' }, segments, unit ? h('button', { class: 'quiet', onclick: o.briefing }, 'Briefing') : null);
-  const solvedNote = h('p', { class: 'small strong' }, 'Solved. Practising again earns no XP.');
+  const solvedNote = h('p', { class: 'small strong' });
+  const round = o.round;
+  const attempt = () => round?.get(exercise.id);
+  const change = (next: (a: rules.Attempt) => Partial<rules.Attempt>) => {
+    const a = attempt();
+    if (a && !a.solved) round!.set(exercise.id, { ...a, ...next(a) });
+  };
   const actions = h('div', { class: 'row' });
   const help = h('div', { class: 'stack' });
   const nav = h('div', { class: 'row end nav' });
@@ -191,7 +207,7 @@ function exercisePage(o: {
 
   /** Seeing the answer gives up the XP, or in the review the chance to clear the mistake. */
   function answerButton(look: string) {
-    const free = review || has(repository.progress.solved, exercise.id) || get(repository.progress.tries, exercise.id)?.revealed;
+    const free = review || o.done(exercise.id) || (attempt() ?? get(repository.progress.tries, exercise.id))?.revealed;
     return h('button', {
       type: 'button',
       class: look,
@@ -200,23 +216,25 @@ function exercisePage(o: {
         const answer = (grade && submitted.get(key)) || input.answer();
         if (review) revealedInReview.add(key);
         else if (!has(repository.progress.solved, exercise.id)) repository.update((x) => rules.recordReveal(x, exercise.id, now()));
+        change(() => ({ revealed: true }));
         openAnswerSheet(exercise, answer, grade, copyAnswer());
         // The label no longer warns; the button stays, so that focus returns to it.
         document.querySelectorAll('.show-answer').forEach((b) => (b.textContent = 'Show answer'));
       },
-    }, free ? 'Show answer' : 'Show answer (no XP)');
+    }, free ? 'Show answer' : round ? 'Show answer (costs stars)' : 'Show answer (no XP)');
   }
 
   function refresh() {
     const p = repository.progress;
-    const solved = has(p.solved, exercise.id);
-    const tries = get(p.tries, exercise.id);
+    const solved = review ? has(p.solved, exercise.id) : o.done(exercise.id);
+    const tries = attempt() ?? get(p.tries, exercise.id);
     const grade = feedback.get(key) ?? null;
     const panel = grade !== null && grade !== dismissed;
-    const done = list.map((e, i) => (review ? i < index : has(p.solved, e.id)));
+    const done = list.map((e, i) => (review ? i < index : o.done(e.id)));
     segments.setAttribute('aria-label', `Exercise ${index + 1} of ${list.length}, ${done.filter(Boolean).length} solved`);
     fill(segments, done.map((d, i) => h('span', { class: `${d ? 'done' : ''}${i === index ? ' here' : ''}` })));
-    solvedNote.hidden = !solved || review || (!!grade && correct(grade));
+    solvedNote.textContent = !round ? 'Solved. Practising again earns no XP.' : solved ? 'Solved in this round.' : 'New round: a better result replaces your old one.';
+    solvedNote.hidden = review || (!round && !solved) || (!!grade && correct(grade));
     const failed = Math.max(tries?.wrong ?? 0, failures.get(key) ?? 0);
 
     fill(actions,
@@ -224,10 +242,11 @@ function exercisePage(o: {
         class: 'outline',
         onclick: () => {
           shown.hint.add(key);
+        change(() => ({ hint: true }));
           if (!review && !has(repository.progress.solved, exercise.id)) repository.update((x) => rules.recordHint(x, exercise.id, now()));
           refresh();
         },
-      }, solved || review ? 'Hint' : `Hint (-${rules.HINT_COST} XP)`) : null,
+      }, round || solved || review ? 'Hint' : `Hint (-${rules.HINT_COST} XP)`) : null,
       // The way back to the answer once the panel is gone, as after a reload.
       !panel && (failed >= rules.REVEAL_AFTER || tries?.revealed || (review && revealedInReview.has(key))) ? answerButton('outline') : null,
       referenceButton(exercise),
@@ -279,8 +298,11 @@ function exercisePage(o: {
         if (correct(grade) && review && revealedInReview.has(key)) return p;
         if (!correct(grade)) return rules.recordWrong(p, exercise.id, now(), today());
         if (review) return rules.recordReviewCorrect(p, exercise, now(), today());
+        const a = attempt();
+        if (a && !a.solved) return rules.recordReplay(p, exercise, a, now(), today());
         return rules.recordSolved(p, exercise, now(), today());
       });
+      change((a) => (correct(grade) ? { solved: true } : { wrong: a.wrong + 1 }));
     }
     gained = levelFigures().xp - before;
     drawn = null;

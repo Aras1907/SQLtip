@@ -61,20 +61,22 @@ fun UnitScreen(model: AppViewModel, unit: CourseUnit) = Accented(chapterOf(model
         briefing -> Briefing(model, unit, begun) { briefing = false; begun = true }
         else -> {
             val exercise = unit.exercises[index]
-            val complete = Rules.complete(progress, unit)
+            val replay = exercise.id in model.attempts
+            fun done(id: String) = model.attempts[id]?.solved ?: (id in progress.solved)
             fun unsolved(from: Int) = (unit.exercises.indices.drop(from) + unit.exercises.indices.take(from))
-                .firstOrNull { unit.exercises[it].id !in progress.solved }
+                .firstOrNull { !done(unit.exercises[it].id) }
             ExercisePage(
                 model, "${index + 1}/${unit.exercises.size} · ${unit.title}", exercise, "unit:${exercise.id}", review = false,
-                segments = unit.exercises.map { it.id in progress.solved }, index = index,
+                segments = unit.exercises.map { done(it.id) }, index = index,
                 actions = { TextButton(onClick = { briefing = true }) { Text("Briefing") } },
                 onPrevious = if (index > 0) ({ index-- }) else null,
                 onNext = if (index < unit.exercises.lastIndex) ({ index++ }) else null,
                 onContinue = {
                     val open = unsolved(index + 1)
+                    val all = unit.exercises.all { done(it.id) }
                     when {
-                        complete && !wasComplete -> finished = true
-                        !complete && open != null -> index = open
+                        all && (replay || !wasComplete) -> finished = true
+                        !all && open != null -> index = open
                         index < unit.exercises.lastIndex -> index++
                         else -> model.back()
                     }
@@ -142,7 +144,11 @@ private fun LevelComplete(model: AppViewModel, unit: CourseUnit, startLevel: Int
                 Mascot(Mood.CELEBRATING, 96.dp)
                 Text("Level complete", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
                 Text(unit.title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-                Stars(Rules.stars(progress, unit), 52.dp, landing = true)
+                val best = Rules.stars(progress, unit)
+                val round = unit.exercises.mapNotNull { model.attempts[it.id] }
+                val stars = if (round.isEmpty()) best else Rules.roundStars(round)
+                Stars(stars, 52.dp, landing = true)
+                if (stars < best) Text("Your best stays $best of 3 stars.", style = MaterialTheme.typography.bodySmall)
                 Text("+${Rules.unitXp(progress, unit)} XP in this level", style = MaterialTheme.typography.titleLarge, color = LocalAccent.current.fill)
                 if (level > startLevel) Text(
                     "Level up! You are level $level, ${Rules.rank(level)}.", style = MaterialTheme.typography.titleMedium,
@@ -193,11 +199,17 @@ private fun ExercisePage(
     val focus = LocalFocusManager.current
     val view = LocalView.current
     val tries = progress.tries[exercise.id]
-    val solved = exercise.id in progress.solved
+    val attempt = if (review) null else model.attempts[exercise.id]
+    val solved = attempt?.solved ?: (exercise.id in progress.solved)
+    val revealed = attempt?.revealed ?: (tries?.revealed == true)
     var hintShown by rememberSaveable(key) { mutableStateOf(false) }
     var sheet by rememberSaveable(key) { mutableStateOf(false) }
     // Seeing the answer gives up the XP, or in the review the chance to clear the mistake.
-    val showLabel = if (review || solved || tries?.revealed == true) "Show answer" else "Show answer (no XP)"
+    val showLabel = when {
+        review || solved || revealed -> "Show answer"
+        attempt != null -> "Show answer (costs stars)"
+        else -> "Show answer (no XP)"
+    }
     fun showAnswer() {
         focus.clearFocus()
         if (review) model.revealInReview(key) else model.reveal(exercise.id)
@@ -234,18 +246,23 @@ private fun ExercisePage(
         },
     ) {
         Segments(segments, index)
-        if (solved && !review && grade?.correct != true) Text("Solved. Practising again earns no XP.", style = MaterialTheme.typography.labelLarge)
+        val note = when {
+            attempt == null -> "Solved. Practising again earns no XP.".takeIf { solved && !review }
+            solved -> "Solved in this round."
+            else -> "New round: a better result replaces your old one."
+        }
+        if (note != null && grade?.correct != true) Text(note, style = MaterialTheme.typography.labelLarge)
         Question(exercise, model.content.dataset(exercise.dataset), input, ::check)
 
-        val failures = maxOf(tries?.wrong ?: 0, model.failures[key] ?: 0)
+        val failures = maxOf(attempt?.wrong ?: tries?.wrong ?: 0, model.failures[key] ?: 0)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (exercise.hint.isNotEmpty() && !hintShown) {
                 OutlinedButton(onClick = { hintShown = true; if (!review) model.useHint(exercise.id) }) {
-                    Text(if (solved || review) "Hint" else "Hint (-${Rules.HINT_COST} XP)")
+                    Text(if (attempt != null || solved || review) "Hint" else "Hint (-${Rules.HINT_COST} XP)")
                 }
             }
             // The way back to the answer once the panel is gone, as after a restart.
-            if (!open && (failures >= Rules.REVEAL_AFTER || tries?.revealed == true || review && model.revealed(key))) {
+            if (!open && (failures >= Rules.REVEAL_AFTER || revealed || review && model.revealed(key))) {
                 OutlinedButton(onClick = ::showAnswer) { Text(showLabel) }
             }
             ReferenceButton(model.content.dataset(exercise.dataset), exercise)

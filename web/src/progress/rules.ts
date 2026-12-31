@@ -31,14 +31,28 @@ export function recordReveal(p: Progress, id: string, now: number): Progress {
   };
 }
 
-/** XP is fixed by the first solve; solving again earns nothing. */
+/** One exercise in a round of a level that was already finished. Kept while the lesson is open, never stored. */
+export interface Attempt { wrong: number; hint: boolean; revealed: boolean; solved: boolean }
+export const freshAttempt: Attempt = { wrong: 0, hint: false, revealed: false, solved: false };
+
+type Help = Pick<Attempt, 'wrong' | 'hint' | 'revealed'>;
+const earned = (e: Exercise, t: Help) => (t.revealed ? 0 : t.hint ? Math.max(0, baseXp(e.type) - HINT_COST) : baseXp(e.type));
+const penaltyOf = (t: Help) => t.wrong + (t.hint ? 1 : 0) + (t.revealed ? 3 : 0);
+
+/** The first solve. Solving again in the same round changes nothing; a new round goes through [recordReplay]. */
 export function recordSolved(p: Progress, e: Exercise, now: number, day: number): Progress {
   const active = { ...p, activeDays: withKey(p.activeDays, day, now) };
   if (has(p.solved, e.id)) return active;
   const t = get(p.tries, e.id) ?? emptyTries;
-  const xp = t.revealed ? 0 : t.hint ? Math.max(0, baseXp(e.type) - HINT_COST) : baseXp(e.type);
-  const penalty = t.wrong + (t.hint ? 1 : 0) + (t.revealed ? 3 : 0);
-  return { ...active, solved: withKey(active.solved, e.id, { xp, penalty, at: now }) };
+  return { ...active, solved: withKey(active.solved, e.id, { xp: earned(e, t), penalty: penaltyOf(t), at: now }) };
+}
+
+/** Solved again in a new round: the better result counts, as in [merge], so a worse round loses nothing. */
+export function recordReplay(p: Progress, e: Exercise, attempt: Attempt, now: number, day: number): Progress {
+  const old = get(p.solved, e.id);
+  if (!old) return recordSolved(p, e, now, day);
+  const best = { xp: Math.max(old.xp, earned(e, attempt)), penalty: Math.min(old.penalty, penaltyOf(attempt)), at: old.at };
+  return { ...p, solved: withKey(p.solved, e.id, best), activeDays: withKey(p.activeDays, day, now) };
 }
 
 export function recordReviewCorrect(p: Progress, e: Exercise, now: number, day: number): Progress {
@@ -118,9 +132,13 @@ export const complete = (p: Progress, u: Unit) => u.exercises.every((e) => has(p
 /** 0 until complete, then 1 to 3 depending on wrong tries and help used. */
 export function stars(p: Progress, u: Unit): number {
   if (!complete(p, u)) return 0;
-  const penalty = sum(u.exercises.map((e) => p.solved[e.id].penalty));
-  return penalty <= 1 ? 3 : penalty <= u.exercises.length ? 2 : 1;
+  return starsFor(sum(u.exercises.map((e) => p.solved[e.id].penalty)), u.exercises.length);
 }
+
+const starsFor = (penalty: number, size: number) => (penalty <= 1 ? 3 : penalty <= size ? 2 : 1);
+
+/** The stars of one finished round, whatever the best result is. */
+export const roundStars = (attempts: Attempt[]) => starsFor(sum(attempts.map(penaltyOf)), attempts.length);
 
 export const passed = (p: Progress, examId: string) => (get(p.exams, examId)?.passedAt ?? 0) > 0;
 

@@ -2389,6 +2389,116 @@
      "1": 12
     }
    }
+  },
+  {
+   "name": "a better new round replaces the result",
+   "steps": [
+    {
+     "op": "wrong",
+     "id": "u01-1",
+     "now": 1,
+     "day": 100
+    },
+    {
+     "op": "hint",
+     "id": "u01-1",
+     "now": 2,
+     "day": 100
+    },
+    {
+     "op": "solved",
+     "id": "u01-1",
+     "now": 3,
+     "day": 100
+    },
+    {
+     "op": "replay",
+     "id": "u01-1",
+     "now": 10,
+     "day": 101
+    }
+   ],
+   "expected": {
+    "solved": {
+     "u01-1": {
+      "xp": 20,
+      "penalty": 0,
+      "at": 3
+     }
+    },
+    "tries": {
+     "u01-1": {
+      "wrong": 1,
+      "hint": true,
+      "at": 2
+     }
+    },
+    "mistakes": {
+     "u01-1": {
+      "wrongAt": 1
+     }
+    },
+    "activeDays": {
+     "100": 3,
+     "101": 10
+    }
+   }
+  },
+  {
+   "name": "a worse new round keeps the result",
+   "steps": [
+    {
+     "op": "wrong",
+     "id": "u01-1",
+     "now": 1,
+     "day": 100
+    },
+    {
+     "op": "hint",
+     "id": "u01-1",
+     "now": 2,
+     "day": 100
+    },
+    {
+     "op": "solved",
+     "id": "u01-1",
+     "now": 3,
+     "day": 100
+    },
+    {
+     "op": "replay",
+     "id": "u01-1",
+     "now": 10,
+     "day": 101,
+     "wrong": 4,
+     "revealed": true
+    }
+   ],
+   "expected": {
+    "solved": {
+     "u01-1": {
+      "xp": 15,
+      "penalty": 2,
+      "at": 3
+     }
+    },
+    "tries": {
+     "u01-1": {
+      "wrong": 1,
+      "hint": true,
+      "at": 2
+     }
+    },
+    "mistakes": {
+     "u01-1": {
+      "wrongAt": 1
+     }
+    },
+    "activeDays": {
+     "100": 3,
+     "101": 10
+    }
+   }
   }
  ]
 }

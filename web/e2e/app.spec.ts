@@ -385,6 +385,34 @@ test('a combo counts right answers in a row and starts again after a mistake', a
   await expect(page.locator('.combo')).toHaveCount(0);
 });
 
+test('a finished level can be played again for a better result', async ({ page }) => {
+  const list = unit(1).exercises;
+  await page.goto('/');
+  await page.evaluate((ids) => localStorage.setItem('sqltip.progress', JSON.stringify({
+    version: 1, solved: Object.fromEntries(ids.map((id) => [id, { xp: 0, penalty: 3, at: 1 }])),
+  })), list.map((e: any) => e.id));
+  await page.reload();
+  await mapNode(page, 'u01').click();
+  await page.getByRole('link', { name: 'Practise again' }).click();
+  await expect(page.getByText('New round: a better result replaces your old one.')).toBeVisible();
+  for (const [i, exercise] of list.entries()) {
+    await expect(page.locator('#title')).toHaveText(`${i + 1}/${list.length} · ${unit(1).title}`);
+    await answer(page, exercise);
+    await check(page);
+    await next(page);
+  }
+  await expect(page.locator('#title')).toHaveText('Level complete');
+  const solved = Object.values((await stored(page)).solved) as { xp: number; penalty: number; at: number }[];
+  expect(solved.every((s) => s.xp > 0 && s.penalty === 0 && s.at === 1)).toBe(true);
+
+  // Another round starts empty again.
+  await page.getByRole('link', { name: 'Back to map' }).click();
+  await mapNode(page, 'u01').click();
+  await page.getByRole('link', { name: 'Practise again' }).click();
+  await expect(page.getByRole('img', { name: `Exercise 1 of ${list.length}, 0 solved` })).toBeVisible();
+  await expect(page.locator('input:checked')).toHaveCount(0);
+});
+
 test('quests follow the work of today', async ({ page }) => {
   await page.goto('/#/practice');
   const count = (id: string) => page.locator(`[data-quest="${id}"] .count`);

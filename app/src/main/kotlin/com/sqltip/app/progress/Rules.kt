@@ -51,18 +51,35 @@ object Rules {
             mistakes = p.mistakes + (id to (p.mistakes[id] ?: Mistaken()).copy(wrongAt = now)),
         )
 
-    /** XP is fixed by the first solve; solving again earns nothing. */
+    /** One exercise in a round of a level that was already finished. Kept while the lesson is open, never synced. */
+    data class Attempt(val wrong: Int = 0, val hint: Boolean = false, val revealed: Boolean = false, val solved: Boolean = false) : java.io.Serializable
+
+    private fun earned(exercise: Exercise, hint: Boolean, revealed: Boolean) = when {
+        revealed -> 0
+        hint -> maxOf(0, baseXp(exercise.type) - HINT_COST)
+        else -> baseXp(exercise.type)
+    }
+
+    private fun penaltyOf(wrong: Int, hint: Boolean, revealed: Boolean) = wrong + (if (hint) 1 else 0) + (if (revealed) 3 else 0)
+
+    /** The first solve. Solving again in the same round changes nothing; a new round goes through [recordReplay]. */
     fun recordSolved(p: Progress, exercise: Exercise, now: Long, day: Long): Progress {
         val active = p.copy(activeDays = p.activeDays + (day to now))
         if (exercise.id in p.solved) return active
         val t = p.tries[exercise.id] ?: Tries()
-        val xp = when {
-            t.revealed -> 0
-            t.hint -> maxOf(0, baseXp(exercise.type) - HINT_COST)
-            else -> baseXp(exercise.type)
-        }
-        val penalty = t.wrong + (if (t.hint) 1 else 0) + (if (t.revealed) 3 else 0)
-        return active.copy(solved = active.solved + (exercise.id to Solve(xp, penalty, now)))
+        val solve = Solve(earned(exercise, t.hint, t.revealed), penaltyOf(t.wrong, t.hint, t.revealed), now)
+        return active.copy(solved = active.solved + (exercise.id to solve))
+    }
+
+    /** Solved again in a new round: the better result counts, as in [merge], so a worse round loses nothing. */
+    fun recordReplay(p: Progress, exercise: Exercise, attempt: Attempt, now: Long, day: Long): Progress {
+        val old = p.solved[exercise.id] ?: return recordSolved(p, exercise, now, day)
+        val best = Solve(
+            maxOf(old.xp, earned(exercise, attempt.hint, attempt.revealed)),
+            minOf(old.penalty, penaltyOf(attempt.wrong, attempt.hint, attempt.revealed)),
+            old.at,
+        )
+        return p.copy(solved = p.solved + (exercise.id to best), activeDays = p.activeDays + (day to now))
     }
 
     fun recordReviewCorrect(p: Progress, exercise: Exercise, now: Long, day: Long): Progress {
@@ -131,13 +148,17 @@ object Rules {
     /** 0 until complete, then 1 to 3 depending on wrong tries and help used. */
     fun stars(p: Progress, unit: CourseUnit): Int {
         if (!complete(p, unit)) return 0
-        val penalty = unit.exercises.sumOf { p.solved.getValue(it.id).penalty }
-        return when {
-            penalty <= 1 -> 3
-            penalty <= unit.exercises.size -> 2
-            else -> 1
-        }
+        return starsFor(unit.exercises.sumOf { p.solved.getValue(it.id).penalty }, unit.exercises.size)
     }
+
+    private fun starsFor(penalty: Int, size: Int) = when {
+        penalty <= 1 -> 3
+        penalty <= size -> 2
+        else -> 1
+    }
+
+    /** The stars of one finished round, whatever the best result is. */
+    fun roundStars(attempts: List<Attempt>) = starsFor(attempts.sumOf { penaltyOf(it.wrong, it.hint, it.revealed) }, attempts.size)
 
     fun passed(p: Progress, examId: String) = p.exams[examId]?.passed == true
 

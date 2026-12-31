@@ -33,7 +33,7 @@ npm run test:e2e      # builds the site and drives it in headless Chromium
 
 The last two need the Firebase CLI on `PATH` with the Java version it requires, and `npx playwright install --only-shell chromium`.
 
-`test:e2e` serves the build through the hosting emulator with the headers from `firebase.json` (the policy additionally allows the local emulators) and fails on any console or policy error. It covers lessons and feedback, the tabs and the map, keyboard-only play, combo, level complete and level-up, quests, boss results, reduced motion, colour contrast, the sandbox timeout, the data analyst track, the Power BI track (data model, CSV links, a unit with all new types by keyboard, an exam, 320 to 2560 px in light and dark), exams, accounts and sync between two browser contexts, the login screen and header button, Google login against the Auth emulator's popup (cancelled, blocked, success, deletion), the layout from 320 to 2560 px, and takes screenshots at 320 px, 390 px and desktop width in light and dark into `web/e2e/output/screenshots/`.
+`test:e2e` serves the build through the hosting emulator with the headers from `firebase.json` (the policy additionally allows the local emulators) and fails on any console or policy error. It covers lessons and feedback, the tabs and the map, keyboard-only play, combo, level complete and level-up, replaying a finished level, quests, boss results, reduced motion, colour contrast, the sandbox timeout, the data analyst track, the Power BI track (data model, CSV links, a unit with all new types by keyboard, an exam, 320 to 2560 px in light and dark), exams, accounts and sync between two browser contexts, the login screen and header button, Google login against the Auth emulator's popup (cancelled, blocked, success, deletion), the layout from 320 to 2560 px, and takes screenshots at 320 px, 390 px and desktop width in light and dark into `web/e2e/output/screenshots/`.
 
 ## Device tests
 
@@ -41,7 +41,7 @@ The last two need the Firebase CLI on `PATH` with the Java version it requires, 
 ANDROID_SERIAL=<serial> ./gradlew connectedDebugAndroidTest -Psqltip.emulator=true
 ```
 
-`MainFlowTest` covers a wrong then right answer, combo, level complete and level-up, tabs, Back and close, a locked node, quests, a failed and a passed boss fight, reduced motion, a runaway query in the sandbox, activity recreation, the reset dialog, a number exercise and a chart of the analyst track, the login screen and the header button. It runs on the debug app (`com.sqltip.app.debug`), resets its progress and uninstalls it afterwards; an installed release is not touched.
+`MainFlowTest` covers a wrong then right answer, combo, level complete and level-up, replaying a finished level, tabs, Back and close, a locked node, quests, a failed and a passed boss fight, reduced motion, a runaway query in the sandbox, activity recreation, the reset dialog, a number exercise and a chart of the analyst track, the login screen and the header button. It runs on the debug app (`com.sqltip.app.debug`), resets its progress and uninstalls it afterwards; an installed release is not touched.
 
 ## Debug shortcuts
 
