@@ -46,7 +46,7 @@ const real = new Set(('ABS ADDCOLUMNS ALLEXCEPT ALLNOBLANKROW ALLSELECTED AND AP
   + 'WEEKNUM WINDOW XIRR XNPV YEAR YEARFRAC').split(' '));
 
 const naked = (name: string) => new DaxError('NAKED_COLUMN',
-  `\`${name}\` has many values here, and a measure must return one. Aggregate it, for example with \`SUM\`, \`MIN\` or \`COUNTROWS\`.`);
+  `\`${name}\` has many values here, and a measure must return one. Combine them into one, for example with \`SUM\`, \`MIN\` or \`COUNTROWS\`.`);
 const general = (message: string) => new DaxError('DAX_ERROR', message);
 
 export class Evaluator {
@@ -59,7 +59,7 @@ export class Evaluator {
   }
 
   private step(n = 1) {
-    if ((this.steps += n) > MAX_STEPS) throw new DaxError('TIMEOUT', 'Stopped: this measure does too much work. Look for an iterator inside another iterator over a large table.');
+    if ((this.steps += n) > MAX_STEPS) throw new DaxError('TIMEOUT', 'Stopped: this measure takes too long. Check for a function such as SUMX inside another one, both going through a large table.');
   }
 
   /** Reports unknown names anywhere in a measure, as DAX does before anything is calculated. */
@@ -199,7 +199,7 @@ export class Evaluator {
       return this.columnNamed(node.table, node.name);
     }
     if (node?.kind === 'name') throw general(`\`${fn}\` needs a column written with its table, as in \`Sales[Amount]\`.`);
-    const hint = fn === 'SUM' || fn === 'AVERAGE' ? ` To work row by row on an expression, use \`${fn}X\`.` : '';
+    const hint = fn === 'SUM' || fn === 'AVERAGE' ? ` To calculate row by row, use \`${fn}X\`.` : '';
     throw general(`\`${fn}\` needs one column, such as \`Sales[Amount]\`.${hint}`);
   }
 
@@ -218,7 +218,7 @@ export class Evaluator {
     const found = this.current(col, scope);
     if (found) return found.value;
     if (scope.rows.some((r) => r.table.base !== null && this.model.expanded(r.table.base).includes(col.t))) {
-      throw new DaxError('NAKED_COLUMN', `\`${this.model.title(col)}\` is in a related table. In a row context, reach it with \`RELATED(${this.model.title(col)})\`.`);
+      throw new DaxError('NAKED_COLUMN', `\`${this.model.title(col)}\` is in a related table. When you work row by row, get it with \`RELATED(${this.model.title(col)})\`.`);
     }
     throw naked(this.model.title(col));
   }
@@ -692,7 +692,7 @@ export class Evaluator {
           const row = this.model.related(table.base, table.rows[i], col.t);
           return row === undefined ? null : this.cell(col, row);
         }
-        throw general(`\`RELATED\` needs a row context on a table with a many-to-one relationship to \`${this.model.tables[col.t].name}\`, such as an iterator over \`Sales\`.`);
+        throw general(`\`RELATED\` needs to work row by row on a table that has a many-to-one relationship to \`${this.model.tables[col.t].name}\`, for example inside SUMX over \`Sales\`.`);
       }
       case 'CALCULATE': {
         if (!args[0]) throw general('`CALCULATE` is written `CALCULATE(expression, filter, ...)`.');

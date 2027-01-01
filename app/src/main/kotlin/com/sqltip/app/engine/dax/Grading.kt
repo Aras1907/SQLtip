@@ -61,7 +61,7 @@ object DaxGrading {
             }
             val values = actual.rows.map { it.value } + actual.total
             if (slashed && values.any { it is Double && !it.isFinite() }) return grade(Code.NEEDS_DIVIDE, divide)
-            if (exercise.rows.isEmpty()) return grade(Code.WRONG_VALUES, "That is not the expected value. Check what you aggregate and which filters apply.")
+            if (exercise.rows.isEmpty()) return grade(Code.WRONG_VALUES, "That is not the right value. Check what you add up or count, and which filters are active.")
             if (actual.rows.size > 1 && actual.rows.all { sameValue(it.value, actual.rows[0].value) } &&
                 !expected.rows.all { sameValue(it.value, expected.rows.firstOrNull()?.value) }
             ) {
@@ -71,11 +71,11 @@ object DaxGrading {
             val wanted = expected.rows.map { it.label }.toSet()
             val lacking = expected.rows.count { it.label !in labels }
             val extra = actual.rows.count { it.label !in wanted }
-            if (lacking > 0) return grade(Code.MISSING_ROWS, "$lacking row(s) are missing: your measure is BLANK where it should have a value. A filter is probably too narrow, or looks at the wrong period.")
+            if (lacking > 0) return grade(Code.MISSING_ROWS, "$lacking row(s) are missing: your measure is BLANK where it should have a value. Your filter may remove too much, or use the wrong time period.")
             if (extra > 0) return grade(Code.EXTRA_ROWS, "$extra row(s) should not be there: your measure has a value where it should be BLANK.")
-            if (totalRight) return grade(Code.WRONG_ROWS, "The total is right, but the rows are not. Look at what the filter of a single row does to your calculation.")
+            if (totalRight) return grade(Code.WRONG_ROWS, "The total is right, but the rows are not. Check how the filter of one row changes your calculation.")
             if (rowsRight) return grade(Code.WRONG_TOTAL, "The rows are right, but the total is not. A total is not the sum of the rows: it is your measure worked out again without the row filter.")
-            return grade(Code.WRONG_VALUES, "The values are not the expected ones. Compare one row with the expected result, then check what you aggregate and which filters apply.")
+            return grade(Code.WRONG_VALUES, "Some values are wrong. Compare one row with the expected result. Then check what you add up or count, and which filters are active.")
         }
         return try {
             val base = compareOn(models[0])
@@ -89,7 +89,7 @@ object DaxGrading {
                 if (other.code != Code.CORRECT) {
                     return Grade(
                         Code.HARDCODED,
-                        "Right on the sample data, but wrong when the rows change. Do not hard-code values you read from the tables; let the measure work them out.",
+                        "Right on the sample data, but wrong when the rows change. Do not type values that you read from the tables. Let the measure calculate them.",
                         tip(exercise, source) ?: other.message, other.actual, other.expected,
                     )
                 }

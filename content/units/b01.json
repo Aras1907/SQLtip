@@ -32,7 +32,7 @@
     }
    ],
    "hint": "One of the three views looks like a grid of data.",
-   "explain": "Table view lists the rows of each table after loading.",
+   "explain": "After data is loaded, Table view shows the rows of each table.",
    "id": "b01-1"
   },
   {
@@ -59,7 +59,7 @@
     }
    ],
    "hint": "Think of a diagram.",
-   "explain": "Model view shows the diagram of tables and relationships.",
+   "explain": "Model view shows a diagram of the tables and how they are connected.",
    "id": "b01-2"
   },
   {
@@ -101,7 +101,7 @@
     0
    ],
    "hint": "Data first, sharing last.",
-   "explain": "Connect, shape, load, model, visualise, publish.",
+   "explain": "The order is: connect to the data, clean it, load it, build the model, make the visuals, publish.",
    "id": "b01-3"
   },
   {
@@ -172,7 +172,7 @@
     ]
    ],
    "hint": "Build, share, read: three different places.",
-   "explain": "Desktop builds, the service shares, the mobile app reads.",
+   "explain": "You build in Desktop, share through the service, and read on the phone with the mobile app.",
    "id": "b01-4"
   },
   {
@@ -199,7 +199,7 @@
     }
    ],
    "hint": "Think about where the report goes.",
-   "explain": "Publishing moves your work from Desktop to the service.",
+   "explain": "Publish copies your work from Desktop to the Power BI service.",
    "id": "b01-5"
   }
  ],

@@ -3,51 +3,51 @@
  "id": "u04",
  "title": "Aggregates and groups",
  "card": {
-  "text": "COUNT, SUM, AVG, MIN and MAX turn many rows into one. GROUP BY gives one result per group. WHERE filters rows before grouping; HAVING filters the groups afterwards.",
+  "text": "COUNT, SUM, AVG, MIN and MAX turn many rows into one value. GROUP BY gives one result for each group, for example one per category. WHERE removes rows before the groups are made. HAVING removes whole groups afterwards.",
   "example": "SELECT category, COUNT(*), AVG(price)\nFROM products\nGROUP BY category\nHAVING COUNT(*) > 1;",
   "note": "COUNT(*) counts rows; COUNT(column) skips NULLs. Integer / integer truncates in SQLite."
  },
  "exercises": [
   {
    "type": "write",
-   "prompt": "Return one row with two numbers: first the number of all customers, then the number of customers who have an email.",
+   "prompt": "Use the table `customers`. Show one row with two numbers: first, how many customers there are; second, how many of them have an email address.",
    "solution": "SELECT COUNT(*), COUNT(email) FROM customers",
-   "hint": "COUNT of a column ignores NULL.",
-   "explain": "COUNT(*) counts every row, COUNT(email) only rows with a value.",
+   "hint": "COUNT of a column does not count empty (NULL) values.",
+   "explain": "COUNT(*) counts all rows. COUNT(email) counts only the rows that have an email.",
    "id": "u04-1"
   },
   {
    "type": "write",
-   "prompt": "For each product category, show the category and how many products it has.",
+   "prompt": "Use the table `products`. Show each category once, and next to it the number of products in that category.",
    "solution": "SELECT category, COUNT(*) FROM products GROUP BY category",
-   "hint": "GROUP BY the column you want one row for.",
-   "explain": "Each distinct category becomes one group.",
+   "hint": "Use GROUP BY on the column that should have one row per value.",
+   "explain": "GROUP BY makes one group for each different category, and COUNT counts the rows in it.",
    "id": "u04-2"
   },
   {
    "type": "blank",
-   "prompt": "Fill the gap. The query must show only the departments whose average salary is above 90000, with that average.",
+   "prompt": "Type the missing word in the gap. The finished query shows each department whose average salary is more than 90000, together with that average.",
    "template": "SELECT department, AVG(salary) FROM employees GROUP BY department ___ AVG(salary) > 90000",
    "blanks": [
     "HAVING"
    ],
    "solution": "SELECT department, AVG(salary) FROM employees GROUP BY department HAVING AVG(salary) > 90000",
-   "hint": "WHERE cannot see aggregates.",
-   "explain": "HAVING filters groups after aggregation.",
+   "hint": "WHERE cannot filter on an average. Another keyword filters groups.",
+   "explain": "HAVING filters the groups after the averages have been calculated.",
    "id": "u04-3"
   },
   {
    "type": "fix",
-   "prompt": "This query should show each `customer_id` and how many shipped orders that customer has. It fails. Fix it.",
+   "prompt": "This query should show each `customer_id` and the number of shipped orders of that customer. It gives an error. Correct the query.",
    "starter": "SELECT customer_id, COUNT(*) FROM orders WHERE COUNT(*) > 0 AND status = 'shipped'",
    "solution": "SELECT customer_id, COUNT(*) FROM orders WHERE status = 'shipped' GROUP BY customer_id",
-   "hint": "An aggregate cannot be used in WHERE, and you need one row per customer.",
-   "explain": "Filter rows in WHERE, then GROUP BY customer_id.",
+   "hint": "COUNT cannot be used inside WHERE. You also need one row for each customer.",
+   "explain": "First keep the rows you need with WHERE. Then make one group per customer with GROUP BY customer_id.",
    "id": "u04-4"
   },
   {
    "type": "choice",
-   "prompt": "This query returns one row with two numbers. What are they, first and second?",
+   "prompt": "This query returns one row with two numbers. Which two numbers are they, in order?",
    "sql": "SELECT COUNT(city), COUNT(DISTINCT city) FROM customers",
    "options": [
     {
@@ -64,16 +64,16 @@
      "why": "DISTINCT counts repeated cities once."
     }
    ],
-   "explain": "Aggregates ignore NULLs.",
+   "explain": "COUNT, SUM, AVG, MIN and MAX skip NULL values.",
    "verify": "rows",
    "id": "u04-5"
   },
   {
    "type": "write",
-   "prompt": "For each order in `order_items`, the total is the sum of quantity times unit_price. Show `order_id`, then that total in a column called `total`. Keep only totals above 100. Put the largest total first.",
+   "prompt": "Use the table `order_items`. The total of one order is: quantity × unit_price, added up over all rows of that order.\nShow `order_id` and the total (call it `total`). Show only orders with a total above 100, largest total first.",
    "solution": "SELECT order_id, SUM(quantity * unit_price) AS total FROM order_items GROUP BY order_id HAVING SUM(quantity * unit_price) > 100 ORDER BY total DESC",
-   "hint": "SUM an expression, GROUP BY order_id, filter with HAVING.",
-   "explain": "The expression is computed per row, then summed per group.",
+   "hint": "Add up with SUM, group by order_id, then filter the groups with HAVING.",
+   "explain": "First quantity × price is calculated on each row. Then SUM adds these results for each order.",
    "ordered": true,
    "checkNames": true,
    "id": "u04-6"

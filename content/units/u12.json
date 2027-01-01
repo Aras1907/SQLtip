@@ -3,17 +3,17 @@
  "id": "u12",
  "title": "Performance and pro patterns",
  "card": {
-  "text": "An index lets the database jump to rows instead of scanning. Filters must leave the column bare to use it (sargable). EXPLAIN QUERY PLAN shows SCAN or SEARCH. Window functions solve top-N per group, gaps and islands, and deduplication.",
+  "text": "An index helps the database find rows without reading the whole table. It can be used only if the condition compares the column itself, not a calculation on it. EXPLAIN QUERY PLAN shows SCAN (reads everything) or SEARCH (uses an index). Window functions can find the top rows of each group, runs of days in a row, and duplicates.",
   "example": "CREATE INDEX idx_orders_customer\nON orders(customer_id);\nEXPLAIN QUERY PLAN\nSELECT * FROM orders WHERE customer_id = 1;",
   "note": "LIKE and functions on a column often prevent index use."
  },
  "exercises": [
   {
    "type": "write",
-   "prompt": "Create an index so that this query can search instead of scan:\nSELECT * FROM orders WHERE status = 'paid' AND order_date >= '2025-02-01'",
+   "prompt": "Create an index that lets this query look rows up directly, without reading the whole table:\nSELECT * FROM orders WHERE status = 'paid' AND order_date >= '2025-02-01'",
    "solution": "CREATE INDEX idx_orders_status_date ON orders(status, order_date)",
-   "hint": "Put the equality column first, then the range column.",
-   "explain": "A composite index serves the equality first and then the range within it.",
+   "hint": "Put the column tested with = first, and the column tested with >= second.",
+   "explain": "An index on two columns first jumps to the status, then reads only the dates in the range you asked for.",
    "planQuery": "SELECT * FROM orders WHERE status = 'paid' AND order_date >= '2025-02-01'",
    "id": "u12-1"
   },
@@ -35,16 +35,16 @@
      "why": "Again a function hides the column from the index."
     }
    ],
-   "explain": "Keep indexed columns bare: that is sargability.",
+   "explain": "The database can use an index only when the column stands alone, with no function or calculation on it.",
    "id": "u12-2"
   },
   {
    "type": "fix",
-   "prompt": "This query returns the ids of orders from March 2025, but it cannot use an index on `order_date`. Rewrite it: compare `order_date` with a start date and an end date.",
+   "prompt": "This query returns the ids of the orders from March 2025. The way it is written, the database cannot use the index on `order_date`. Rewrite it so that `order_date` is compared directly with a start date and an end date.",
    "starter": "SELECT id FROM orders WHERE strftime('%Y-%m', order_date) = '2025-03'",
    "solution": "SELECT id FROM orders WHERE order_date >= '2025-03-01' AND order_date < '2025-04-01'",
-   "hint": "Compare order_date itself with two bounds.",
-   "explain": "A half-open range is sargable and also handles times correctly.",
+   "hint": "Do not put a function around order_date.",
+   "explain": "Writing \"from the start date, and before the next month\" lets the database use the index. It also works if the values include a time.",
    "require": {
     "pattern": "^(?!.*(\\b(strftime|substr|substring|date|datetime|julianday|unixepoch|lower|upper|trim|ltrim|rtrim|replace|length|instr|cast|coalesce|ifnull|concat|format|printf) ?\\([^()]*order_date|\\b(like|glob)\\b|order_date\\W? ?\\|\\|)).*$",
     "message": "Keep order_date bare: no functions, LIKE or GLOB on it, only compare it with two dates."
@@ -53,18 +53,18 @@
   },
   {
    "type": "write",
-   "prompt": "Find the 2 highest paid employees in each department. If salaries are equal, the name that comes first from A to Z wins. Show `department`, `name`, then `salary`.",
+   "prompt": "In each department, find the 2 employees with the highest salary. If two salaries are equal, the name that comes first from A to Z wins.\nColumns: `department`, `name`, `salary`.",
    "solution": "SELECT department, name, salary FROM (SELECT department, name, salary, ROW_NUMBER() OVER (PARTITION BY department ORDER BY salary DESC, name) AS rn FROM employees) WHERE rn <= 2",
-   "hint": "Number rows within each department, then keep numbers up to 2.",
-   "explain": "Top-N per group: ROW_NUMBER in a subquery, filter outside.",
+   "hint": "Number the employees inside each department, then keep numbers 1 and 2.",
+   "explain": "To get the top rows of each group, number the rows with ROW_NUMBER in an inner query, then filter on that number outside.",
    "id": "u12-4"
   },
   {
    "type": "write",
-   "prompt": "Some emails appear more than once in `signups`. For each email, keep only the row with the smallest id and delete the others.",
+   "prompt": "In `signups`, some emails are there more than once. For each email, keep the row with the smallest id and delete the other rows.",
    "solution": "DELETE FROM signups WHERE id NOT IN (SELECT MIN(id) FROM signups GROUP BY email)",
-   "hint": "Find the ids to keep with MIN(id) per email.",
-   "explain": "Keeping MIN(id) per group is the classic dedupe.",
+   "hint": "First find the smallest id of each email with MIN(id).",
+   "explain": "A common way to remove duplicates: keep the smallest id of each group and delete the rest.",
    "state": [
     "signups"
    ],
@@ -72,10 +72,10 @@
   },
   {
    "type": "write",
-   "prompt": "A streak is a run of days in a row on which one customer visited. A single day is a streak of 1. Show every streak of every customer: `customer_id`, first day, last day, then the number of days.",
+   "prompt": "A streak means days in a row on which the same customer visited. One single day is a streak of length 1.\nShow all streaks of all customers. Columns: `customer_id`, first day, last day, number of days.",
    "solution": "WITH g AS (SELECT customer_id, visit_date, julianday(visit_date) - ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY visit_date) AS grp FROM visits) SELECT customer_id, MIN(visit_date), MAX(visit_date), COUNT(*) FROM g GROUP BY customer_id, grp",
-   "hint": "Date minus row number stays constant within a run of consecutive days.",
-   "explain": "The difference identifies each island, which you then group.",
+   "hint": "For days in a row, the date minus the row number gives the same result.",
+   "explain": "For days in a row, date minus row number stays the same. Group by that value to get each streak.",
    "id": "u12-6"
   }
  ]

@@ -14,7 +14,7 @@
    "dataset": "retail",
    "solution": "Sales YTD = TOTALYTD(SUM(Sales[Amount]), Dates[Date])",
    "hint": "`TOTALYTD` takes the calculation and the date column.",
-   "explain": "Each row adds everything from the start of the year.",
+   "explain": "Each month adds up everything from 1 January to the end of that month.",
    "rows": "Dates[Month]",
    "filters": [
     {
@@ -32,7 +32,7 @@
    "dataset": "retail",
    "solution": "Sales LY = CALCULATE([Total Sales], SAMEPERIODLASTYEAR(Dates[Date]))",
    "hint": "Give `CALCULATE` a shifted set of dates.",
-   "explain": "The month of the row, moved back a year.",
+   "explain": "It takes the month of the row and moves it back one year.",
    "rows": "Dates[Month]",
    "filters": [
     {
@@ -56,7 +56,7 @@
    "dataset": "retail",
    "solution": "YoY % = VAR thisYear = [Total Sales] VAR lastYear = CALCULATE([Total Sales], SAMEPERIODLASTYEAR(Dates[Date])) RETURN DIVIDE(thisYear - lastYear, lastYear)",
    "hint": "(this year minus last year) divided by last year.",
-   "explain": "Growth is the change divided by where you started.",
+   "explain": "Growth is the change divided by the starting value.",
    "rows": "Product[Category]",
    "filters": [
     {
@@ -86,11 +86,11 @@
   },
   {
    "type": "dax",
-   "prompt": "Write the measure `Previous Month`: `[Total Sales]` of the month before the row's month. The January row shows December of the year before.",
+   "prompt": "Write the measure `Previous Month`: on each month row, show `[Total Sales]` of the month before. So the January row shows December of the previous year.",
    "dataset": "retail",
    "solution": "Previous Month = CALCULATE([Total Sales], DATEADD(Dates[Date], -1, MONTH))",
    "hint": "`DATEADD(column, number, unit)`: a negative number goes back.",
-   "explain": "The first month of 2025 reaches back into 2024.",
+   "explain": "For January 2025, the month before is in 2024.",
    "rows": "Dates[Month]",
    "filters": [
     {
@@ -110,11 +110,11 @@
   },
   {
    "type": "dax",
-   "prompt": "Write the measure `Running Total`: all `[Total Sales]` from the first day in `Dates` to the end of the row's month. It does not start again in January.",
+   "prompt": "Write the measure `Running Total`: on each month row, add up `[Total Sales]` from the first date in `Dates` to the end of that month. Do not start again from zero in January.",
    "dataset": "retail",
    "solution": "Running Total = CALCULATE([Total Sales], FILTER(ALL(Dates[Date]), Dates[Date] <= MAX(Dates[Date])))",
    "hint": "Take all dates, keep those up to the latest date of the row.",
-   "explain": "`ALL` removes the month filter, and `FILTER` keeps the dates up to the row's last day.",
+   "explain": "`ALL` removes the month filter. Then `FILTER` keeps all dates up to the last day of the row's month.",
    "rows": "Dates[YearMonth]",
    "measures": [
     {
@@ -154,7 +154,7 @@
     }
    ],
    "hint": "What does a marked date table promise?",
-   "explain": "Use a complete date table and mark it as date table.",
+   "explain": "Use a date table with no missing days, and mark it as date table.",
    "id": "b08-6"
   }
  ],

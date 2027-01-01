@@ -3,54 +3,54 @@
  "id": "u07",
  "title": "Subqueries and EXISTS",
  "card": {
-  "text": "A subquery is a query inside another. It can return one value, a list for IN, or be tested with EXISTS. A correlated subquery refers to the outer row and runs once per row.",
+  "text": "A subquery is a query inside another query. It can give one value, or a list for IN, or you can check with EXISTS whether it finds any row. A correlated subquery uses a value from the current row of the outer query, so it is worked out again for each row.",
   "example": "SELECT name FROM products p\nWHERE price > (SELECT AVG(price) FROM products\n               WHERE category = p.category);",
   "note": "NOT IN returns nothing if the list contains a NULL. NOT EXISTS is safe."
  },
  "exercises": [
   {
    "type": "write",
-   "prompt": "Show `name` and `price` of the products that cost more than the average price of all products.",
+   "prompt": "Show the `name` and `price` of the products that are more expensive than the average product.",
    "solution": "SELECT name, price FROM products WHERE price > (SELECT AVG(price) FROM products)",
-   "hint": "Compare price with a subquery that returns the average.",
-   "explain": "The scalar subquery is computed once and compared with each row.",
+   "hint": "First get the average price with a query inside your query.",
+   "explain": "The inner query gives one value: the average price. Every product price is compared with it.",
    "id": "u07-1"
   },
   {
    "type": "blank",
-   "prompt": "Fill the gap. The query must show the names of customers who have at least one order.",
+   "prompt": "Type the missing word in the gap. The finished query shows the names of the customers who have at least one order.",
    "template": "SELECT name FROM customers c WHERE ___ (SELECT 1 FROM orders o WHERE o.customer_id = c.id)",
    "blanks": [
     "EXISTS"
    ],
    "solution": "SELECT name FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)",
-   "hint": "You need the test that is true when the subquery returns at least one row.",
-   "explain": "EXISTS stops at the first matching row.",
+   "hint": "You need the word that is true when the inner query finds at least one row.",
+   "explain": "EXISTS only asks whether there is at least one row. It can stop at the first one.",
    "id": "u07-2"
   },
   {
    "type": "fix",
-   "prompt": "This query should show the names of employees who are not the manager of anyone. It returns no rows. Fix it.",
+   "prompt": "This query should show the employees who are not anybody's manager. It returns no rows at all. Correct the query.",
    "starter": "SELECT name FROM employees WHERE id NOT IN (SELECT manager_id FROM employees)",
    "solution": "SELECT name FROM employees WHERE id NOT IN (SELECT manager_id FROM employees WHERE manager_id IS NOT NULL)",
-   "hint": "One manager_id is NULL.",
-   "explain": "x NOT IN (..., NULL) is never true. Exclude NULLs, or use NOT EXISTS.",
+   "hint": "One value of manager_id is empty (NULL).",
+   "explain": "If the list after NOT IN contains a NULL, the test is never true, so you get no rows. Remove the NULLs from the list, or use NOT EXISTS.",
    "id": "u07-3"
   },
   {
    "type": "write",
-   "prompt": "Show `name` and `salary` of the employees who earn more than the average salary of their own department.",
+   "prompt": "Show the `name` and `salary` of each employee who earns more than the average salary in their own department.",
    "solution": "SELECT name, salary FROM employees e WHERE salary > (SELECT AVG(salary) FROM employees x WHERE x.department = e.department)",
-   "hint": "The subquery must refer to e.department.",
-   "explain": "A correlated subquery recalculates the average for each row's department.",
+   "hint": "The inner query must use e.department.",
+   "explain": "The inner query uses the department of the current employee, so the average is worked out for that department.",
    "id": "u07-4"
   },
   {
    "type": "write",
-   "prompt": "Show the names of products that were never ordered. Use NOT EXISTS.",
+   "prompt": "Show the names of the products that nobody has ever ordered. Use NOT EXISTS.",
    "solution": "SELECT name FROM products p WHERE NOT EXISTS (SELECT 1 FROM order_items i WHERE i.product_id = p.id)",
-   "hint": "Check for the absence of a matching order item.",
-   "explain": "NOT EXISTS is a clean, NULL-safe anti-join.",
+   "hint": "For each product, check that no row in order_items has it.",
+   "explain": "NOT EXISTS finds rows that have no partner, and NULL values do not break it.",
    "require": {
     "pattern": "\\bnot[ (]+exists\\b",
     "message": "Solve it with NOT EXISTS this time."
@@ -59,10 +59,10 @@
   },
   {
    "type": "write",
-   "prompt": "Find the customer with the most orders. Show the name, then the number of orders. If several customers share the highest number, show all of them. Two customers can have the same name: treat them as two customers.",
+   "prompt": "Which customer has the most orders? Show the name and the number of orders. If several customers have the same highest number, show all of them. Two different customers may have the same name. Keep them separate.",
    "solution": "SELECT c.name, COUNT(*) FROM customers c JOIN orders o ON o.customer_id = c.id GROUP BY c.id HAVING COUNT(*) = (SELECT MAX(n) FROM (SELECT COUNT(*) AS n FROM orders GROUP BY customer_id))",
-   "hint": "Compare each customer's count with the maximum count.",
-   "explain": "LIMIT 1 would silently drop ties; comparing with MAX keeps them all.",
+   "hint": "Compare each customer's number of orders with the biggest number.",
+   "explain": "LIMIT 1 would show only one customer, even when several share first place. Comparing with the highest number (MAX) shows all of them.",
    "mistakes": [
     {
      "pattern": "\\bLIMIT\\b",

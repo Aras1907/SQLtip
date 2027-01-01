@@ -5,14 +5,14 @@
  "title": "Cleaning data",
  "advice": "Uses text functions (SQL unit 8) and UPDATE (SQL unit 9).",
  "card": {
-  "text": "Look before you fix: count rows, missing values and distinct spellings. Normalise text with TRIM and LOWER, treat impossible values as missing, and decide what makes two rows the same thing.",
+  "text": "Check the data before you change it: count the rows, the missing values and the different spellings. Make text uniform with TRIM and LOWER. Treat impossible values as missing. Decide what makes two rows the same thing.",
   "example": "SELECT COUNT(*) AS n_rows, COUNT(email) AS emails,\n       COUNT(DISTINCT LOWER(TRIM(email))) AS people\nFROM raw_signups;",
   "note": "COUNT(column) skips NULL. COUNT(*) does not."
  },
  "exercises": [
   {
    "type": "write",
-   "prompt": "`raw_signups` spells countries in many ways. Clean each value: remove outer spaces and use lower case. Show the cleaned country, then its number of rows. Sort by country, A to Z.",
+   "prompt": "The table `raw_signups` writes the same country in different ways. Clean each country: remove spaces at the start and end, and make all letters lower case. Then show each cleaned country and how many rows it has, sorted by country A to Z.",
    "dataset": "product",
    "solution": "SELECT LOWER(TRIM(country)), COUNT(*) FROM raw_signups GROUP BY LOWER(TRIM(country)) ORDER BY 1",
    "ordered": true,
@@ -26,19 +26,19 @@
      "feedback": "Some values have stray spaces. Use TRIM as well as LOWER."
     }
    ],
-   "hint": "Group by the cleaned expression.",
-   "explain": "Cleaning inside the query groups the 13 spellings into 5 countries.",
+   "hint": "Group by the cleaned value.",
+   "explain": "After cleaning, the 13 spellings become 5 countries.",
    "id": "a02-1"
   },
   {
    "type": "number",
-   "prompt": "A person is identified by their email, ignoring case and surrounding spaces. How many different people can be identified in `raw_signups`? Rows without an email cannot be identified; leave them out. Each repeated email appears exactly twice.",
+   "prompt": "In `raw_signups`, one person = one email address. Upper or lower case and spaces around the email do not matter. How many different people are there? Do not count rows without an email. An email that is repeated appears exactly twice.",
    "dataset": "product",
    "answer": 18,
    "solution": "SELECT COUNT(DISTINCT LOWER(TRIM(email))) FROM raw_signups",
    "data": "SELECT COUNT(*) AS n_rows, SUM(email IS NULL) AS without_email, (SELECT COUNT(*) FROM (SELECT 1 FROM raw_signups WHERE email IS NOT NULL GROUP BY LOWER(TRIM(email)) HAVING COUNT(*) = 2)) AS repeated_emails FROM raw_signups",
-   "hint": "Start from all rows, take away what cannot be identified, then the extra copies.",
-   "explain": "24 rows minus 2 without an email is 22, and 4 of those are second copies: 18 people.",
+   "hint": "Take all rows, subtract the rows without email, then subtract the extra copies.",
+   "explain": "There are 24 rows. 2 have no email, which leaves 22. 4 of those are second copies, which leaves 18 people.",
    "traps": [
     {
      "value": 22,
@@ -61,7 +61,7 @@
    "dataset": "product",
    "data": "SELECT id, age FROM raw_signups WHERE age < 13 OR age > 100 ORDER BY id",
    "hint": "Can these values be true at all?",
-   "explain": "Impossible values become missing; always report how many.",
+   "explain": "Treat impossible values as missing, and always say how many there were.",
    "options": [
     {
      "text": "Keep them: removing data biases the result.",
@@ -85,7 +85,7 @@
   },
   {
    "type": "fix",
-   "prompt": "This query should return the average of the ages from 13 to 100, rounded to 1 decimal. Missing ages must not count. It is wrong. Fix it.",
+   "prompt": "This query should calculate the average age, using only ages from 13 to 100, rounded to 1 decimal. Rows with no age must not count. The result is wrong. Correct the query.",
    "dataset": "product",
    "starter": "SELECT ROUND(AVG(COALESCE(age, 0)), 1) FROM raw_signups",
    "solution": "SELECT ROUND(AVG(age), 1) FROM raw_signups WHERE age BETWEEN 13 AND 100",
@@ -99,13 +99,13 @@
      "feedback": "Keep only ages from 13 to 100."
     }
    ],
-   "hint": "Two problems: missing ages and impossible ones.",
-   "explain": "AVG already skips NULL. Filtering removes the impossible values.",
+   "hint": "There are two problems: missing ages and impossible ages.",
+   "explain": "AVG already skips NULL. The filter removes the impossible ages.",
    "id": "a02-4"
   },
   {
    "type": "write",
-   "prompt": "In `raw_signups`, change every email: remove the spaces around it and make it lower case. Do not change anything else.",
+   "prompt": "In `raw_signups`, clean every email: remove spaces at the start and end, and make all letters lower case. Change only the email.",
    "dataset": "product",
    "solution": "UPDATE raw_signups SET email = LOWER(TRIM(email))",
    "mistakes": [
@@ -122,12 +122,12 @@
     "raw_signups"
    ],
    "hint": "UPDATE with an expression that uses the old value.",
-   "explain": "TRIM removes the spaces at both ends and LOWER removes case differences; NULL stays NULL.",
+   "explain": "TRIM removes spaces at the start and end. LOWER makes all letters small. NULL stays NULL.",
    "id": "a02-5"
   },
   {
    "type": "blank",
-   "prompt": "Fill the gaps so that every signup date is written as year-month-day, like 2025-03-02. Some dates are now written as day/month/year.",
+   "prompt": "Some signup dates are written as day/month/year. Type the missing numbers so that every date comes out as year-month-day, like 2025-03-02.",
    "dataset": "product",
    "template": "SELECT id, CASE WHEN signup_date LIKE '%/%/%' THEN substr(signup_date, ___, 4) || '-' || substr(signup_date, ___, 2) || '-' || substr(signup_date, 1, 2) ELSE signup_date END AS signup_day FROM raw_signups",
    "blanks": [
@@ -135,8 +135,8 @@
     "4"
    ],
    "solution": "SELECT id, CASE WHEN signup_date LIKE '%/%/%' THEN substr(signup_date, 7, 4) || '-' || substr(signup_date, 4, 2) || '-' || substr(signup_date, 1, 2) ELSE signup_date END AS signup_day FROM raw_signups",
-   "hint": "Count characters from 1.",
-   "explain": "In 02/03/2025 the year starts at character 7 and the month at character 4. A value such as 13/03/2025 shows the day is written first.",
+   "hint": "The numbers are character positions. The first character is position 1.",
+   "explain": "In 02/03/2025, the year starts at character 7 and the month at character 4. A date like 13/03/2025 shows that the day comes first, because there is no month 13.",
    "id": "a02-6"
   }
  ]

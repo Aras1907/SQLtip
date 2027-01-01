@@ -82,7 +82,7 @@
     ]
    ],
    "hint": "Groups go on the X-axis.",
-   "explain": "A column chart with the category on the X-axis and the sales measure on the Y-axis.",
+   "explain": "Use a column chart: the category on the X-axis and the sales measure on the Y-axis.",
    "preview": {
     "from": "Sales s JOIN Product p ON p.ProductID = s.ProductID JOIN Dates d ON d.Date = s.Date JOIN Store t ON t.StoreID = s.StoreID",
     "kind": "visual",
@@ -161,7 +161,7 @@
     ]
    ],
    "hint": "Time goes left to right.",
-   "explain": "A line chart over year and month shows the trend.",
+   "explain": "A line chart with year and month shows how sales change over time.",
    "preview": {
     "from": "Sales s JOIN Product p ON p.ProductID = s.ProductID JOIN Dates d ON d.Date = s.Date JOIN Store t ON t.StoreID = s.StoreID",
     "kind": "visual",
@@ -194,7 +194,7 @@
     }
    ],
    "hint": "Three levels: visual, page, report.",
-   "explain": "The Filters pane has a level for the visual, the page and all pages.",
+   "explain": "The Filters pane has three levels: one visual, this page, and all pages.",
    "id": "b04-3"
   },
   {
@@ -246,7 +246,7 @@
     ]
    ],
    "hint": "What does the reader click?",
-   "explain": "A slicer on a dimension column filters the page.",
+   "explain": "A slicer that uses a column of a dimension table filters the whole page.",
    "id": "b04-4"
   },
   {
@@ -273,7 +273,7 @@
     }
    ],
    "hint": "One value.",
-   "explain": "Use a card for a single headline number.",
+   "explain": "A card is the visual for one important number.",
    "id": "b04-5"
   }
  ],

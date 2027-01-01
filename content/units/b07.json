@@ -4,7 +4,7 @@
  "track": "powerbi",
  "title": "Iterators and variables",
  "card": {
-  "text": "`SUM` adds one column. `SUMX` walks over a table, calculates an expression for each row and adds the results. `RELATED` fetches a value from the one side. `VAR` stores a result, and `RETURN` uses it. A measure used inside an iterator is calculated for the current row: context transition.",
+  "text": "`SUM` adds up one column. `SUMX` goes through a table row by row, calculates something for each row and adds up the results. `RELATED` gets a value from the “one” side of a relationship. `VAR` saves a result, and `RETURN` uses it. A measure used inside `SUMX` or a similar function is calculated for the current row only (context transition).",
   "example": "Cost = SUMX(Sales, Sales[Quantity] * RELATED(Product[UnitCost]))"
  },
  "exercises": [
@@ -14,7 +14,7 @@
    "dataset": "retail",
    "solution": "Revenue = SUMX(Sales, Sales[Quantity] * Sales[NetPrice])",
    "hint": "You need a function that works row by row.",
-   "explain": "`SUMX` multiplies on each row, then adds.",
+   "explain": "`SUMX` multiplies on each row, then adds up the results.",
    "rows": "Product[Category]",
    "mistakes": [
     {
@@ -34,7 +34,7 @@
    "dataset": "retail",
    "solution": "Margin = SUMX(Sales, Sales[Quantity] * (Sales[NetPrice] - RELATED(Product[UnitCost])))",
    "hint": "`UnitCost` is on the one side: reach it with `RELATED`.",
-   "explain": "In a row context, `RELATED` follows the relationship to the product of that sale.",
+   "explain": "While DAX works on one sale (the row context), `RELATED` gets the product that belongs to that sale.",
    "rows": "Product[Category]",
    "id": "b07-2"
   },
@@ -44,7 +44,7 @@
    "dataset": "retail",
    "solution": "Margin % = VAR m = [Margin] VAR s = [Total Sales] RETURN DIVIDE(m, s)",
    "hint": "`VAR name = ...` twice, then `RETURN`.",
-   "explain": "Variables make the steps readable and are calculated once.",
+   "explain": "Variables make the steps easier to read, and each one is calculated only once.",
    "rows": "Product[Product]",
    "measures": [
     {
@@ -68,7 +68,7 @@
    "dataset": "retail",
    "solution": "Monthly Average = AVERAGEX(VALUES(Dates[YearMonth]), [Total Sales])",
    "hint": "Iterate over the distinct months.",
-   "explain": "For each month the measure is evaluated with that month as filter.",
+   "explain": "The measure is calculated once for each month, using only that month's data.",
    "rows": "Store[Region]",
    "measures": [
     {
@@ -130,7 +130,7 @@
     }
    ],
    "hint": "Think about what a measure always brings with it.",
-   "explain": "A measure is wrapped in `CALCULATE`, which turns the row into a filter.",
+   "explain": "DAX always puts `CALCULATE` around a measure. It turns the current product into a filter.",
    "id": "b07-6"
   }
  ],

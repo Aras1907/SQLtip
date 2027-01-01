@@ -72,7 +72,7 @@ class Grader(private val datasets: Map<String, Dataset>) {
         if (exercise.unit == "%" && Math.abs(value * 100 - answer) <= tolerance + 1e-9) {
             return Grade(Code.TYPICAL_MISTAKE, "That is the fraction. Give it as a percentage: multiply by 100.")
         }
-        return Grade(Code.WRONG_NUMBER, "That is not the expected number. Check what you count, what you divide by and how you round.")
+        return Grade(Code.WRONG_NUMBER, "That is not the right number. Check what you count, what you divide by and how you round.")
     }
 
     private val models = java.util.concurrent.ConcurrentHashMap<String, List<Model>>()
@@ -97,7 +97,7 @@ class Grader(private val datasets: Map<String, Dataset>) {
         if (!isScript(exercise)) {
             if (statements.size > 1) return Grade(Code.MULTIPLE_STATEMENTS, "This task needs a single query, but you wrote ${statements.size} statements.")
             if (Sql.firstWord(statements[0]) in otherCommands) {
-                return Grade(Code.NOT_A_QUERY, "This task only reads data. Write a SELECT (or WITH ... SELECT) query.")
+                return Grade(Code.NOT_A_QUERY, "This task only reads data. Write a query that starts with SELECT or WITH.")
             }
         }
         val dataset = datasets.getValue(exercise.dataset)
@@ -109,7 +109,7 @@ class Grader(private val datasets: Map<String, Dataset>) {
             if (!other.correct) {
                 return Grade(
                     Code.HARDCODED,
-                    "Your answer is right on the sample data, but wrong when the rows change. Check NULL, ties, values that are exactly on a limit, and two rows with the same name. Do not type in values that you read from the tables. Result tables here show the changed data, not the tables in the schema.",
+                    "Your answer is right on the sample data, but wrong when the rows change. Check what happens with empty (NULL) values, equal values, values exactly on a limit, and two rows with the same name. Do not type values that you read from the tables into your query. Result tables here show the changed data, not the tables in the schema.",
                     if (other.ordering) other.message else tipFor(exercise, sql) ?: other.message,
                     other.actual, other.expected,
                 )
@@ -137,7 +137,7 @@ class Grader(private val datasets: Map<String, Dataset>) {
                 gradeScript(exercise, db, dataset, variant)
             } else {
                 val result = actual ?: return Grade(Code.NOT_A_QUERY, "Your statement returned no result. Write a SELECT query.")
-                if (result.truncated) return Grade(Code.ROW_LIMIT, "More than ${Database.MAX_ROWS} rows. ${if (joins) "Check your join conditions and recursion limit." else "Check your filter and recursion limit."}", actual = result)
+                if (result.truncated) return Grade(Code.ROW_LIMIT, "More than ${Database.MAX_ROWS} rows. ${if (joins) "Check your join conditions, and check that any recursive query stops." else "Check your filter, and check that any recursive query stops."}", actual = result)
                 val expected = Database(dataset, variant).use { it.run(exercise.solution)!! }
                 val compared = compare(exercise, sql, result, expected)
                 if (compared.correct || !exercise.ordered) compared else explainOrder(db, exercise, sql, compared)
@@ -173,13 +173,13 @@ class Grader(private val datasets: Map<String, Dataset>) {
         }
         // The rows are real ones, only not the ones that LIMIT and OFFSET should keep.
         if (Ordering.limits(exercise.solution) && !sameRows(actual.rows, expected.rows) && subtract(actual.rows, wanted).isEmpty()) {
-            return grade.copy(message = "These rows are in the table, but they are not the ones asked for. Which rows LIMIT and OFFSET keep depends on the order: check ORDER BY first (which column leads, ASC or DESC, the tie-breaker), then the LIMIT and OFFSET numbers and any WHERE.", ordering = true)
+            return grade.copy(message = "These rows are in the table, but they are not the ones asked for. Which rows LIMIT and OFFSET keep depends on the order: check ORDER BY first (which column comes first, ASC or DESC, and the column used for equal values), then the LIMIT and OFFSET numbers and any WHERE.", ordering = true)
         }
         return grade
     }
 
     private fun gradeScript(exercise: Exercise, db: Database, dataset: Dataset, variant: String?): Grade {
-        if (db.rollbackIfOpen()) return Grade(Code.TRANSACTION_OPEN, "Your transaction was never committed, so the changes are lost. Finish it with COMMIT.")
+        if (db.rollbackIfOpen()) return Grade(Code.TRANSACTION_OPEN, "Your changes were not saved, because the transaction was not finished. End it with COMMIT.")
         Database(dataset, variant).use { reference ->
             Sql.split(exercise.solution).forEach { reference.run(it) }
             reference.rollbackIfOpen()
@@ -204,7 +204,7 @@ class Grader(private val datasets: Map<String, Dataset>) {
             if (exercise.planQuery.isNotEmpty()) {
                 val plan = db.run("EXPLAIN QUERY PLAN ${exercise.planQuery}")!!
                 val used = plan.rows.any { row -> row.last().toString().let { it.startsWith("SEARCH") && it.contains("INDEX") } }
-                if (!used) return Grade(Code.INDEX_NOT_USED, "The query plan still does not search with an index. Index the column(s) in the WHERE clause, leading with the equality column.", actual = plan)
+                if (!used) return Grade(Code.INDEX_NOT_USED, "The database still cannot use an index for this query. Create an index on the columns in WHERE, and put the column tested with = first.", actual = plan)
             }
         }
         return Grade(Code.CORRECT, "Correct.")
@@ -224,7 +224,7 @@ class Grader(private val datasets: Map<String, Dataset>) {
                 return wrong(Code.WRONG_COLUMN_COUNT, "Expected ${expected.columns.size} column(s) but got ${actual.columns.size}.")
             }
             if (actual.rows.size < expected.rows.size && "group by" in solution && "group by" !in code && Regex("\\b(count|sum|avg|min|max|total) ?\\(").containsMatchIn(code)) {
-                return wrong(Code.MISSING_GROUP_BY, "You need one result per group, but there is no GROUP BY, so all rows are combined into one.")
+                return wrong(Code.MISSING_GROUP_BY, "You need one row for each group. Without GROUP BY, all rows become one row.")
             }
             val extra = subtract(actual.rows, expected.rows)
             val lacking = subtract(expected.rows, actual.rows)
@@ -232,16 +232,16 @@ class Grader(private val datasets: Map<String, Dataset>) {
             val joins = hasJoin(sql, exercise.solution)
             return when {
                 actual.rows.size > expected.rows.size && lacking.isEmpty() && extra.all { e -> expected.rows.any { sameRow(it, e) } } ->
-                    wrong(Code.DUPLICATE_ROWS, "$counts Some rows are repeated: ${if (joins) "perhaps a missing DISTINCT, or a join that multiplies rows (fan-out)." else "perhaps a missing DISTINCT or GROUP BY."}")
+                    wrong(Code.DUPLICATE_ROWS, "$counts Some rows are repeated: ${if (joins) "you may need DISTINCT, or your join may repeat rows." else "perhaps a missing DISTINCT or GROUP BY."}")
                 actual.rows.size > expected.rows.size ->
                     wrong(Code.EXTRA_ROWS, "$counts Too many rows: your ${if (joins) "filter or join condition" else "filter"} lets through rows it should not.")
                 actual.rows.size < expected.rows.size ->
-                    wrong(Code.MISSING_ROWS, "$counts Rows are missing: check for a filter that is too strict, ${if (joins) "an INNER JOIN that drops unmatched rows, " else ""}or NULLs.")
+                    wrong(Code.MISSING_ROWS, "$counts Rows are missing: check for a filter that is too strict, ${if (joins) "an INNER JOIN that removes rows with no match, " else ""}or NULLs.")
                 else -> wrong(Code.WRONG_VALUES, "Right number of rows, but ${extra.size} of them ${if (extra.size == 1) "has" else "have"} different values. Check which columns you select, in which order, and how they are calculated.")
             }
         }
         if (exercise.ordered && !actual.rows.indices.all { sameRow(actual.rows[it], expected.rows[it]) }) {
-            return wrong(Code.WRONG_ORDER, "The rows are right but in the wrong order. Check ORDER BY: which columns, ASC or DESC, and the tie-breaker.")
+            return wrong(Code.WRONG_ORDER, "You have the right rows, but in the wrong order. In ORDER BY, check the columns, ASC or DESC, and how equal values are sorted.")
         }
         if (exercise.checkNames && actual.columns.map { it.lowercase() } != expected.columns.map { it.lowercase() }) {
             return wrong(Code.WRONG_COLUMN_NAMES, "The data is right, but the column names must be: ${expected.columns.joinToString()}. Use AS.")

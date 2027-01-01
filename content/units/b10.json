@@ -36,7 +36,7 @@
     2
    ],
    "hint": "Workspace first, app second.",
-   "explain": "A workspace is where you work; an app is what you hand out.",
+   "explain": "A workspace is where your team works. An app is what you give to readers.",
    "id": "b10-1"
   },
   {
@@ -107,7 +107,7 @@
     ]
    ],
    "hint": "Define in Desktop, assign in the service.",
-   "explain": "Roles are defined in Desktop, members are added in the service, then test the role.",
+   "explain": "Create the roles in Desktop, add the people in the service, and then test each role.",
    "id": "b10-2"
   },
   {
@@ -134,7 +134,7 @@
     }
    ],
    "hint": "Who cannot edit?",
-   "explain": "Give people the Viewer role if row-level security must hold.",
+   "explain": "Row-level security works for people with the Viewer role. Give readers that role.",
    "id": "b10-3"
   },
   {
@@ -186,7 +186,7 @@
     ]
    ],
    "hint": "Reach the source, then repeat on a timetable.",
-   "explain": "An on-premises source needs a gateway; an Import model needs refresh.",
+   "explain": "A source on your company's own server needs a gateway. An Import model needs a refresh to get new data.",
    "id": "b10-4"
   },
   {
@@ -213,7 +213,7 @@
     }
    ],
    "hint": "Load a copy or ask the source?",
-   "explain": "Import is usually faster; DirectQuery suits very large or very fresh data.",
+   "explain": "Import is usually faster. DirectQuery is better for very large data or data that must be very recent.",
    "id": "b10-5"
   }
  ],

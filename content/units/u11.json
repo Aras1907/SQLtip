@@ -3,29 +3,29 @@
  "id": "u11",
  "title": "Window functions",
  "card": {
-  "text": "A window function computes across related rows without collapsing them. OVER (PARTITION BY ... ORDER BY ...) defines the window. ROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD and SUM all work this way.",
+  "text": "A window function calculates something from several related rows, but keeps every row in the result. OVER (PARTITION BY ... ORDER BY ...) says which rows to look at and in what order. ROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD and SUM can be used like this.",
   "example": "SELECT name, salary,\n  RANK() OVER (PARTITION BY department\n               ORDER BY salary DESC) AS r\nFROM employees;",
   "note": "Windows are computed after WHERE and GROUP BY: filter on them in an outer query."
  },
  "exercises": [
   {
    "type": "blank",
-   "prompt": "Fill the gap. The query must show each employee's name and salary next to the average salary of their department.",
+   "prompt": "Type the missing word in the gap. The finished query shows each employee's name and salary, and next to them the average salary of that employee's department.",
    "template": "SELECT name, salary, AVG(salary) ___ (PARTITION BY department) FROM employees",
    "blanks": [
     "OVER"
    ],
    "solution": "SELECT name, salary, AVG(salary) OVER (PARTITION BY department) FROM employees",
-   "hint": "You need the keyword that turns an aggregate into a window function.",
-   "explain": "With OVER the rows are kept and each sees its department's average.",
+   "hint": "You need the keyword that lets an average be shown on every row.",
+   "explain": "OVER keeps every row and adds the department average next to it.",
    "id": "u11-1"
   },
   {
    "type": "write",
-   "prompt": "Give every product a rank by price. The most expensive product has rank 1. Equal prices get the same rank, and the next rank is skipped. Show `name`, `price`, then the rank.",
+   "prompt": "Rank all products by price. The most expensive product gets rank 1. Products with the same price get the same rank, and the rank after them is skipped (1, 1, 3).\nColumns: `name`, `price`, rank.",
    "solution": "SELECT name, price, RANK() OVER (ORDER BY price DESC) FROM products",
-   "hint": "RANK() OVER (ORDER BY ...).",
-   "explain": "RANK gives equal prices the same number and then skips numbers.",
+   "hint": "Use RANK() OVER (ORDER BY ...).",
+   "explain": "RANK gives equal prices the same number, then skips the numbers that follow.",
    "mistakes": [
     {
      "pattern": "DENSE_RANK",
@@ -56,15 +56,15 @@
      "why": "A lower value cannot share the rank of a higher one."
     }
    ],
-   "explain": "RANK leaves gaps after ties, DENSE_RANK does not.",
+   "explain": "After equal values, RANK skips numbers. DENSE_RANK does not.",
    "id": "u11-3"
   },
   {
    "type": "write",
-   "prompt": "Show each order with a running count. Return `id`, `order_date`, then the number of orders up to and including this one. Count in order of order_date, and by id when dates are equal. Sort the output the same way.",
+   "prompt": "Number the orders from oldest to newest, as a running count. If two orders have the same date, the lower id comes first.\nColumns: `id`, `order_date`, running count (1 for the first order, 2 for the second, and so on). Sort the result in the same order.",
    "solution": "SELECT id, order_date, COUNT(*) OVER (ORDER BY order_date, id) FROM orders ORDER BY order_date, id",
-   "hint": "Order the window by date and id.",
-   "explain": "A unique window order makes the running value grow row by row.",
+   "hint": "Sort the window by date, then by id.",
+   "explain": "When the sort order has no equal rows, the running count goes up by one on each row.",
    "ordered": true,
    "mistakes": [
     {
@@ -76,19 +76,19 @@
   },
   {
    "type": "write",
-   "prompt": "Show the orders of customer 1, oldest first. For each, show its `order_date`, then the date of the order before it. The first order has NULL there.",
+   "prompt": "Show the orders of customer 1, oldest first. Columns: `order_date`, then the date of this customer's previous order. The first order has no previous one, so it shows NULL.",
    "solution": "SELECT order_date, LAG(order_date) OVER (ORDER BY order_date) FROM orders WHERE customer_id = 1 ORDER BY order_date",
-   "hint": "LAG looks one row back.",
-   "explain": "LAG(x) returns x from the previous row in the window order.",
+   "hint": "LAG reads the value from the row before.",
+   "explain": "LAG(x) reads the value of x from the row before, in the order you chose.",
    "ordered": true,
    "id": "u11-5"
   },
   {
    "type": "write",
-   "prompt": "Show the visits of customer 2, oldest first. For each, show `visit_date`, then how many visits there are among this one and the two before it (so 1, 2, then at most 3).",
+   "prompt": "Show the visits of customer 2, oldest first. Columns: `visit_date`, then a count of this visit plus up to 2 visits just before it. So the counts are 1, 2, 3, 3, ... (never more than 3).",
    "solution": "SELECT visit_date, COUNT(*) OVER (ORDER BY visit_date ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) FROM visits WHERE customer_id = 2 ORDER BY visit_date",
-   "hint": "ROWS BETWEEN 2 PRECEDING AND CURRENT ROW.",
-   "explain": "A frame limits which rows around the current one are aggregated.",
+   "hint": "Use ROWS BETWEEN 2 PRECEDING AND CURRENT ROW.",
+   "explain": "The ROWS part (the frame) says how many rows around the current row are included in the calculation.",
    "ordered": true,
    "id": "u11-6"
   }

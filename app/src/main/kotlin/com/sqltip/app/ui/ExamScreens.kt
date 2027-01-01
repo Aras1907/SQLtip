@@ -73,7 +73,7 @@ private fun ExamIntro(model: AppViewModel, exam: Exam) {
     ) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Mascot(Mood.IDLE, 140.dp, boss = LocalAccent.current) }
         Text("${exam.questions.size} questions. ${exam.minutes} minutes. Pass mark ${exam.passPercent}%.", style = MaterialTheme.typography.titleMedium)
-        Text("No hints and no feedback until you submit. The clock keeps running if you leave the app. Leaving the exam discards the attempt. You can retry as often as you like.")
+        Text("No hints and no feedback until you submit. The clock keeps running if you leave the app. If you leave the exam, this attempt is deleted. You can try again as often as you like.")
         Text("Worth ${exam.xp} XP the first time you pass.")
     }
 }
@@ -143,7 +143,7 @@ private fun RunningExam(model: AppViewModel, exam: Exam, session: ExamSession) {
     }
 
     if (confirmLeave) Confirm(
-        "Leave the exam?", "This attempt and its answers will be discarded.", "Leave", "Stay",
+        "Leave the exam?", "This attempt and its answers will be deleted.", "Leave", "Stay",
         onDismiss = { confirmLeave = false },
     ) {
         confirmLeave = false

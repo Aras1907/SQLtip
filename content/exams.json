@@ -17,31 +17,31 @@
      "type": "write",
      "prompt": "List the countries of customers who have an email address. Show each country once, sorted A to Z.",
      "solution": "SELECT DISTINCT country FROM customers WHERE email IS NOT NULL ORDER BY country",
-     "explain": "Filter NULLs with IS NOT NULL, remove repeats with DISTINCT, then sort.",
+     "explain": "IS NOT NULL removes customers without an email, DISTINCT removes repeated countries, and ORDER BY sorts them.",
      "ordered": true,
      "id": "bronze-1"
     },
     {
      "type": "write",
-     "prompt": "Show `name` and `price` of products that meet all three conditions: stock above 0, price from 10 to 100 (both included), and a name that contains the letter o. Sort by price, lowest first. If two prices are equal, sort by name, A to Z.",
+     "prompt": "Show the `name` and `price` of the products for which ALL of these are true:\n- stock is above 0\n- price is from 10 to 100 (including 10 and 100)\n- the name contains the letter o\nSort by price, lowest first; if prices are equal, by name, A to Z.",
      "solution": "SELECT name, price FROM products WHERE stock > 0 AND price BETWEEN 10 AND 100 AND name LIKE '%o%' ORDER BY price, name",
-     "explain": "Three conditions joined with AND, then a two-key sort.",
+     "explain": "Join the three conditions with AND. Then sort by price, and by name when prices are equal.",
      "ordered": true,
      "id": "bronze-2"
     },
     {
      "type": "fix",
-     "prompt": "This query is wrong. Fix it. It should return the `id` of orders that are not cancelled and that also meet at least one of these: the order has no employee, or it was placed on 2025-04-01 or later.",
+     "prompt": "Correct this query. It should return the `id` of every order that:\n- is not cancelled, AND\n- has no employee OR was placed on 2025-04-01 or later.",
      "starter": "SELECT id FROM orders WHERE status <> 'cancelled' AND employee_id = NULL OR order_date >= '2025-04-01'",
      "solution": "SELECT id FROM orders WHERE status <> 'cancelled' AND (employee_id IS NULL OR order_date >= '2025-04-01')",
-     "explain": "Use IS NULL, and parentheses so the status filter applies to both alternatives.",
+     "explain": "Use IS NULL for the missing employee. Brackets around the OR part make the status test apply to both choices.",
      "id": "bronze-3"
     },
     {
      "type": "write",
-     "prompt": "Find the 3 customers who joined most recently (column `joined`) among those who do not live in Istanbul. A customer without a city counts as not living in Istanbul. Show `name`, then the city, then `joined`. Show 'n/a' for a missing city. Newest first.",
+     "prompt": "Look at the customers who do not live in Istanbul (a customer with no city also counts). Show the 3 who joined most recently (column `joined`), newest first.\nColumns: `name`, city (show 'n/a' if there is none), `joined`.",
      "solution": "SELECT name, COALESCE(city, 'n/a'), joined FROM customers WHERE city IS NULL OR city <> 'Istanbul' ORDER BY joined DESC LIMIT 3",
-     "explain": "city <> 'Istanbul' alone would silently drop NULL cities.",
+     "explain": "city <> 'Istanbul' alone would also remove customers with no city, because NULL cannot be compared.",
      "ordered": true,
      "id": "bronze-4"
     },
@@ -64,15 +64,15 @@
        "why": "No row can be proven different from NULL."
       }
      ],
-     "explain": "NOT IN and NULL do not mix.",
+     "explain": "If the list after NOT IN contains a NULL, the query returns no rows.",
      "verify": "rowCount",
      "id": "bronze-5"
     },
     {
      "type": "write",
-     "prompt": "Look at products that cost more than 30 and have stock above 0. List their categories, each once, in reverse alphabetical order (Z to A).",
+     "prompt": "Look only at products that cost more than 30 and have stock above 0. Show the categories of these products, each category once, sorted from Z to A.",
      "solution": "SELECT DISTINCT category FROM products WHERE price > 30 AND stock > 0 ORDER BY category DESC",
-     "explain": "DISTINCT applies after WHERE; DESC reverses the order.",
+     "explain": "WHERE filters first, DISTINCT then removes repeats, and DESC sorts from Z to A.",
      "ordered": true,
      "id": "bronze-6"
     }
@@ -92,46 +92,46 @@
    "questions": [
     {
      "type": "write",
-     "prompt": "For every customer, show the name and the total they spent (quantity times unit_price) on orders that are not cancelled. Show 0 for a customer who spent nothing. Put the highest total first. If totals are equal, sort by name, A to Z. Two customers can have the same name: treat them as two customers.",
+     "prompt": "For every customer, show the name and how much money they spent (quantity × unit_price), not counting cancelled orders. Customers who spent nothing show 0. Highest amount first; if amounts are equal, by name, A to Z. Two different customers may have the same name. Keep them separate.",
      "solution": "SELECT c.name, COALESCE(SUM(i.quantity * i.unit_price), 0) AS spent FROM customers c LEFT JOIN orders o ON o.customer_id = c.id AND o.status <> 'cancelled' LEFT JOIN order_items i ON i.order_id = o.id GROUP BY c.id, c.name ORDER BY spent DESC, c.name",
-     "explain": "LEFT JOIN twice, keep the status condition in ON, COALESCE the sum.",
+     "explain": "Use LEFT JOIN twice so no customer is lost. Put the status condition in ON, and use COALESCE to show 0 instead of NULL.",
      "ordered": true,
      "id": "silver-1"
     },
     {
      "type": "write",
-     "prompt": "A direct report is an employee whose manager_id points to that manager. Show the name of each manager with at least 2 direct reports, then the number of them. Two managers can have the same name: treat them as two managers.",
+     "prompt": "A “direct report” of a manager is an employee whose manager_id is that manager's id. Show every manager who has 2 or more direct reports. Columns: manager name, number of direct reports. Two different managers may have the same name. Keep them separate.",
      "solution": "SELECT m.name, COUNT(*) FROM employees e JOIN employees m ON m.id = e.manager_id GROUP BY m.id, m.name HAVING COUNT(*) >= 2",
-     "explain": "Self join, group by manager, filter with HAVING.",
+     "explain": "Join employees to itself, group by manager, and keep the large enough groups with HAVING.",
      "id": "silver-2"
     },
     {
      "type": "fix",
-     "prompt": "This query should show each customer's name, number of orders, then number of order lines (rows of `order_items`). The number of orders is too high. Fix it. Two customers can have the same name: treat them as two customers.",
+     "prompt": "This query should show, for each customer: name, number of orders, and number of rows in `order_items`. The number of orders is too high. Correct the query. Two different customers may have the same name. Keep them separate.",
      "starter": "SELECT c.name, COUNT(o.id), COUNT(i.id) FROM customers c JOIN orders o ON o.customer_id = c.id JOIN order_items i ON i.order_id = o.id GROUP BY c.id",
      "solution": "SELECT c.name, COUNT(DISTINCT o.id), COUNT(i.id) FROM customers c JOIN orders o ON o.customer_id = c.id JOIN order_items i ON i.order_id = o.id GROUP BY c.id",
-     "explain": "Joining items repeats each order (fan-out); count distinct order ids.",
+     "explain": "Joining the order items repeats each order, once for every item. Count the different order ids.",
      "id": "silver-3"
     },
     {
      "type": "write",
      "prompt": "Show the names of products that do not appear in any shipped order.",
      "solution": "SELECT p.name FROM products p LEFT JOIN (SELECT i.product_id FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.status = 'shipped') s ON s.product_id = p.id WHERE s.product_id IS NULL",
-     "explain": "Anti-join against the set of products in shipped orders.",
+     "explain": "First find the products that are in shipped orders. Then keep the products that are not in that list.",
      "id": "silver-4"
     },
     {
      "type": "write",
-     "prompt": "For each product category, count the different customers who ordered from it, with any order status. Show the category and that number, only where the number is 3 or more.",
+     "prompt": "For each product category, how many different customers have ordered a product from it (any order status)? Show the category and that number, but only categories with 3 or more customers.",
      "solution": "SELECT p.category, COUNT(DISTINCT o.customer_id) FROM products p JOIN order_items i ON i.product_id = p.id JOIN orders o ON o.id = i.order_id GROUP BY p.category HAVING COUNT(DISTINCT o.customer_id) >= 3",
-     "explain": "Count distinct customers per category.",
+     "explain": "COUNT(DISTINCT ...) counts each customer once in each category.",
      "id": "silver-5"
     },
     {
      "type": "write",
      "prompt": "For each employee who handled at least one order, show the name, then the number of orders handled, then the number of different customers in those orders. Two employees can have the same name: treat them as two employees.",
      "solution": "SELECT e.name, COUNT(*), COUNT(DISTINCT o.customer_id) FROM employees e JOIN orders o ON o.employee_id = e.id GROUP BY e.id, e.name",
-     "explain": "COUNT(*) counts orders, COUNT(DISTINCT) counts customers.",
+     "explain": "COUNT(*) counts the orders. COUNT(DISTINCT customer_id) counts the different customers.",
      "id": "silver-6"
     }
    ]
@@ -150,31 +150,31 @@
    "questions": [
     {
      "type": "write",
-     "prompt": "Show the names of customers who have at least one order and whose orders are all shipped.",
+     "prompt": "Show the customers who have at least one order, and where every one of their orders has the status shipped. Show the names.",
      "solution": "SELECT name FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id) AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id AND o.status <> 'shipped')",
-     "explain": "'Every' is expressed as: some exist, and none that violate.",
+     "explain": "“All orders are shipped” means: the customer has at least one order, and has no order that is not shipped.",
      "id": "gold-1"
     },
     {
      "type": "write",
      "prompt": "For each product category, find the most expensive product. Show its `name`, then its `price`. If several products share the highest price in a category, show all of them.",
      "solution": "SELECT name, price FROM products p WHERE price = (SELECT MAX(price) FROM products x WHERE x.category = p.category)",
-     "explain": "A correlated MAX keeps ties.",
+     "explain": "Comparing each price with the highest price of its category (MAX) keeps all products that share it.",
      "id": "gold-2"
     },
     {
      "type": "write",
-     "prompt": "For each month (written like 2025-01), show the month, the number of orders, then the number of those orders that are cancelled or pending. Sort by month, oldest first.",
+     "prompt": "For each month (written like 2025-01), show: the month, the number of orders, and how many of those orders are cancelled or pending. Oldest month first.",
      "solution": "SELECT strftime('%Y-%m', order_date) AS month, COUNT(*), SUM(CASE WHEN status IN ('cancelled','pending') THEN 1 ELSE 0 END) FROM orders GROUP BY month ORDER BY month",
-     "explain": "Group by the formatted month and use conditional aggregation.",
+     "explain": "Group by year and month. Use SUM with a condition to count only cancelled and pending orders.",
      "ordered": true,
      "id": "gold-3"
     },
     {
      "type": "write",
-     "prompt": "Give a raise of 5 percent to every employee who earns less than the average salary of their department. Round each new salary down to a whole number. Use the averages from before any salary changes.",
+     "prompt": "Give a 5 percent raise to every employee who earns less than the average salary of their department. Round each new salary down to a whole number. Use the average salaries as they were before you change anything.",
      "solution": "UPDATE employees SET salary = CAST(salary * 1.05 AS INTEGER) WHERE id IN (SELECT e.id FROM employees e JOIN (SELECT department, AVG(salary) AS a FROM employees GROUP BY department) d ON d.department = e.department WHERE e.salary < d.a)",
-     "explain": "Select the ids first so the averages do not shift while rows change.",
+     "explain": "Find the employee ids first. Otherwise the averages change while you are changing the salaries.",
      "state": [
       "employees"
      ],
@@ -182,9 +182,9 @@
     },
     {
      "type": "write",
-     "prompt": "Cancel order 107. Set its status to cancelled and add the quantities of its order lines back to the stock of those products. Save both changes together, in one transaction.",
+     "prompt": "Cancel order 107. Do two things in one transaction:\n1. set the status of the order to cancelled\n2. put the ordered quantities back into the stock of those products",
      "solution": "BEGIN; UPDATE products SET stock = stock + (SELECT SUM(quantity) FROM order_items i WHERE i.order_id = 107 AND i.product_id = products.id) WHERE id IN (SELECT product_id FROM order_items WHERE order_id = 107); UPDATE orders SET status = 'cancelled' WHERE id = 107; COMMIT",
-     "explain": "Two updates that must succeed together.",
+     "explain": "There are two updates, and both must succeed or neither.",
      "require": {
       "pattern": "\\b(begin|savepoint)\\b",
       "message": "Wrap the changes in BEGIN ... COMMIT."
@@ -200,7 +200,7 @@
      "prompt": "This query should return the `customer_id` of customers who ordered in January 2025 and also in February 2025. It returns customers who ordered in either month. Fix it.",
      "starter": "SELECT customer_id FROM orders WHERE order_date LIKE '2025-01%' UNION SELECT customer_id FROM orders WHERE order_date LIKE '2025-02%'",
      "solution": "SELECT customer_id FROM orders WHERE order_date LIKE '2025-01%' INTERSECT SELECT customer_id FROM orders WHERE order_date LIKE '2025-02%'",
-     "explain": "INTERSECT keeps only rows present in both results.",
+     "explain": "INTERSECT keeps only the rows that are in both results.",
      "id": "gold-6"
     }
    ]
@@ -228,53 +228,53 @@
    "questions": [
     {
      "type": "write",
-     "prompt": "For each customer with orders, show the name, then the date and the status of their latest order. If two orders have the same latest date, use the one with the higher order id.",
+     "prompt": "For each customer who has orders, show the name and the date and status of their newest order. If two orders have the same newest date, take the one with the higher id.",
      "solution": "SELECT c.name, o.order_date, o.status FROM customers c JOIN (SELECT *, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date DESC, id DESC) AS rn FROM orders) o ON o.customer_id = c.id AND o.rn = 1",
-     "explain": "Top 1 per group with ROW_NUMBER.",
+     "explain": "Number each customer's orders from newest to oldest with ROW_NUMBER, then keep number 1.",
      "id": "pro-1"
     },
     {
      "type": "write",
-     "prompt": "Revenue is quantity times unit_price on orders that are not cancelled. For each month (like 2025-01), show the month, its revenue, then the total revenue from the first month up to this one. Sort by month, oldest first.",
+     "prompt": "Revenue = quantity × unit_price, not counting cancelled orders. For each month (like 2025-01), show: the month, the revenue of that month, and the running total (all revenue from the first month up to this month). Oldest month first.",
      "solution": "WITH m AS (SELECT strftime('%Y-%m', o.order_date) AS month, SUM(i.quantity * i.unit_price) AS revenue FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.status <> 'cancelled' GROUP BY month) SELECT month, revenue, SUM(revenue) OVER (ORDER BY month) FROM m ORDER BY month",
-     "explain": "Aggregate per month, then a window over the months.",
+     "explain": "First add up each month. Then use a window function to build the running total over the months.",
      "ordered": true,
      "id": "pro-2"
     },
     {
      "type": "write",
-     "prompt": "Find everyone who works below Marcus (id 2) or Priya (id 3), directly or through other people. Show the employee name, then the id (2 or 3) of the one they are under. Call the columns name and boss_id.",
+     "prompt": "Find everybody who works below Marcus (id 2) or below Priya (id 3), directly or through other people. Columns: `name` (the employee) and `boss_id` (2 or 3, the one they work under).",
      "solution": "WITH RECURSIVE t(id, name, boss) AS (SELECT id, name, manager_id FROM employees WHERE manager_id IN (2, 3) UNION ALL SELECT e.id, e.name, t.boss FROM employees e JOIN t ON e.manager_id = t.id) SELECT name, boss FROM t",
-     "explain": "Carry the root boss down the recursion.",
+     "explain": "At each step of the recursion, pass on the id of the top manager (Marcus or Priya).",
      "id": "pro-3"
     },
     {
      "type": "write",
-     "prompt": "Find the customers who visited on 3 or more days in a row at least once. Show each name once.",
+     "prompt": "Find the customers who have at least once visited on 3 or more days in a row. Show each name once.",
      "solution": "WITH g AS (SELECT customer_id, julianday(visit_date) - ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY visit_date) AS grp FROM visits), runs AS (SELECT customer_id FROM g GROUP BY customer_id, grp HAVING COUNT(*) >= 3) SELECT name FROM customers WHERE id IN (SELECT customer_id FROM runs)",
-     "explain": "Gaps and islands, then keep islands of length 3 or more.",
+     "explain": "Find each run of days in a row (gaps and islands). Then keep the runs of 3 days or more.",
      "id": "pro-4"
     },
     {
      "type": "write",
-     "prompt": "Revenue is quantity times unit_price on orders that are not cancelled. For each product category, show the category, its revenue, then its share of all revenue in percent, rounded to 1 decimal.",
+     "prompt": "Revenue = quantity × unit_price, not counting cancelled orders. For each product category, show: the category, its revenue, and its percentage of all revenue (1 decimal).",
      "solution": "WITH r AS (SELECT p.category, SUM(i.quantity * i.unit_price) AS revenue FROM order_items i JOIN products p ON p.id = i.product_id JOIN orders o ON o.id = i.order_id WHERE o.status <> 'cancelled' GROUP BY p.category) SELECT category, revenue, ROUND(100.0 * revenue / SUM(revenue) OVER (), 1) FROM r",
-     "explain": "An empty OVER () gives the grand total next to each row.",
+     "explain": "OVER () with empty brackets puts the total of all rows next to each row.",
      "id": "pro-5"
     },
     {
      "type": "write",
-     "prompt": "Create an index so that this query can search instead of scan:\nSELECT * FROM order_items WHERE product_id = 2 AND quantity > 1",
+     "prompt": "Create an index that lets this query look rows up directly, without reading the whole table:\nSELECT * FROM order_items WHERE product_id = 2 AND quantity > 1",
      "solution": "CREATE INDEX idx_items_product_qty ON order_items(product_id, quantity)",
-     "explain": "Equality column first, then the range column.",
+     "explain": "Put the column tested with = first, and the column with the range (>) second.",
      "planQuery": "SELECT * FROM order_items WHERE product_id = 2 AND quantity > 1",
      "id": "pro-6"
     },
     {
      "type": "write",
-     "prompt": "In each department, find the second highest salary. Equal salaries count as one. Show `department`, then `salary`, one row per department. Leave out departments without a second salary.",
+     "prompt": "In each department, find the second highest salary. If several people have the same salary, it counts as one salary. Columns: `department`, `salary`. One row per department. Skip departments that have no second salary.",
      "solution": "SELECT DISTINCT department, salary FROM (SELECT department, salary, DENSE_RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS r FROM employees) WHERE r = 2",
-     "explain": "DENSE_RANK ranks distinct values without gaps.",
+     "explain": "DENSE_RANK gives equal salaries the same number and does not skip any numbers.",
      "id": "pro-7"
     },
     {
@@ -296,7 +296,7 @@
        "why": "Every peer sees the same total, so none equals 95000."
       }
      ],
-     "explain": "The default frame includes all peers of the current row.",
+     "explain": "With ORDER BY inside OVER, the calculation also includes all rows that have the same sort value as the current row.",
      "verify": "rows",
      "id": "pro-8"
     }
@@ -318,7 +318,7 @@
    "questions": [
     {
      "type": "write",
-     "prompt": "For each channel, show four columns: channel, number of users, number of users with a paid order, and the second as a percentage of the first (1 decimal). Highest percentage first. If two are equal, sort by channel, A to Z.",
+     "prompt": "For each channel, show: channel, number of users, number of users with a paid order, and the third column as a percentage of the second (1 decimal). Highest percentage first; if equal, by channel, A to Z.",
      "dataset": "product",
      "solution": "SELECT u.channel, COUNT(DISTINCT u.id), COUNT(DISTINCT o.user_id), ROUND(100.0 * COUNT(DISTINCT o.user_id) / COUNT(DISTINCT u.id), 1) AS rate FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.channel ORDER BY rate DESC, u.channel",
      "ordered": true,
@@ -340,18 +340,18 @@
        "feedback": "Check the rounding. The task says how many decimals to keep."
       }
      ],
-     "explain": "A LEFT JOIN keeps users who never paid; the status condition belongs in ON.",
+     "explain": "LEFT JOIN keeps users who never paid. The status condition must be in ON.",
      "id": "analyst-1-1"
     },
     {
      "type": "number",
-     "prompt": "Take the users from Spain and the UK as one group. Divide their total paid revenue by the number of those users. Round to 2 decimals.",
+     "prompt": "Look at the users from Spain and the UK together. What is their total paid revenue divided by the number of these users? Round to 2 decimals.",
      "dataset": "product",
      "answer": 86.49,
      "tolerance": 0.005,
      "solution": "SELECT ROUND(1.0 * SUM(o.amount) / COUNT(DISTINCT u.id), 2) FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' WHERE u.country IN ('Spain', 'UK')",
      "data": "SELECT u.country, COUNT(DISTINCT u.id) AS users, COALESCE(SUM(o.amount), 0) AS paid_revenue FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.country ORDER BY u.country",
-     "explain": "Their revenue, 5795, over their 67 users. Averaging the two country figures would give Spain (23 users) the same weight as the UK (44).",
+     "explain": "Their revenue is 5795 and there are 67 of them. An average of the two country numbers would give Spain (23 users) the same weight as the UK (44).",
      "traps": [
       {
        "value": 82.77,
@@ -366,7 +366,7 @@
     },
     {
      "type": "write",
-     "prompt": "Delete the duplicate rows in `raw_signups`. Two rows are duplicates when their emails are equal after ignoring upper and lower case and spaces around the email. Keep the row with the smallest id. Keep all rows without an email.",
+     "prompt": "Delete the duplicate rows in `raw_signups`. Two rows are duplicates if they have the same email; upper or lower case and spaces around the email do not matter. Of each set of duplicates, keep the row with the smallest id. Do not delete rows without an email.",
      "dataset": "product",
      "solution": "DELETE FROM raw_signups WHERE email IS NOT NULL AND id NOT IN (SELECT MIN(id) FROM raw_signups WHERE email IS NOT NULL GROUP BY LOWER(TRIM(email)))",
      "mistakes": [
@@ -382,12 +382,12 @@
      "state": [
       "raw_signups"
      ],
-     "explain": "Keep MIN(id) per cleaned email, and protect the rows without email, which cannot be matched.",
+     "explain": "Keep the smallest id for each cleaned email. Do not delete rows without an email, because you cannot tell whether they are the same person.",
      "id": "analyst-1-3"
     },
     {
      "type": "fix",
-     "prompt": "This query should return the median of the total paid amount per buyer. It returns the median of single orders instead. Fix it.",
+     "prompt": "This query should return the median of how much each buyer paid in total. Instead, it returns the median of single orders. Correct the query.",
      "dataset": "product",
      "starter": "WITH r AS (SELECT amount, ROW_NUMBER() OVER (ORDER BY amount) AS rn, COUNT(*) OVER () AS n FROM orders WHERE status = 'paid') SELECT AVG(amount) FROM r WHERE rn IN ((n + 1) / 2, (n + 2) / 2)",
      "solution": "WITH s AS (SELECT SUM(amount) AS spend FROM orders WHERE status = 'paid' GROUP BY user_id), r AS (SELECT spend, ROW_NUMBER() OVER (ORDER BY spend) AS rn, COUNT(*) OVER () AS n FROM s) SELECT AVG(spend) FROM r WHERE rn IN ((n + 1) / 2, (n + 2) / 2)",
@@ -397,7 +397,7 @@
        "feedback": "The grain is still one row per order. Sum per user first."
       }
      ],
-     "explain": "Change the grain first (one row per buyer), then take the median of that.",
+     "explain": "First make one row per buyer with the total they paid. Then take the median of those totals.",
      "id": "analyst-1-4"
     },
     {
@@ -412,7 +412,7 @@
       "sql": "SELECT variant, ROUND(100.0 * conversions / users, 1) FROM ab_summary WHERE experiment = 'button_colour' ORDER BY variant",
       "yMin": 9.9
      },
-     "explain": "Check the axis start before judging the size of a difference.",
+     "explain": "Check where the axis starts before you judge how big a difference is.",
      "options": [
       {
        "text": "The axis starts at 9.9, so a difference of 0.2 percentage points looks like several times as much.",
@@ -438,7 +438,7 @@
      "type": "choice",
      "prompt": "You want to show whether most users have few sessions and a few have very many. Which chart answers that?",
      "dataset": "product",
-     "explain": "A histogram shows a distribution.",
+     "explain": "A histogram shows how values are spread.",
      "options": [
       {
        "text": "A scatter plot of user id against signup date.",
@@ -465,7 +465,7 @@
      "prompt": "A dashboard reports “average age 42.4” from `raw_signups`. What is the main problem?",
      "dataset": "product",
      "data": "SELECT age, COUNT(*) AS n_rows FROM raw_signups GROUP BY age ORDER BY age",
-     "explain": "Validate values before summarising them.",
+     "explain": "Check that the values make sense before you summarise them.",
      "options": [
       {
        "text": "It should be the largest age instead.",
@@ -529,7 +529,7 @@
    "questions": [
     {
      "type": "write",
-     "prompt": "For each month from January to June 2025, compare its revenue with the same month of 2024. Show the month number as two digits (like 01), then the growth in percent (1 decimal). Oldest month first.",
+     "prompt": "For each month from January to June 2025: by what percentage did revenue change compared with the same month in 2024? Columns: month number with two digits (like 01), growth in percent (1 decimal). Oldest month first.",
      "dataset": "product",
      "solution": "SELECT substr(n.month, 6), ROUND(100.0 * (n.revenue - p.revenue) / p.revenue, 1) FROM monthly_sales n JOIN monthly_sales p ON p.month = '2024' || substr(n.month, 5) WHERE n.month BETWEEN '2025-01' AND '2025-06' ORDER BY n.month",
      "ordered": true,
@@ -543,7 +543,7 @@
        "feedback": "Check the rounding. The task says how many decimals to keep."
       }
      ],
-     "explain": "Joining the table to itself pairs each month with the same month a year earlier.",
+     "explain": "Join the table to itself, so each month sits next to the same month one year earlier.",
      "id": "analyst-2-1"
     },
     {
@@ -555,7 +555,7 @@
      "unit": "%",
      "solution": "SELECT 100.0 * (SUM(CASE WHEN month LIKE '2025%' THEN revenue ELSE 0 END) - SUM(CASE WHEN month LIKE '2024%' THEN revenue ELSE 0 END)) / SUM(CASE WHEN month LIKE '2024%' THEN revenue ELSE 0 END) FROM monthly_sales WHERE substr(month, 6) <= '06'",
      "data": "SELECT substr(month, 1, 4) AS year, CASE WHEN substr(month, 6) <= '06' THEN 'Jan to Jun' ELSE 'Jul to Dec' END AS half, SUM(revenue) AS revenue FROM monthly_sales WHERE month BETWEEN '2024-01' AND '2025-06' GROUP BY year, half ORDER BY year, half DESC",
-     "explain": "77890 against 64840. Only the same complete months are compared.",
+     "explain": "77890 against 64840. Only months that are complete in both years are compared.",
      "traps": [
       {
        "value": -46.4,
@@ -579,7 +579,7 @@
       "y": "Revenue",
       "sql": "SELECT month, revenue FROM monthly_sales WHERE month BETWEEN '2024-01' AND '2025-06' ORDER BY month"
      },
-     "explain": "Judge seasonal data against the same period a year before.",
+     "explain": "When sales depend on the season, compare with the same period one year earlier.",
      "options": [
       {
        "text": "A moving average shows there was no fall.",
@@ -603,7 +603,7 @@
     },
     {
      "type": "write",
-     "prompt": "For each device, show the device, its share of all users, then its share of all paid revenue. Both shares are in percent with 1 decimal. Sort by device, A to Z.",
+     "prompt": "For each device, show: the device, the percentage of all users that use it, and the percentage of all paid revenue that comes from it. Both with 1 decimal. Sort by device, A to Z.",
      "dataset": "product",
      "solution": "SELECT u.device, ROUND(100.0 * COUNT(DISTINCT u.id) / (SELECT COUNT(*) FROM users), 1), ROUND(100.0 * SUM(o.amount) / (SELECT SUM(amount) FROM orders WHERE status = 'paid'), 1) FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.device ORDER BY u.device",
      "ordered": true,
@@ -621,7 +621,7 @@
        "feedback": "Check the rounding. The task says how many decimals to keep."
       }
      ],
-     "explain": "Desktop users are half the users but bring most of the revenue.",
+     "explain": "Desktop users are half of all users but bring most of the revenue.",
      "id": "analyst-2-4"
     },
     {
@@ -629,7 +629,7 @@
      "prompt": "Social has a higher overall buyer rate than paid search. Someone proposes moving budget to social “to win more mobile buyers”. What does the data say?",
      "dataset": "product",
      "data": "SELECT u.channel, u.device, COUNT(DISTINCT u.id) AS users, COUNT(DISTINCT o.user_id) AS buyers, ROUND(100.0 * COUNT(DISTINCT o.user_id) / COUNT(DISTINCT u.id), 1) AS buyer_rate FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' WHERE u.channel IN ('paid_search', 'social') GROUP BY u.channel, u.device ORDER BY u.channel, u.device",
-     "explain": "Answer the question with the segment it is about, and mind its size.",
+     "explain": "Use the numbers of the group the question is about (mobile users), and remember how small that group is.",
      "options": [
       {
        "text": "It does not support that: on mobile, paid search did better (18.2% against 12.5%), and social had only 16 mobile users.",
@@ -653,7 +653,7 @@
     },
     {
      "type": "write",
-     "prompt": "For each device, count the users who did all of this: viewed, then added to cart, then reached checkout. Each step must be on the same day as the step before it, or later. Show the device, then the number of users. Sort by device, A to Z.",
+     "prompt": "For each device, count the users who did all three steps in this order: view, then cart, then checkout. Each step must be on the same day as the step before, or later. Columns: device, number of users. Sort by device, A to Z.",
      "dataset": "product",
      "solution": "WITH f AS (SELECT user_id, MIN(CASE WHEN step = 'view' THEN event_date END) AS v, MIN(CASE WHEN step = 'cart' THEN event_date END) AS c, MIN(CASE WHEN step = 'checkout' THEN event_date END) AS k FROM events GROUP BY user_id) SELECT u.device, COUNT(*) FROM f JOIN users u ON u.id = f.user_id WHERE c >= v AND k >= c GROUP BY u.device ORDER BY u.device",
      "ordered": true,
@@ -667,12 +667,12 @@
        "feedback": "That counts events, not users."
       }
      ],
-     "explain": "Reduce each user to the first date of each step, then compare the dates.",
+     "explain": "For each user, take the first date of each step, then compare these dates.",
      "id": "analyst-2-6"
     },
     {
      "type": "number",
-     "prompt": "The ordered funnel is shown. If 75% of viewers added to cart and the later step conversions stayed as they are, how many purchasers would the same viewers give? Round to a whole number.",
+     "prompt": "The chart shows the ordered funnel. Suppose 75% of viewers added to cart, and the conversion of each later step stayed the same. How many purchasers would you get from the same viewers? Round to a whole number.",
      "dataset": "product",
      "answer": 66,
      "tolerance": 0.5,
@@ -684,7 +684,7 @@
       "y": "Users",
       "sql": "WITH f AS (SELECT user_id, MIN(CASE WHEN step = 'view' THEN event_date END) AS v, MIN(CASE WHEN step = 'cart' THEN event_date END) AS c, MIN(CASE WHEN step = 'checkout' THEN event_date END) AS k, MIN(CASE WHEN step = 'purchase' THEN event_date END) AS p FROM events GROUP BY user_id) SELECT 'view', SUM(v IS NOT NULL) FROM f UNION ALL SELECT 'cart', SUM(c >= v) FROM f UNION ALL SELECT 'checkout', SUM(c >= v AND k >= c) FROM f UNION ALL SELECT 'purchase', SUM(c >= v AND k >= c AND p >= k) FROM f"
      },
-     "explain": "135 × 0.75 × (73/95) × (62/73) ≈ 66. It is a what-if, not a forecast: the extra cart users may behave differently.",
+     "explain": "135 × 0.75 × (73/95) × (62/73) ≈ 66. This shows what could happen, not what will happen: the extra cart users may behave differently.",
      "traps": [
       {
        "value": 68,
@@ -703,7 +703,7 @@
     },
     {
      "type": "fix",
-     "prompt": "This query should return one number for the January to May signups together: the percentage with a paid order in the month after signup (1 decimal). It returns 100. Fix it.",
+     "prompt": "This query should return one number: of all users who signed up from January to May, what percentage had a paid order in the month after their signup (1 decimal)? It returns 100. Correct the query.",
      "dataset": "product",
      "starter": "SELECT ROUND(100.0 * COUNT(DISTINCT o.user_id) / COUNT(DISTINCT u.id), 1) FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' AND substr(o.order_date, 1, 7) = substr(date(u.signup_date, 'start of month', '+1 month'), 1, 7) WHERE u.signup_date < '2025-06-01'",
      "solution": "SELECT ROUND(100.0 * COUNT(DISTINCT o.user_id) / COUNT(DISTINCT u.id), 1) FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' AND substr(o.order_date, 1, 7) = substr(date(u.signup_date, 'start of month', '+1 month'), 1, 7) WHERE u.signup_date < '2025-06-01'",
@@ -717,7 +717,7 @@
        "feedback": "A condition on orders in WHERE turns the LEFT JOIN back into an inner join."
       }
      ],
-     "explain": "An inner join keeps only users who came back, so the denominator equals the numerator.",
+     "explain": "An inner join keeps only users who came back. Then you divide that number by itself, which gives 100.",
      "id": "analyst-2-8"
     }
    ]
@@ -766,7 +766,7 @@
      "prompt": "For the same test z ≈ 1.55 and the 95% interval for B minus A is −1.6 to 13.6 points. What is the right conclusion?",
      "dataset": "product",
      "data": "SELECT variant, users, conversions FROM ab_summary WHERE experiment = 'pricing_page' ORDER BY variant",
-     "explain": "Report the interval, and plan a larger test if the decision matters.",
+     "explain": "The interval includes zero, so the difference is not clear. Report the interval, and plan a larger test if the decision is important.",
      "options": [
       {
        "text": "The new page has no effect.",
@@ -792,7 +792,7 @@
      "type": "choice",
      "prompt": "A button colour test with 200000 users per group gives 10.0% against 10.2%, z ≈ 2.1. How should it be reported?",
      "dataset": "product",
-     "explain": "Separate statistical from practical significance.",
+     "explain": "A difference can be unlikely to be chance (statistically significant) and still too small to matter.",
      "options": [
       {
        "text": "The probability that the colour has no effect is below 5%.",
@@ -816,7 +816,7 @@
     },
     {
      "type": "write",
-     "prompt": "Every test in `ab_summary` planned two equal groups. With group sizes a and b, compute (a − b)² / (a + b). Show the experiment name and this value (1 decimal) only for tests where it is above 10.83.",
+     "prompt": "Every test in the table `ab_summary` was planned with two groups of equal size. For each test, take the group sizes a and b and calculate (a − b)² / (a + b). Show the experiment name and this value (1 decimal), only for tests where the value is above 10.83.",
      "dataset": "product",
      "solution": "SELECT a.experiment, ROUND(1.0 * (a.users - b.users) * (a.users - b.users) / (a.users + b.users), 1) FROM ab_summary a JOIN ab_summary b ON b.experiment = a.experiment AND a.variant = 'A' AND b.variant = 'B' WHERE 1.0 * (a.users - b.users) * (a.users - b.users) / (a.users + b.users) > 10.83",
      "mistakes": [
@@ -833,12 +833,12 @@
        "feedback": "Check the rounding. The task says how many decimals to keep."
       }
      ],
-     "explain": "Only `new_checkout` fails: its results should not be trusted until the cause is found.",
+     "explain": "Only `new_checkout` fails this check. Do not trust its results until you find the cause.",
      "id": "analyst-pro-4"
     },
     {
      "type": "write",
-     "prompt": "Count the buyers who are \"at risk\". Such a buyer has at least 2 paid orders, and their last paid order is more than 45 days before 2025-07-01. How many are there?",
+     "prompt": "A buyer is “at risk” if they have at least 2 paid orders, and their newest paid order is more than 45 days before 2025-07-01. How many buyers are at risk?",
      "dataset": "product",
      "solution": "SELECT COUNT(*) FROM (SELECT user_id FROM orders WHERE status = 'paid' GROUP BY user_id HAVING COUNT(*) >= 2 AND julianday('2025-07-01') - julianday(MAX(order_date)) > 45)",
      "mistakes": [
@@ -851,12 +851,12 @@
        "feedback": "Refunded orders are still in the table. Keep only the orders with status `paid`."
       }
      ],
-     "explain": "Frequency filters for habit, recency for silence. The cut-offs are a choice to state.",
+     "explain": "The number of orders shows the buying habit, and the days since the last order show the silence. The limits are your choice, so state them.",
      "id": "analyst-pro-5"
     },
     {
      "type": "fix",
-     "prompt": "This query should show paid revenue divided by ad spend (2 decimals) for each channel that has both, highest first. The values are far too low. Fix it.",
+     "prompt": "This query should show, for each channel that has both revenue and ad spend: paid revenue ÷ ad spend (2 decimals), highest first. The numbers are much too low. Correct the query.",
      "dataset": "product",
      "starter": "SELECT m.channel, ROUND(1.0 * SUM(o.amount) / SUM(m.spend), 2) AS roas FROM marketing m JOIN users u ON u.channel = m.channel JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY m.channel ORDER BY roas DESC",
      "solution": "SELECT s.channel, ROUND(1.0 * r.revenue / s.spend, 2) AS roas FROM (SELECT channel, SUM(spend) AS spend FROM marketing GROUP BY channel) s JOIN (SELECT u.channel, SUM(o.amount) AS revenue FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.channel) r ON r.channel = s.channel ORDER BY roas DESC",
@@ -867,7 +867,7 @@
        "feedback": "Spend is still repeated by the join. Sum spend and revenue separately, then join."
       }
      ],
-     "explain": "Joining rows of spend to rows of orders repeats both; aggregate each to one row per channel first.",
+     "explain": "Joining spend rows to order rows repeats both. First make one row per channel from each table.",
      "id": "analyst-pro-6"
     },
     {
@@ -877,7 +877,7 @@
      "answer": 1.49,
      "tolerance": 0.006,
      "solution": "SELECT (13 / 0.08) / (1.0 * (SELECT SUM(spend) FROM marketing WHERE channel = 'social') / COUNT(DISTINCT o.user_id)) FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' WHERE u.channel = 'social'",
-     "explain": "LTV = 13 / 0.08 = 162.5, and 162.5 / 109.09 = 1.49. The result is only as good as the two assumptions.",
+     "explain": "LTV = 13 / 0.08 = 162.5, and 162.5 / 109.09 = 1.49. The result is only as good as the two assumptions behind it.",
      "traps": [
       {
        "value": 0.67,
@@ -899,7 +899,7 @@
      "prompt": "All 38 users with 10 or more sessions in their first 30 days bought, against 24 of 162 others. Should you send notifications to raise sessions?",
      "dataset": "product",
      "data": "SELECT CASE WHEN sessions >= 10 THEN '10 or more' ELSE 'under 10' END AS sessions, COUNT(*) AS users, SUM(id IN (SELECT user_id FROM orders WHERE status = 'paid')) AS buyers FROM users GROUP BY 1 ORDER BY 1 DESC",
-     "explain": "Ask which way the arrow could point, then test.",
+     "explain": "Ask which causes which: do more sessions lead to buying, or do buyers open the app more? Then test it.",
      "options": [
       {
        "text": "Yes: 100% against 15% is too large to be anything but causal.",
@@ -949,7 +949,7 @@
      "type": "choice",
      "prompt": "Your case report: social has not yet paid back, the cohorts are young and nothing was randomised. Which sentence belongs in the recommendation?",
      "dataset": "product",
-     "explain": "A good recommendation is specific and says what would settle it.",
+     "explain": "A good recommendation is specific and says what evidence would settle the question.",
      "options": [
       {
        "text": "“Numbers are mixed, so no recommendation is possible.”",
@@ -1011,7 +1011,7 @@
       }
      ],
      "hint": "Reading, not building.",
-     "explain": "Published reports are read in the service and the mobile apps.",
+     "explain": "People can read published reports in the Power BI service and in the mobile apps.",
      "id": "bi-1-1"
     },
     {
@@ -1063,7 +1063,7 @@
       ]
      ],
      "hint": "Prepare in one place, relate in another.",
-     "explain": "Power Query for data, Model view for relationships.",
+     "explain": "Fix data in Power Query. Create relationships in Model view.",
      "id": "bi-1-2"
     },
     {
@@ -1090,7 +1090,7 @@
       }
      ],
      "hint": "The source stays as it is.",
-     "explain": "Every transformation is a recorded step.",
+     "explain": "Power Query records every change as a step.",
      "id": "bi-1-3"
     },
     {
@@ -1122,7 +1122,7 @@
       1
      ],
      "hint": "Junk, header, shape, types.",
-     "explain": "Each step depends on the one before.",
+     "explain": "Each step needs the result of the step before it.",
      "id": "bi-1-4"
     },
     {
@@ -1189,7 +1189,7 @@
       ]
      ],
      "hint": "Keep all sales.",
-     "explain": "A left outer merge on the key.",
+     "explain": "Use a merge with a left outer join on the key column.",
      "id": "bi-1-5"
     },
     {
@@ -1216,7 +1216,7 @@
       }
      ],
      "hint": "Key to key.",
-     "explain": "Many sales share one day.",
+     "explain": "Each date appears once in Dates, but many sales can happen on the same day.",
      "id": "bi-1-6"
     },
     {
@@ -1226,7 +1226,7 @@
      "answer": 1400.0,
      "solution": "SELECT COUNT(*) FROM Sales",
      "hint": "Count the rows of the fact table.",
-     "explain": "The fact table has one row per event.",
+     "explain": "The fact table has one row for each event.",
      "traps": [
       {
        "value": 731.0,
@@ -1310,7 +1310,7 @@
       ]
      ],
      "hint": "Groups and one measure.",
-     "explain": "A column chart of the measure by region.",
+     "explain": "Use a column chart that shows the measure for each region.",
      "preview": {
       "from": "Sales s JOIN Product p ON p.ProductID = s.ProductID JOIN Dates d ON d.Date = s.Date JOIN Store t ON t.StoreID = s.StoreID",
       "kind": "visual",
@@ -1343,7 +1343,7 @@
       }
      ],
      "hint": "The smallest level that fits.",
-     "explain": "Visual level filters affect one visual.",
+     "explain": "A filter on the visual level changes only that visual.",
      "id": "bi-1-9"
     },
     {
@@ -1370,7 +1370,7 @@
       }
      ],
      "hint": "Fix the column, not the visual.",
-     "explain": "Sort by column applies everywhere.",
+     "explain": "Sort by column works in every visual that uses the column.",
      "id": "bi-1-10"
     }
    ]
@@ -1395,7 +1395,7 @@
      "dataset": "retail",
      "solution": "Units = SUM(Sales[Quantity])",
      "hint": "One column to add up.",
-     "explain": "Units are the sum of the quantity column.",
+     "explain": "Units means adding up the quantity column.",
      "rows": "Product[Category]",
      "id": "bi-2-1"
     },
@@ -1405,7 +1405,7 @@
      "dataset": "retail",
      "solution": "Units per Order = DIVIDE(SUM(Sales[Quantity]), COUNTROWS(Sales))",
      "hint": "Units divided by the number of sales.",
-     "explain": "A ratio of two aggregations.",
+     "explain": "Divide one total by another total.",
      "rows": "Store[Region]",
      "require": {
       "pattern": "divide\\(",
@@ -1419,7 +1419,7 @@
      "dataset": "retail",
      "solution": "Education Sales = CALCULATE(SUM(Sales[Amount]), Customer[Segment] = \"Education\")",
      "hint": "Filter the customer dimension inside `CALCULATE`.",
-     "explain": "The segment filter flows to the sales.",
+     "explain": "The filter on customer segment also applies to their sales.",
      "rows": "Store[Region]",
      "id": "bi-2-3"
     },
@@ -1429,7 +1429,7 @@
      "dataset": "retail",
      "solution": "Region Share = DIVIDE([Total Sales], CALCULATE([Total Sales], ALL(Store[Region])))",
      "hint": "Remove the region filter in the denominator.",
-     "explain": "`ALL` on the column gives the total of all regions.",
+     "explain": "`ALL` on the region column gives the total of all regions.",
      "rows": "Store[Region]",
      "measures": [
       {
@@ -1449,7 +1449,7 @@
      "dataset": "retail",
      "solution": "Cost = SUMX(Sales, Sales[Quantity] * RELATED(Product[UnitCost]))",
      "hint": "Row by row, with a value from Product.",
-     "explain": "`SUMX` with `RELATED`.",
+     "explain": "`SUMX` goes through the sales one by one, and `RELATED` gets the cost of each product.",
      "rows": "Product[Category]",
      "id": "bi-2-5"
     },
@@ -1459,7 +1459,7 @@
      "dataset": "retail",
      "solution": "Orders LY = CALCULATE(COUNTROWS(Sales), SAMEPERIODLASTYEAR(Dates[Date]))",
      "hint": "Shift the dates back.",
-     "explain": "The dates of each row move back one year.",
+     "explain": "The dates of each row are moved back one year.",
      "rows": "Product[Category]",
      "filters": [
       {
@@ -1491,11 +1491,11 @@
     },
     {
      "type": "dax",
-     "prompt": "Write the measure `Best Product Sales`. On each category row, show the `[Total Sales]` of the one product in that category that sold most. The Total row shows the sales of the best product of all.",
+     "prompt": "Write the measure `Best Product Sales`. Each category row shows the `[Total Sales]` of the best-selling product in that category. The Total row shows the sales of the best-selling product of all.",
      "dataset": "retail",
      "solution": "Best Product Sales = SUMX(FILTER(VALUES(Product[Product]), RANKX(VALUES(Product[Product]), [Total Sales]) = 1), [Total Sales])",
      "hint": "Keep the product that ranks first among those of the row.",
-     "explain": "`RANKX` inside `FILTER` finds the top product of each category.",
+     "explain": "`FILTER` with `RANKX` keeps only the best-selling product of each category.",
      "rows": "Product[Category]",
      "measures": [
       {
@@ -1529,7 +1529,7 @@
       }
      ],
      "hint": "How is a total calculated?",
-     "explain": "A total is the measure in the total's own filter context.",
+     "explain": "The total is not a sum of the rows. The measure is calculated again for the total, so a customer in several rows is counted once.",
      "id": "bi-2-9"
     },
     {
@@ -1581,7 +1581,7 @@
       ]
      ],
      "hint": "Visuals ask measures.",
-     "explain": "Measures answer visuals.",
+     "explain": "A measure is calculated each time a visual asks for it.",
      "id": "bi-2-10"
     },
     {
@@ -1608,7 +1608,7 @@
       }
      ],
      "hint": "Which function is safe?",
-     "explain": "`DIVIDE` handles a zero denominator.",
+     "explain": "`DIVIDE` gives blank instead of an error result when you divide by zero.",
      "id": "bi-2-11"
     },
     {
@@ -1640,7 +1640,7 @@
       1
      ],
      "hint": "Date table first.",
-     "explain": "Model before measures, simple before complex.",
+     "explain": "Build the model before the measures, and simple measures before complex ones.",
      "id": "bi-2-12"
     }
    ]
@@ -1665,7 +1665,7 @@
      "dataset": "retail",
      "solution": "Margin % = VAR s = SUM(Sales[Amount]) VAR c = SUMX(Sales, Sales[Quantity] * RELATED(Product[UnitCost])) RETURN DIVIDE(s - c, s)",
      "hint": "Two variables, then `DIVIDE`.",
-     "explain": "Margin is a ratio of sums.",
+     "explain": "Margin % is one total divided by another total.",
      "rows": "Product[Category]",
      "require": {
       "pattern": "divide\\(",
@@ -1679,7 +1679,7 @@
      "dataset": "retail",
      "solution": "Discounted Sales = SUMX(FILTER(Sales, Sales[NetPrice] < RELATED(Product[ListPrice])), Sales[Amount])",
      "hint": "Compare two prices row by row.",
-     "explain": "The test needs a row context to fetch the list price.",
+     "explain": "DAX must look at one sale at a time (a row context) to get that product's list price.",
      "rows": "Store[Region]",
      "id": "bi-pro-2"
     },
@@ -1689,7 +1689,7 @@
      "dataset": "retail",
      "solution": "Running Sales = CALCULATE(SUM(Sales[Amount]), FILTER(ALL(Dates[Date]), Dates[Date] <= MAX(Dates[Date])))",
      "hint": "All dates up to the latest one of the row.",
-     "explain": "The running total does not restart in January.",
+     "explain": "The running total does not start again in January.",
      "rows": "Dates[YearMonth]",
      "id": "bi-pro-3"
     },
@@ -1699,7 +1699,7 @@
      "dataset": "retail",
      "solution": "MoM % = VAR before = CALCULATE([Total Sales], DATEADD(Dates[Date], -1, MONTH)) RETURN DIVIDE([Total Sales] - before, before)",
      "hint": "Move the dates back one month.",
-     "explain": "Change divided by the earlier value.",
+     "explain": "Divide the change by the earlier value.",
      "rows": "Dates[Month]",
      "filters": [
       {
@@ -1727,7 +1727,7 @@
      "dataset": "retail",
      "solution": "Repeat Buyers = COUNTROWS(FILTER(VALUES(Sales[CustomerID]), CALCULATE(COUNTROWS(Sales)) > 35))",
      "hint": "Count each customer's sales inside `FILTER`.",
-     "explain": "`CALCULATE` turns the current customer into a filter.",
+     "explain": "`CALCULATE` turns the current customer into a filter, so only that customer's sales are counted.",
      "rows": "Customer[Segment]",
      "id": "bi-pro-5"
     },
@@ -1737,7 +1737,7 @@
      "dataset": "retail",
      "solution": "Top Region Sales = IF(RANKX(ALL(Store[Region]), [Total Sales]) = 1, [Total Sales])",
      "hint": "Rank all regions, then test the rank.",
-     "explain": "A measure may return nothing for rows you do not want.",
+     "explain": "A measure can return blank for the rows you do not want to show.",
      "rows": "Store[Region]",
      "measures": [
       {
@@ -1749,11 +1749,11 @@
     },
     {
      "type": "dax",
-     "prompt": "Write the measure `Growth Share`: the category's change in `[Total Sales]` from 2024 to 2025, divided by the change of all products together. Use `DIVIDE`. Return a fraction (0.25 means 25%) and do not round.",
+     "prompt": "Write the measure `Growth Share`: how much of the total change comes from this category. Divide the category's change in `[Total Sales]` from 2024 to 2025 by the change of all products together. Use `DIVIDE`. Return a fraction (0.25 means 25%) and do not round.",
      "dataset": "retail",
      "solution": "Growth Share = VAR rowChange = [Total Sales] - CALCULATE([Total Sales], SAMEPERIODLASTYEAR(Dates[Date])) VAR totalChange = CALCULATE([Total Sales] - CALCULATE([Total Sales], SAMEPERIODLASTYEAR(Dates[Date])), REMOVEFILTERS(Product)) RETURN DIVIDE(rowChange, totalChange)",
      "hint": "The same change twice: once for the row, once without the product filters.",
-     "explain": "Remove the product filters for the denominator only.",
+     "explain": "Remove the product filters only from the number you divide by.",
      "rows": "Product[Category]",
      "filters": [
       {
@@ -1781,7 +1781,7 @@
      "dataset": "retail",
      "solution": "Active Products = CALCULATE(DISTINCTCOUNT(Sales[ProductID]), Store[Region] = \"West\")",
      "hint": "Count keys in the fact table with one filter.",
-     "explain": "The store filter reaches the fact table.",
+     "explain": "The filter on the store also applies to the fact table.",
      "rows": "Product[Category]",
      "filters": [
       {
@@ -1799,17 +1799,17 @@
      "dataset": "retail",
      "solution": "Avg Monthly Orders = AVERAGEX(VALUES(Dates[YearMonth]), CALCULATE(COUNTROWS(Sales)))",
      "hint": "Iterate months and count inside `CALCULATE`.",
-     "explain": "Without `CALCULATE` every month would count all sales.",
+     "explain": "Without `CALCULATE`, every month would count all sales.",
      "rows": "Store[Region]",
      "id": "bi-pro-9"
     },
     {
      "type": "dax",
-     "prompt": "Write the measure `Label`. If exactly one year is selected, it returns that year. Otherwise it returns the text `All years`. It must follow the `Dates[Year]` filter, so do not type a year.",
+     "prompt": "Write the measure `Label`. When exactly one year is selected, it shows that year. In all other cases it shows the text `All years`. It must react to the `Dates[Year]` filter, so do not type a year number yourself.",
      "dataset": "retail",
      "solution": "Label = SELECTEDVALUE(Dates[Year], \"All years\")",
      "hint": "One function returns the single value or an alternative.",
-     "explain": "Useful for titles that follow the slicers.",
+     "explain": "This is useful for titles that change with the slicers.",
      "rows": "Store[Region]",
      "filters": [
       {
@@ -1893,7 +1893,7 @@
       ]
      ],
      "hint": "Restrict, assign, test.",
-     "explain": "Define roles, give readers the Viewer role, test the roles.",
+     "explain": "Define the roles, give readers the Viewer role, and test the roles.",
      "id": "bi-pro-11"
     },
     {
@@ -1925,7 +1925,7 @@
       0
      ],
      "hint": "Measure, change, measure.",
-     "explain": "Never optimise blind.",
+     "explain": "Measure first. Never change things to make them faster without knowing what is slow.",
      "id": "bi-pro-12"
     },
     {
@@ -1952,7 +1952,7 @@
       }
      ],
      "hint": "What is stored?",
-     "explain": "High-cardinality columns are expensive.",
+     "explain": "Columns with many different values (high cardinality) take a lot of space.",
      "id": "bi-pro-13"
     },
     {
@@ -2004,7 +2004,7 @@
       ]
      ],
      "hint": "A right-click that leads to details.",
-     "explain": "Drillthrough.",
+     "explain": "Drillthrough opens a detail page for the item you right-click.",
      "id": "bi-pro-14"
     },
     {
@@ -2031,17 +2031,17 @@
       }
      ],
      "hint": "Reach and repeat.",
-     "explain": "Gateway for access, refresh for freshness.",
+     "explain": "A gateway lets the service reach the server. A scheduled refresh brings the new data.",
      "id": "bi-pro-15"
     },
     {
      "type": "number",
-     "prompt": "By how many percent did the sum of `Sales[Amount]` grow from 2024 to 2025? Type the percent number, rounded to 1 decimal.",
+     "prompt": "The sum of `Sales[Amount]` in 2025 is higher than in 2024. By how many percent did it grow? Type only the number, rounded to 1 decimal.",
      "dataset": "retail",
      "answer": 31.45,
      "solution": "SELECT 100.0 * (SUM(CASE WHEN d.Year = 2025 THEN s.Amount ELSE 0 END) - SUM(CASE WHEN d.Year = 2024 THEN s.Amount ELSE 0 END)) / SUM(CASE WHEN d.Year = 2024 THEN s.Amount ELSE 0 END) FROM Sales s JOIN Dates d ON d.Date = s.Date",
      "hint": "The change divided by the earlier year.",
-     "explain": "Growth compares the change with where you started.",
+     "explain": "To get growth, divide the change by the starting value.",
      "tolerance": 0.05,
      "unit": "%",
      "data": "SELECT d.Year, SUM(s.Amount) AS sales FROM Sales s JOIN Dates d ON d.Date = s.Date GROUP BY d.Year ORDER BY d.Year",

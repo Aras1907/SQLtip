@@ -3,37 +3,37 @@
  "id": "u01",
  "title": "Select, alias, distinct",
  "card": {
-  "text": "SELECT picks columns; FROM names the table. Use AS to rename a column in the result, and DISTINCT to remove repeated rows.",
+  "text": "SELECT chooses which columns you see. FROM says which table they come from. AS gives a column a new name in the result. DISTINCT removes rows that appear more than once.",
   "example": "SELECT DISTINCT country AS land\nFROM customers;",
   "note": "Text goes in 'single quotes'. Double quotes are for names of columns and tables."
  },
  "exercises": [
   {
    "type": "write",
-   "prompt": "Show two columns for every product: `name`, then `price`.",
+   "prompt": "Use the table `products`. Show the name and the price of every product. Columns, in this order: `name`, `price`.",
    "solution": "SELECT name, price FROM products",
-   "hint": "List the two columns after SELECT, separated by a comma.",
-   "explain": "SELECT name, price FROM products reads two columns from every row.",
+   "hint": "After SELECT, write the two column names with a comma between them.",
+   "explain": "SELECT name, price FROM products takes these two columns from every row of the table.",
    "id": "u01-1"
   },
   {
    "type": "blank",
-   "prompt": "Fill the gap. The query must list every country that customers come from. Each country appears once.",
+   "prompt": "Type the missing word in the gap. The finished query lists the countries of the customers. Each country must appear only once.",
    "template": "SELECT ___ country FROM customers",
    "blanks": [
     "DISTINCT"
    ],
    "solution": "SELECT DISTINCT country FROM customers",
-   "hint": "One keyword removes repeated rows.",
-   "explain": "DISTINCT keeps one copy of each different row.",
+   "hint": "One keyword removes repeated rows from the result.",
+   "explain": "DISTINCT shows each different row only once.",
    "id": "u01-2"
   },
   {
    "type": "write",
-   "prompt": "Show two columns for every product. First the name, in a column called `item`. Then the price, in a column called `cost`.",
+   "prompt": "Use the table `products`. Show the name and the price of every product, but rename the columns in the result: call the name column `item` and the price column `cost`.",
    "solution": "SELECT name AS item, price AS cost FROM products",
-   "hint": "Use AS after each column.",
-   "explain": "AS gives a column a new name in the result only; the table is unchanged.",
+   "hint": "Write AS and the new name after each column.",
+   "explain": "AS changes the column name in the result only. The table itself does not change.",
    "checkNames": true,
    "id": "u01-3"
   },
@@ -56,25 +56,25 @@
      "why": "DISTINCT keeps one row per different value, not one row in total."
     }
    ],
-   "explain": "DISTINCT works on the result rows.",
+   "explain": "DISTINCT removes repeated rows from the result, so you count only the different ones.",
    "verify": "rowCount",
    "id": "u01-4"
   },
   {
    "type": "fix",
-   "prompt": "This query should show the `name` and `department` of every employee, but it fails. Fix it.",
+   "prompt": "This query should show the `name` and `department` of every employee. It gives an error. Correct the query.",
    "starter": "SELECT name department, FROM employees",
    "solution": "SELECT name, department FROM employees",
-   "hint": "Look at where the comma is.",
-   "explain": "Commas separate columns. Without one, `name department` means name AS department.",
+   "hint": "Look at the commas.",
+   "explain": "You need a comma between columns. Without it, `name department` means: show the column name, and call it department.",
    "id": "u01-5"
   },
   {
    "type": "write",
-   "prompt": "Show two columns for every product: `name`, then the value of its stock. The value is price times stock. Call that column `stock_value`.",
+   "prompt": "Use the table `products`. For every product, show its `name` and the total value of its stock (price × stock). Call the second column `stock_value`.",
    "solution": "SELECT name, price * stock AS stock_value FROM products",
-   "hint": "You can calculate with columns: price * stock.",
-   "explain": "Expressions are computed per row and can be named with AS.",
+   "hint": "You can multiply two columns: price * stock.",
+   "explain": "You can calculate with columns. The calculation is done once for each row, and AS gives the new column a name.",
    "checkNames": true,
    "id": "u01-6"
   }

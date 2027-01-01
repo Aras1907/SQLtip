@@ -3,46 +3,46 @@
  "id": "u05",
  "title": "Inner joins",
  "card": {
-  "text": "JOIN combines rows from two tables where the ON condition holds. INNER JOIN keeps only matching pairs. Give tables short aliases and qualify columns.",
+  "text": "JOIN puts rows of two tables side by side. ON says which rows belong together. INNER JOIN keeps only rows that have a partner in the other table. Give each table a short name and write it before the column, like o.id.",
   "example": "SELECT c.name, o.order_date\nFROM customers c\nJOIN orders o ON o.customer_id = c.id;",
   "note": "A join without ON pairs every row with every row (a cross join)."
  },
  "exercises": [
   {
    "type": "write",
-   "prompt": "For every order, show the order `id`, then the name of the customer who placed it.",
+   "prompt": "Show every order together with the customer who made it. Columns: the order `id`, then the customer's name.",
    "solution": "SELECT o.id, c.name FROM orders o JOIN customers c ON c.id = o.customer_id",
-   "hint": "Join orders to customers on customer_id.",
-   "explain": "The ON clause pairs each order with its one customer.",
+   "hint": "Join orders to customers using customer_id.",
+   "explain": "ON tells the database which customer belongs to which order.",
    "id": "u05-1"
   },
   {
    "type": "blank",
-   "prompt": "Fill the gap. The query must show the product name and the quantity for each line of order 103.",
+   "prompt": "Type the missing word in the gap. The finished query shows the product name and the quantity of every product in order 103.",
    "template": "SELECT p.name, i.quantity FROM order_items i JOIN products p ___ p.id = i.product_id WHERE i.order_id = 103",
    "blanks": [
     "ON"
    ],
    "solution": "SELECT p.name, i.quantity FROM order_items i JOIN products p ON p.id = i.product_id WHERE i.order_id = 103",
-   "hint": "You need the keyword that starts the join condition.",
-   "explain": "ON states how rows of the two tables belong together.",
+   "hint": "You need the keyword that comes before the join condition.",
+   "explain": "ON says how the rows of two tables belong together.",
    "id": "u05-2"
   },
   {
    "type": "fix",
-   "prompt": "This query should show each customer's name next to the date of each of their orders. The rows it returns are wrong. Fix it.",
+   "prompt": "This query should show each customer's name with the date of each of their orders. It returns the wrong rows. Correct the query.",
    "starter": "SELECT c.name, o.order_date FROM customers c JOIN orders o ON o.id = c.id",
    "solution": "SELECT c.name, o.order_date FROM customers c JOIN orders o ON o.customer_id = c.id",
-   "hint": "Which column of orders refers to a customer?",
-   "explain": "Join on the foreign key orders.customer_id, not on the two primary keys.",
+   "hint": "Which column of the table orders stores the customer?",
+   "explain": "orders.customer_id is the column that points to the customer (the foreign key). Join on it, not on the two id columns.",
    "id": "u05-3"
   },
   {
    "type": "write",
-   "prompt": "Show the names of customers who ordered at least one product in the Electronics category. Show each name once.",
+   "prompt": "Find the customers who have ordered at least one product from the Electronics category. Show each name only once.",
    "solution": "SELECT DISTINCT c.name FROM customers c JOIN orders o ON o.customer_id = c.id JOIN order_items i ON i.order_id = o.id JOIN products p ON p.id = i.product_id WHERE p.category = 'Electronics'",
-   "hint": "Chain customers, orders, order_items, products. Then DISTINCT.",
-   "explain": "A chain of joins follows the keys; DISTINCT removes the repeats created by multiple items.",
+   "hint": "Join customers, orders, order_items and products. Then remove repeated names.",
+   "explain": "Each join follows one link between tables. A customer with several matching items appears several times, so DISTINCT removes the repeats.",
    "mistakes": [
     {
      "pattern": "^(?!.*\\bDISTINCT\\b)(?!.*\\bGROUP\\b)(?!.*\\bEXISTS\\b)(?!.*\\bIN\\b)",
@@ -53,18 +53,18 @@
   },
   {
    "type": "write",
-   "prompt": "For each customer who has at least one order, show the name, then the number of orders. Two customers can have the same name: treat them as two customers.",
+   "prompt": "For each customer who has at least one order, show the name and the number of orders. Two different customers may have the same name. Keep them as two separate rows.",
    "solution": "SELECT c.name, COUNT(*) FROM customers c JOIN orders o ON o.customer_id = c.id GROUP BY c.id, c.name",
-   "hint": "Join, then group by the customer.",
-   "explain": "Grouping by the key keeps two customers with the same name apart.",
+   "hint": "Join the two tables, then make one group per customer.",
+   "explain": "Group by the customer id, not only by the name. Then two customers with the same name stay separate.",
    "id": "u05-5"
   },
   {
    "type": "write",
-   "prompt": "Show the revenue of each product category. Revenue is the sum of quantity times unit_price from `order_items`. Leave out cancelled orders. Return `category`, then a column called `revenue`. Put the highest revenue first.",
+   "prompt": "Show how much money each product category earned. The money of one row in `order_items` is quantity × unit_price. Do not count cancelled orders.\nColumns: `category`, then the total (call it `revenue`). Highest revenue first.",
    "solution": "SELECT p.category, SUM(i.quantity * i.unit_price) AS revenue FROM order_items i JOIN products p ON p.id = i.product_id JOIN orders o ON o.id = i.order_id WHERE o.status <> 'cancelled' GROUP BY p.category ORDER BY revenue DESC",
-   "hint": "You need order_items, products and orders.",
-   "explain": "Filter the order status in WHERE, then group by category.",
+   "hint": "You need the tables order_items, products and orders.",
+   "explain": "WHERE removes cancelled orders first. Then GROUP BY adds up the money for each category.",
    "ordered": true,
    "checkNames": true,
    "mistakes": [

@@ -143,7 +143,7 @@ export function orderAdvice(sql: string, solution: string, expected: QueryResult
     const swapped = wanted.slice(i + 1).some((k) => same(k, got)) || mine.slice(i + 1).some((k) => same(k, want));
     if (swapped) {
       return i === 0 ? `You sort by ${got.name} first, so ${want.name} only matters when two rows have the same ${got.name}. The first column in ORDER BY decides the main order.`
-        : `After ${wanted[i - 1].name}, ties are decided by ${want.name} before ${got.name}. Change the order of the columns in ORDER BY.`;
+        : `After ${wanted[i - 1].name}, rows with equal values must be sorted by ${want.name} before ${got.name}. Change the order of the columns in ORDER BY.`;
     }
     if (got.column < 0) return null;
     return i === 0 ? `Sort by ${want.name} first, not by ${got.name}. The first column in ORDER BY decides the main order.`

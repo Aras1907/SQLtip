@@ -3,37 +3,37 @@
  "id": "u02",
  "title": "Filtering with WHERE",
  "card": {
-  "text": "WHERE keeps only rows where the condition is true. Combine conditions with AND, OR and parentheses. IN tests a list, BETWEEN an inclusive range, LIKE a text pattern (% any text, _ one character).",
+  "text": "WHERE keeps only the rows for which your condition is true. You can join conditions with AND, OR and round brackets. IN checks whether a value is in a list. BETWEEN checks a range, including both ends. LIKE checks a text pattern: % means any text, _ means exactly one character.",
   "example": "SELECT name FROM products\nWHERE price BETWEEN 10 AND 50\n  AND name LIKE '%e%';",
   "note": "LIKE ignores case for ASCII letters in SQLite. AND binds tighter than OR."
  },
  "exercises": [
   {
    "type": "write",
-   "prompt": "Show `name` and `price` of the products that cost more than 100.",
+   "prompt": "Show the `name` and `price` of every product that costs more than 100.",
    "solution": "SELECT name, price FROM products WHERE price > 100",
-   "hint": "Put a comparison after WHERE.",
-   "explain": "WHERE is evaluated row by row before the columns are returned.",
+   "hint": "Write a condition after WHERE.",
+   "explain": "WHERE checks the rows one by one. Only the rows that pass are shown.",
    "id": "u02-1"
   },
   {
    "type": "blank",
-   "prompt": "Fill the gap. The query must show the names of customers from Portugal or Turkey.",
+   "prompt": "Type the missing word in the gap. The finished query shows the names of the customers who are from Portugal or from Turkey.",
    "template": "SELECT name FROM customers WHERE country ___ ('Portugal', 'Turkey')",
    "blanks": [
     "IN"
    ],
    "solution": "SELECT name FROM customers WHERE country IN ('Portugal', 'Turkey')",
-   "hint": "You need the keyword that checks if a value is in a list.",
-   "explain": "IN is shorthand for several OR comparisons.",
+   "hint": "You need the keyword that checks whether a value is in a list.",
+   "explain": "IN is a short way to write several = tests joined with OR.",
    "id": "u02-2"
   },
   {
    "type": "write",
-   "prompt": "Show the names of customers whose name starts with the letter E or ends with the letter a. Return only the `name` column.",
+   "prompt": "Find the customers whose name starts with the letter E, or ends with the letter a. Show only the `name` column.",
    "solution": "SELECT name FROM customers WHERE name LIKE 'E%' OR name LIKE '%a'",
-   "hint": "Two LIKE patterns joined with OR.",
-   "explain": "'E%' means starts with E; '%a' means ends with a.",
+   "hint": "Write two LIKE conditions and join them with OR.",
+   "explain": "'E%' means: starts with E. '%a' means: ends with a.",
    "mistakes": [
     {
      "pattern": "\\bAND\\b",
@@ -44,11 +44,11 @@
   },
   {
    "type": "fix",
-   "prompt": "This query should show the names of products that are Electronics or Kitchen and cost less than 100. It returns too many rows. Fix it.",
+   "prompt": "This query should show the names of products that are in Electronics or Kitchen AND cost less than 100. But it shows too many products. Correct the query.",
    "starter": "SELECT name FROM products WHERE category = 'Electronics' OR category = 'Kitchen' AND price < 100",
    "solution": "SELECT name FROM products WHERE (category = 'Electronics' OR category = 'Kitchen') AND price < 100",
-   "hint": "AND is applied before OR.",
-   "explain": "Without parentheses the price filter applied only to Kitchen. Parenthesise the OR, or use IN.",
+   "hint": "SQL handles AND before OR.",
+   "explain": "AND is handled before OR, so without brackets the price limit applied only to Kitchen. Put brackets around the OR part, or use IN.",
    "id": "u02-4"
   },
   {
@@ -70,16 +70,16 @@
      "why": "Both ends are inclusive: the two 35s and the 80 all count."
     }
    ],
-   "explain": "x BETWEEN a AND b means x >= a AND x <= b.",
+   "explain": "x BETWEEN a AND b is the same as x >= a AND x <= b. Both ends are included.",
    "verify": "rowCount",
    "id": "u02-5"
   },
   {
    "type": "write",
-   "prompt": "Find the employees who were hired in 2020 or later (column `hired`) and are not in the Sales department. Show `name`, then `department`.",
+   "prompt": "Find the employees who were hired in 2020 or later (column `hired`) and who do not work in the Sales department. Show `name`, then `department`.",
    "solution": "SELECT name, department FROM employees WHERE hired >= '2020-01-01' AND department <> 'Sales'",
-   "hint": "ISO dates compare correctly as text.",
-   "explain": "Dates stored as YYYY-MM-DD sort and compare correctly as strings.",
+   "hint": "Dates written as 2020-01-01 can be compared like text.",
+   "explain": "Dates written as year-month-day (YYYY-MM-DD) sort and compare correctly, even though they are stored as text.",
    "id": "u02-6"
   }
  ]

@@ -58,7 +58,7 @@ private val real = ("ABS ADDCOLUMNS ALLEXCEPT ALLNOBLANKROW ALLSELECTED AND APPR
 
 private fun naked(name: String) = DaxError(
     Code.NAKED_COLUMN,
-    "`$name` has many values here, and a measure must return one. Aggregate it, for example with `SUM`, `MIN` or `COUNTROWS`.",
+    "`$name` has many values here, and a measure must return one. Combine them into one, for example with `SUM`, `MIN` or `COUNTROWS`.",
 )
 
 private fun general(message: String) = DaxError(Code.DAX_ERROR, message)
@@ -71,7 +71,7 @@ class Evaluator(private val model: Model, measures: List<Measure> = emptyList())
 
     private fun step(n: Int = 1) {
         steps += n
-        if (steps > MAX_STEPS) throw DaxError(Code.TIMEOUT, "Stopped: this measure does too much work. Look for an iterator inside another iterator over a large table.")
+        if (steps > MAX_STEPS) throw DaxError(Code.TIMEOUT, "Stopped: this measure takes too long. Check for a function such as SUMX inside another one, both going through a large table.")
     }
 
     /** Reports unknown names anywhere in a measure, as DAX does before anything is calculated. */
@@ -197,7 +197,7 @@ class Evaluator(private val model: Model, measures: List<Measure> = emptyList())
             return columnNamed(node.table, node.name)
         }
         if (node is Node.Name) throw general("`$fn` needs a column written with its table, as in `Sales[Amount]`.")
-        val hint = if (fn == "SUM" || fn == "AVERAGE") " To work row by row on an expression, use `${fn}X`." else ""
+        val hint = if (fn == "SUM" || fn == "AVERAGE") " To calculate row by row, use `${fn}X`." else ""
         throw general("`$fn` needs one column, such as `Sales[Amount]`.$hint")
     }
 
@@ -217,7 +217,7 @@ class Evaluator(private val model: Model, measures: List<Measure> = emptyList())
         val (found, value) = current(col, scope)
         if (found) return value
         if (scope.rows.any { r -> r.table.base?.let { col.t in model.expanded(it) } == true }) {
-            throw DaxError(Code.NAKED_COLUMN, "`${model.title(col)}` is in a related table. In a row context, reach it with `RELATED(${model.title(col)})`.")
+            throw DaxError(Code.NAKED_COLUMN, "`${model.title(col)}` is in a related table. When you work row by row, get it with `RELATED(${model.title(col)})`.")
         }
         throw naked(model.title(col))
     }
@@ -689,7 +689,7 @@ class Evaluator(private val model: Model, measures: List<Measure> = emptyList())
                     val row = model.related(base, table.rows[scope.rows[n].i], col.t)
                     return row?.let { cell(col, it) }
                 }
-                throw general("`RELATED` needs a row context on a table with a many-to-one relationship to `${model.tables[col.t].name}`, such as an iterator over `Sales`.")
+                throw general("`RELATED` needs to work row by row on a table that has a many-to-one relationship to `${model.tables[col.t].name}`, for example inside SUMX over `Sales`.")
             }
             "CALCULATE" -> {
                 val expression = args.firstOrNull() ?: throw general("`CALCULATE` is written `CALCULATE(expression, filter, ...)`.")

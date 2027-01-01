@@ -5,14 +5,14 @@
  "title": "Case study: from data to recommendation",
  "advice": "Draws on the whole analyst track.",
  "card": {
-  "text": "The question: should the shop cut its social ad spend? Start from the decision, compute the few numbers that bear on it, say what they cannot show, and then recommend a next step.",
+  "text": "The question: should the shop spend less on social ads? Start from this decision. Calculate the few numbers that help to make it. Say what these numbers cannot show. Then suggest a next step.",
   "example": "SELECT channel, SUM(spend) AS spend\nFROM marketing\nGROUP BY channel;",
   "note": "Say what the numbers cannot show."
  },
  "exercises": [
   {
    "type": "write",
-   "prompt": "For each channel that has marketing spend, show five columns: channel, number of users, number of buyers (users with a paid order), paid revenue (0 if none), then total spend.",
+   "prompt": "For each channel that has marketing spend, show five columns: channel, number of users, number of buyers (users with a paid order), paid revenue (0 if there is none), total spend.",
    "dataset": "product",
    "solution": "SELECT u.channel, COUNT(DISTINCT u.id), COUNT(DISTINCT o.user_id), COALESCE(SUM(o.amount), 0), (SELECT SUM(spend) FROM marketing m WHERE m.channel = u.channel) FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' WHERE u.channel IN (SELECT channel FROM marketing) GROUP BY u.channel",
    "mistakes": [
@@ -25,13 +25,13 @@
      "feedback": "A status condition in WHERE drops users who never paid."
     }
    ],
-   "hint": "Keep spend out of the join: a correlated subquery or a pre-aggregated table.",
-   "explain": "One row per channel puts cost and result side by side.",
+   "hint": "Do not join spend directly to users or orders, or it is counted many times. Sum it separately.",
+   "explain": "One row per channel shows the cost and the result side by side.",
    "id": "a12-1"
   },
   {
    "type": "number",
-   "prompt": "What did social spend per buyer acquired? Total social spend divided by social users with a paid order, 2 decimals.",
+   "prompt": "How much did social spend to get one buyer? Divide the total social spend by the number of social users with a paid order. Round to 2 decimals.",
    "dataset": "product",
    "answer": 109.09,
    "tolerance": 0.005,
@@ -61,7 +61,7 @@
    "solution": "SELECT 100 * 0.4 * SUM(o.amount) / (SELECT SUM(spend) FROM marketing WHERE channel = 'social') FROM orders o JOIN users u ON u.id = o.user_id WHERE o.status = 'paid' AND u.channel = 'social'",
    "data": "WITH s AS (SELECT channel, SUM(spend) AS spend FROM marketing GROUP BY channel), b AS (SELECT u.channel, COUNT(DISTINCT o.user_id) AS buyers, SUM(o.amount) AS revenue FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.channel) SELECT s.channel, ROUND(1.0 * s.spend / b.buyers, 2) AS spend_per_buyer, ROUND(0.4 * b.revenue / b.buyers, 2) AS margin_per_buyer FROM s JOIN b ON b.channel = s.channel ORDER BY s.channel",
    "hint": "Margin earned divided by money spent.",
-   "explain": "70.29 / 109.09. “So far” matters: recent signups have had little time to buy again.",
+   "explain": "70.29 / 109.09. The words “so far” are important: users who signed up recently have had little time to buy again.",
    "traps": [
     {
      "value": 161.1,
@@ -80,7 +80,7 @@
   },
   {
    "type": "write",
-   "prompt": "Look at the social channel only. For each month, show the month, the spend, the number of social users who signed up that month, then the spend divided by that number (2 decimals). Oldest first.",
+   "prompt": "Look only at the social channel. For each month show: month, spend, number of social users who signed up in that month, and spend ÷ that number (2 decimals). Oldest month first.",
    "dataset": "product",
    "solution": "SELECT m.month, m.spend, COUNT(u.id), ROUND(1.0 * m.spend / COUNT(u.id), 2) FROM marketing m LEFT JOIN users u ON u.channel = m.channel AND substr(u.signup_date, 1, 7) = m.month WHERE m.channel = 'social' GROUP BY m.month ORDER BY m.month",
    "ordered": true,
@@ -99,7 +99,7 @@
     }
    ],
    "hint": "Join marketing to users on channel and month.",
-   "explain": "This shows whether social signups are getting dearer over time.",
+   "explain": "This shows whether it is getting more expensive to win a social signup.",
    "id": "a12-4"
   },
   {
@@ -108,7 +108,7 @@
    "dataset": "product",
    "data": "WITH s AS (SELECT channel, SUM(spend) AS spend FROM marketing GROUP BY channel), b AS (SELECT u.channel, COUNT(DISTINCT o.user_id) AS buyers, SUM(o.amount) AS revenue FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.channel) SELECT s.channel, ROUND(1.0 * s.spend / b.buyers, 2) AS spend_per_buyer, ROUND(0.4 * b.revenue / b.buyers, 2) AS margin_per_buyer FROM s JOIN b ON b.channel = s.channel ORDER BY s.channel",
    "hint": "Who had how long to buy?",
-   "explain": "State the time window of a payback figure.",
+   "explain": "When you say how much of the cost has been earned back, also say over which period.",
    "options": [
     {
      "text": "Social loses money on every customer.",
@@ -135,7 +135,7 @@
    "prompt": "What is the best recommendation on social spend?",
    "dataset": "product",
    "hint": "What evidence is missing?",
-   "explain": "Recommend a step that would change your mind if the answer went the other way.",
+   "explain": "Suggest a next step whose result could change your decision.",
    "options": [
     {
      "text": "Do not raise it yet; pause it for a randomly chosen part of the audience and compare new buyers and margin over a period agreed in advance.",

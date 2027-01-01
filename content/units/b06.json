@@ -14,7 +14,7 @@
    "dataset": "retail",
    "solution": "North Sales = CALCULATE(SUM(Sales[Amount]), Store[Region] = \"North\")",
    "hint": "Put the condition after the sum inside `CALCULATE`.",
-   "explain": "The condition filters the store dimension, and the filter flows to the sales.",
+   "explain": "The condition filters the Store table, and that filter then applies to the sales.",
    "rows": "Product[Category]",
    "id": "b06-1"
   },
@@ -24,7 +24,7 @@
    "dataset": "retail",
    "solution": "Audio Sales = CALCULATE(SUM(Sales[Amount]), Product[Category] = \"Audio\")",
    "hint": "A condition in `CALCULATE` replaces the row's filter on the same column.",
-   "explain": "The new filter on the category column replaces the one from the row, so every row shows the same value.",
+   "explain": "Your filter on the category column replaces the filter of the row, so every row shows the same value.",
    "rows": "Product[Category]",
    "mistakes": [
     {
@@ -40,7 +40,7 @@
    "dataset": "retail",
    "solution": "Audio Only = CALCULATE(SUM(Sales[Amount]), KEEPFILTERS(Product[Category] = \"Audio\"))",
    "hint": "Keep the row's filter and add yours.",
-   "explain": "`KEEPFILTERS` intersects your filter with the existing one.",
+   "explain": "`KEEPFILTERS` adds your filter to the existing one instead of replacing it. Only rows that pass both are counted.",
    "rows": "Product[Category]",
    "id": "b06-3"
   },
@@ -50,7 +50,7 @@
    "dataset": "retail",
    "solution": "Category Share = DIVIDE([Total Sales], CALCULATE([Total Sales], REMOVEFILTERS(Product[Category])))",
    "hint": "The denominator must ignore the category of the row.",
-   "explain": "`REMOVEFILTERS` clears the category filter for the denominator only.",
+   "explain": "`REMOVEFILTERS` removes the category filter, but only for the number you divide by.",
    "rows": "Product[Category]",
    "starter": "Category Share = DIVIDE([Total Sales], [Total Sales])",
    "measures": [
@@ -71,7 +71,7 @@
    "dataset": "retail",
    "solution": "Bulk Orders = CALCULATE(COUNTROWS(Sales), Sales[Quantity] >= 3)",
    "hint": "Count rows, filtered by the quantity column.",
-   "explain": "A condition on a fact column filters the fact rows that are counted.",
+   "explain": "A condition on a column of the fact table limits which of its rows are counted.",
    "rows": "Store[Region]",
    "mistakes": [
     {
@@ -105,7 +105,7 @@
     }
    ],
    "hint": "Same column, new filter.",
-   "explain": "`CALCULATE` filters replace outer filters on the same column.",
+   "explain": "A filter inside `CALCULATE` replaces an outside filter on the same column.",
    "id": "b06-6"
   }
  ],

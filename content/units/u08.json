@@ -3,45 +3,45 @@
  "id": "u08",
  "title": "CASE, text, dates, sets",
  "card": {
-  "text": "CASE chooses a value by condition. || joins text; substr, length, upper and replace work on it. strftime and date() handle dates. UNION, INTERSECT and EXCEPT combine two result sets.",
+  "text": "CASE picks a value depending on a condition. || glues texts together. substr, length, upper and replace work with text. strftime and date() work with dates. UNION, INTERSECT and EXCEPT combine the results of two queries.",
   "example": "SELECT name,\n  CASE WHEN price >= 100 THEN 'high'\n       ELSE 'low' END AS band\nFROM products;",
   "note": "UNION removes duplicates; UNION ALL keeps them. Dates are text in SQLite."
  },
  "exercises": [
   {
    "type": "write",
-   "prompt": "Give each product a label. The label is 'premium' if the price is 100 or more. It is 'standard' if the price is at least 30 but below 100. All other products are 'budget'. Show `name`, then the label.",
+   "prompt": "Give every product a label, based on its price:\n- 100 or more: 'premium'\n- from 30 up to just under 100: 'standard'\n- under 30: 'budget'\nShow `name`, then the label.",
    "solution": "SELECT name, CASE WHEN price >= 100 THEN 'premium' WHEN price >= 30 THEN 'standard' ELSE 'budget' END FROM products",
-   "hint": "CASE WHEN ... THEN ... ELSE ... END.",
-   "explain": "WHEN branches are tried in order; the first true one wins.",
+   "hint": "Use CASE WHEN ... THEN ... ELSE ... END.",
+   "explain": "CASE checks the WHEN lines from top to bottom and uses the first one that is true.",
    "id": "u08-1"
   },
   {
    "type": "write",
-   "prompt": "Return one column with one text for each employee: the name, a space, then the department in brackets. Example: Tom (Sales)",
+   "prompt": "For each employee, build one text: the name, a space, then the department inside round brackets. For example: Tom (Sales). Show only this one column.",
    "solution": "SELECT name || ' (' || department || ')' FROM employees",
-   "hint": "Join text with ||.",
-   "explain": "|| concatenates strings.",
+   "hint": "Glue texts together with ||.",
+   "explain": "|| glues texts together.",
    "id": "u08-2"
   },
   {
    "type": "blank",
-   "prompt": "Fill the gap. The query must count the orders in each month. A month is written like 2025-01.",
+   "prompt": "Type the missing word in the gap. The finished query counts the orders of each month. A month is written like 2025-01.",
    "template": "SELECT ___('%Y-%m', order_date) AS month, COUNT(*) FROM orders GROUP BY month",
    "blanks": [
     "strftime"
    ],
    "solution": "SELECT strftime('%Y-%m', order_date) AS month, COUNT(*) FROM orders GROUP BY month",
-   "hint": "You need the SQLite function that formats a date.",
-   "explain": "strftime formats a date; grouping by it buckets rows by month.",
+   "hint": "You need the SQLite function that changes how a date is written.",
+   "explain": "strftime changes how a date is written. Grouping by year and month puts all orders of one month together.",
    "id": "u08-3"
   },
   {
    "type": "write",
-   "prompt": "Make one list, in one column, of all customer cities and all employee departments. Each value appears once. Leave out NULL.",
+   "prompt": "Make one column that contains all customer cities and all employee departments together. Each value appears only once. Do not include empty (NULL) values.",
    "solution": "SELECT city FROM customers WHERE city IS NOT NULL UNION SELECT department FROM employees",
-   "hint": "UNION removes duplicates for you.",
-   "explain": "Both sides must have the same number of columns.",
+   "hint": "UNION removes repeated values for you.",
+   "explain": "To combine two queries with UNION, both must return the same number of columns.",
    "mistakes": [
     {
      "pattern": "UNION\\s+ALL",
@@ -52,10 +52,10 @@
   },
   {
    "type": "write",
-   "prompt": "Show the ids of customers who have never ordered. Use EXCEPT.",
+   "prompt": "Show the ids of the customers who have never placed an order. Use EXCEPT.",
    "solution": "SELECT id FROM customers EXCEPT SELECT customer_id FROM orders",
-   "hint": "All ids minus ids that appear in orders.",
-   "explain": "EXCEPT returns rows of the first result that are not in the second.",
+   "hint": "Start with all customer ids and take away the ids found in orders.",
+   "explain": "EXCEPT keeps the rows of the first query that are not in the second.",
    "require": {
     "pattern": "\\bexcept\\b",
     "message": "Solve it with EXCEPT this time."
@@ -64,10 +64,10 @@
   },
   {
    "type": "write",
-   "prompt": "Return one row with two columns. `shipped` is the number of orders with status shipped. `other` is the number of all other orders.",
+   "prompt": "Show one row with two numbers:\n- `shipped`: how many orders have the status shipped\n- `other`: how many orders have any other status",
    "solution": "SELECT SUM(CASE WHEN status = 'shipped' THEN 1 ELSE 0 END) AS shipped, SUM(CASE WHEN status = 'shipped' THEN 0 ELSE 1 END) AS other FROM orders",
-   "hint": "SUM over a CASE that gives 1 or 0.",
-   "explain": "Conditional aggregation pivots rows into columns.",
+   "hint": "Use CASE to give each order 1 or 0, then add them with SUM.",
+   "explain": "SUM adds 1 only for rows that meet the condition. This way you count different things in separate columns.",
    "checkNames": true,
    "id": "u08-6"
   }

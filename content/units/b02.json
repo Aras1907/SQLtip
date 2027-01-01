@@ -10,7 +10,7 @@
  "exercises": [
   {
    "type": "build",
-   "prompt": "A query has the columns `Product`, `Jan`, `Feb` and `Mar`. Each month column holds sales. You need one row for each product and month, also for months added later. Choose what to select and which command to use.",
+   "prompt": "A query has the columns `Product`, `Jan`, `Feb` and `Mar`. The month columns contain sales. You want one row for each product and month instead, and months added later must be handled too. Choose which columns to select and which command to use.",
    "dataset": "retail",
    "slots": [
     {
@@ -57,7 +57,7 @@
     ]
    ],
    "hint": "Which column should stay as it is?",
-   "explain": "Select the columns to keep, then Unpivot other columns. New month columns are then unpivoted on refresh too.",
+   "explain": "Select the columns you want to keep, then choose Unpivot other columns. Month columns added later are then handled too when you refresh.",
    "id": "b02-1"
   },
   {
@@ -84,7 +84,7 @@
     }
    ],
    "hint": "Do you need more rows or more columns?",
-   "explain": "Same columns, more rows: append.",
+   "explain": "The columns are the same and you need more rows, so use Append.",
    "id": "b02-2"
   },
   {
@@ -151,7 +151,7 @@
     ]
    ],
    "hint": "Sales is the left table and none of its rows may be lost.",
-   "explain": "Merge queries with a left outer join keeps all sales and adds product columns.",
+   "explain": "Merge queries with a left outer join keeps every sale and adds the product columns.",
    "id": "b02-3"
   },
   {
@@ -183,7 +183,7 @@
     0
    ],
    "hint": "What is in the first row right now?",
-   "explain": "Remove junk rows, promote headers, set types, then load.",
+   "explain": "First remove the extra rows, then use the first row as column names, then set the data types, then load.",
    "id": "b02-4"
   },
   {
@@ -210,7 +210,7 @@
     }
    ],
    "hint": "Who does the work?",
-   "explain": "With folding, the source does the work. Put foldable steps early.",
+   "explain": "With query folding, the data source does the work. Put the steps that can be folded first.",
    "id": "b02-5"
   }
  ],

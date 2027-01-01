@@ -36,7 +36,7 @@
     0
    ],
    "hint": "Page, field, content, use.",
-   "explain": "Drillthrough needs a page, a field in its Drillthrough filters and visuals that show the details.",
+   "explain": "Drillthrough needs three things: a detail page, a field in its Drillthrough filters, and visuals on that page that show the details.",
    "orders": [
     [
      0,
@@ -111,7 +111,7 @@
     ]
    ],
    "hint": "Start with the visual the reader clicks.",
-   "explain": "Edit interactions sets, per pair of visuals, filter, highlight or none.",
+   "explain": "With Edit interactions you choose how one visual affects each other visual: filter, highlight or nothing.",
    "id": "b09-2"
   },
   {
@@ -163,7 +163,7 @@
     ]
    ],
    "hint": "What stores a state of a page?",
-   "explain": "Bookmarks pane (View tab), then a button whose action is that bookmark.",
+   "explain": "First save the starting state as a bookmark (View tab). Then add a button and set its action to that bookmark.",
    "id": "b09-3"
   },
   {
@@ -190,7 +190,7 @@
     }
    ],
    "hint": "It appears on hover.",
-   "explain": "A tooltip page is a small report page shown on hover. Do not put anything essential only there.",
+   "explain": "A tooltip page is a small report page that appears on hover. Do not put anything essential only there.",
    "id": "b09-4"
   },
   {
@@ -257,7 +257,7 @@
     ]
    ],
    "hint": "Text, order, and not colour alone.",
-   "explain": "Alt text, tab order and more than colour.",
+   "explain": "Add alt text, set the tab order, and do not use colour as the only difference.",
    "id": "b09-5"
   }
  ],

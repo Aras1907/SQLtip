@@ -5,14 +5,14 @@
  "title": "Experiments",
  "advice": "Uses CTEs and SQRT (SQL unit 10).",
  "card": {
-  "text": "Random assignment lets a difference be read as caused by the change, up to chance. z = difference / standard error; |z| ≥ 1.96 is significant at 5% two-sided. Report the difference with its 95% interval: difference ± 1.96 × SE.",
+  "text": "When users are put into groups at random, a difference between the groups can be put down to your change, apart from chance. z = difference / standard error. If |z| is 1.96 or more, the difference is significant at the 5% level (two-sided). Report the difference with its 95% interval: difference ± 1.96 × SE.",
   "example": "SELECT variant, COUNT(*) AS visitors,\n       SUM(converted) AS conversions,\n       AVG(converted) AS rate\nFROM experiment\nGROUP BY variant;",
   "note": "Pooled error √(p(1−p)(1/n1+1/n2)) for the test; unpooled √(p1(1−p1)/n1 + p2(1−p2)/n2) for the interval."
  },
  "exercises": [
   {
    "type": "write",
-   "prompt": "For each variant in `experiment`, show the variant, the number of visitors, the number of conversions, then the conversion rate in percent (1 decimal).",
+   "prompt": "Use the table `experiment`. For each variant, show: variant, number of visitors, number of conversions, and conversion rate in percent (1 decimal).",
    "dataset": "product",
    "solution": "SELECT variant, COUNT(*) AS visitors, SUM(converted) AS conversions, ROUND(100.0 * SUM(converted) / COUNT(*), 1) AS rate FROM experiment GROUP BY variant ORDER BY variant",
    "mistakes": [
@@ -25,13 +25,13 @@
      "feedback": "Check the rounding. The task says how many decimals to keep."
     }
    ],
-   "hint": "SUM of a 0/1 column counts the ones.",
-   "explain": "The difference is 10 percentage points: 12% against 22%.",
+   "hint": "Conversions are stored as 0 or 1, so you can add them up.",
+   "explain": "The rates are 12% and 22%, a difference of 10 percentage points.",
    "id": "a10-1"
   },
   {
    "type": "blank",
-   "prompt": "Fill the gaps in the z statistic. Use the pooled standard error √(p(1 − p)(1/nA + 1/nB)), where p is the conversion rate of both variants together.",
+   "prompt": "Type the missing parts in the gaps to complete the z statistic. It uses the pooled standard error √(p(1 − p)(1/nA + 1/nB)), where p is the conversion rate of both variants together.",
    "dataset": "product",
    "template": "WITH a AS (SELECT COUNT(*) AS n, AVG(converted) AS r FROM experiment WHERE variant = 'A'), b AS (SELECT COUNT(*) AS n, AVG(converted) AS r FROM experiment WHERE variant = 'B'), p AS (SELECT AVG(converted) AS p FROM experiment) SELECT ROUND((b.r - a.r) / ___(p.p * (1 - p.p) * (___)), 2) FROM a, b, p",
    "blanks": [
@@ -46,19 +46,19 @@
     }
    ],
    "hint": "The standard error is a square root; use 1.0 to avoid integer division.",
-   "explain": "z = 2.66, beyond 1.96: a difference this large would be unusual if the variants converted alike.",
+   "explain": "z = 2.66, which is above 1.96. If both versions really converted equally often, such a large difference would be unusual.",
    "id": "a10-2"
   },
   {
    "type": "number",
-   "prompt": "Give the lower end of the 95% confidence interval for the rate of B minus the rate of A, in percentage points with 2 decimals. Use the unpooled error √(pA(1 − pA)/nA + pB(1 − pB)/nB) and 1.96.",
+   "prompt": "Calculate the 95% confidence interval for (rate of B − rate of A) and give its LOWER end, in percentage points with 2 decimals. Use the unpooled standard error √(pA(1 − pA)/nA + pB(1 − pB)/nB) and the factor 1.96.",
    "dataset": "product",
    "answer": 2.7,
    "tolerance": 0.01,
    "solution": "WITH v AS (SELECT variant, AVG(converted) AS p, COUNT(*) AS n FROM experiment GROUP BY variant) SELECT 100 * (b.p - a.p - 1.96 * SQRT(a.p * (1 - a.p) / a.n + b.p * (1 - b.p) / b.n)) FROM v a, v b WHERE a.variant = 'A' AND b.variant = 'B'",
    "data": "SELECT variant, COUNT(*) AS visitors, SUM(converted) AS conversions, ROUND(100.0 * SUM(converted) / COUNT(*), 1) AS rate FROM experiment GROUP BY variant ORDER BY variant",
    "hint": "Difference minus 1.96 times the standard error.",
-   "explain": "The interval is 2.70 to 17.30 points: the data is compatible with a small gain as well as a large one.",
+   "explain": "The interval goes from 2.70 to 17.30 points. So the real gain could be small or large.",
    "traps": [
     {
      "value": 2.64,
@@ -81,7 +81,7 @@
    "dataset": "product",
    "data": "SELECT variant, users, conversions FROM ab_summary WHERE experiment = 'new_checkout' ORDER BY variant",
    "hint": "Would random assignment plausibly give these sizes?",
-   "explain": "Check the split before looking at results.",
+   "explain": "Before you look at the results, check that the two groups have the sizes you planned.",
    "options": [
     {
      "text": "Ignore it, because percentages correct for group size.",
@@ -111,7 +111,7 @@
    "tolerance": 0.5,
    "solution": "SELECT 16 * 0.1 * 0.9 / (0.02 * 0.02)",
    "hint": "Write p and d as fractions.",
-   "explain": "16 × 0.1 × 0.9 / 0.02². Halving the change to detect would need about four times as many.",
+   "explain": "16 × 0.1 × 0.9 / 0.02². To detect a change half as big, you would need about four times as many users.",
    "traps": [
     {
      "value": 7200,
@@ -133,7 +133,7 @@
    "prompt": "A colleague checks the test every day and will stop as soon as |z| ≥ 1.96. What is the problem?",
    "dataset": "product",
    "hint": "How many chances does each day add?",
-   "explain": "Fix the sample size first, or use a method made for repeated looks.",
+   "explain": "Decide the number of users before you start, or use a method that is designed for checking many times.",
    "options": [
     {
      "text": "The test becomes too strict to ever finish.",

@@ -37,10 +37,10 @@ export function explain(message: string, sql: string, tables: Map<string, string
     return of('UNKNOWN_FUNCTION', `SQLite has no function called \`${name}\`. Check the spelling. (SQLite uses strftime, substr, length, and || to join text.)`);
   }
   if (message.includes('misuse of aggregate') || message.includes('misuse of window function')) {
-    return of('MISUSED_AGGREGATE', 'An aggregate or window function is used where it is not allowed. WHERE runs before grouping: filter groups with HAVING, and filter window results in an outer query or CTE.');
+    return of('MISUSED_AGGREGATE', 'COUNT, SUM, AVG or a window function is in a place where it cannot be used. WHERE works before the rows are grouped. To filter groups, use HAVING. To filter window results, use an outer query or a CTE.');
   }
   if (message.includes('aggregate functions are not allowed in the GROUP BY')) {
-    return of('MISUSED_AGGREGATE', 'You cannot GROUP BY an aggregate. Group by plain columns; aggregate in SELECT or HAVING.');
+    return of('MISUSED_AGGREGATE', 'You cannot GROUP BY a total such as COUNT or SUM. Group by normal columns, and use COUNT or SUM in SELECT or HAVING.');
   }
   if (message.includes('HAVING clause on a non-aggregate')) {
     return of('MISSING_GROUP_BY', 'HAVING filters groups, but this query has no groups. Add GROUP BY, or use WHERE to filter rows.');
@@ -49,9 +49,9 @@ export function explain(message: string, sql: string, tables: Map<string, string
     const kind = message.split(' constraint')[0];
     const what = message.includes('failed:') ? message.slice(message.indexOf('failed:') + 7).trim() : '';
     const tip =
-      kind === 'UNIQUE' ? 'That value already exists and must be unique. Consider ON CONFLICT (upsert).'
-        : kind === 'NOT NULL' ? 'A required column got no value.'
-          : kind === 'FOREIGN KEY' ? 'A row points to something that does not exist, or you removed a row others still point to (handle child rows first).'
+      kind === 'UNIQUE' ? 'This value already exists, and each value may appear only once. To change the existing row instead, use ON CONFLICT.'
+        : kind === 'NOT NULL' ? 'A column that must have a value got none.'
+          : kind === 'FOREIGN KEY' ? 'A row refers to another row that does not exist, or you deleted a row that other rows still use. Change or delete those other rows first.'
             : 'The value breaks a rule defined on the table.';
     return of('CONSTRAINT_VIOLATION', `${kind} constraint failed${what ? ` on \`${what}\`` : ''}. ${tip}`);
   }
@@ -60,16 +60,16 @@ export function explain(message: string, sql: string, tables: Map<string, string
     return of('SYNTAX_ERROR', `Syntax error near \`${near}\`. ` + syntaxTip(sql, near, tables));
   }
   if (message.includes('incomplete input')) {
-    return of('SYNTAX_ERROR', 'The query stops too early. Look for a missing closing parenthesis, quote, END or a clause with nothing after it.');
+    return of('SYNTAX_ERROR', 'The query ends too early. Check for a missing closing bracket, quote or END, or a keyword with nothing after it.');
   }
   if (message.includes('unrecognized token')) {
     return of('SYNTAX_ERROR', `SQLite could not read part of the query (${message}). Check for an unclosed quote or a stray character.`);
   }
   if (message.includes('do not have the same number of result columns')) {
-    return of('SQL_ERROR', 'Both sides of a set operation (UNION, INTERSECT, EXCEPT) must select the same number of columns.');
+    return of('SQL_ERROR', 'The two queries joined by UNION, INTERSECT or EXCEPT must show the same number of columns.');
   }
   if (message.includes('sub-select returns')) {
-    return of('SQL_ERROR', 'A subquery used as a single value must return exactly one column.');
+    return of('SQL_ERROR', 'A query inside your query is used as one value, so it must show exactly one column.');
   }
   return of('SQL_ERROR', `The database rejected the query: ${message}`);
 }
@@ -97,7 +97,7 @@ function syntaxTip(sql: string, near: string, tables: Map<string, string[]>): st
     case 'from': return 'Check the column list before FROM: a missing column or an extra comma.';
     case 'order': case 'group': case 'limit': case 'having':
       return 'Clause order is: SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT.';
-    default: return 'Check the word just before it: a missing comma, keyword or parenthesis is the usual cause.';
+    default: return 'Look at the word just before it. Usually a comma, keyword or bracket is missing there.';
   }
 }
 

@@ -5,14 +5,14 @@
  "title": "Describing data",
  "advice": "Uses window functions (SQL unit 11).",
  "card": {
-  "text": "The mean uses every value, so a few huge ones pull it. The median is the middle value of the sorted data, and a percentile is the value below which a share of rows fall. Report the count and the spread, not one number.",
+  "text": "The mean (average) uses every value, so a few very large values pull it up. The median is the middle value of the sorted data. A percentile is the value that a certain share of rows is at or below. Report how many values there are and how spread out they are, not only one number.",
   "example": "WITH r AS (\n  SELECT amount,\n         ROW_NUMBER() OVER (ORDER BY amount) AS rn,\n         COUNT(*) OVER () AS n\n  FROM orders WHERE status = 'paid')\nSELECT AVG(amount) AS median FROM r\nWHERE rn IN ((n + 1) / 2, (n + 2) / 2);",
   "note": "SQLite has no MEDIAN: number the sorted rows and average the middle one or two."
  },
  "exercises": [
   {
    "type": "write",
-   "prompt": "Return the median amount of the paid orders, as one number. With an even number of orders, the median is the average of the two middle values.",
+   "prompt": "What is the median amount of the paid orders? Return one number. (Median = the middle value when the amounts are sorted. If the number of orders is even, take the average of the two middle values.)",
    "dataset": "product",
    "solution": "WITH r AS (SELECT amount, ROW_NUMBER() OVER (ORDER BY amount) AS rn, COUNT(*) OVER () AS n FROM orders WHERE status = 'paid') SELECT AVG(amount) FROM r WHERE rn IN ((n + 1) / 2, (n + 2) / 2)",
    "mistakes": [
@@ -26,12 +26,12 @@
     }
    ],
    "hint": "Number the rows with ROW_NUMBER and count them with COUNT(*) OVER ().",
-   "explain": "Numbering the sorted rows finds the middle: the median is 52, below the mean of about 59.",
+   "explain": "Sort the values and number them to find the middle. The median is 52, which is lower than the mean (about 59).",
    "id": "a03-1"
   },
   {
    "type": "blank",
-   "prompt": "Return one number: the 90th percentile of paid order amounts. It is the smallest amount such that at least 90% of paid orders are equal to it or lower.",
+   "prompt": "Type the missing word and number in the gaps. The query finds the 90th percentile of the paid order amounts: the smallest amount for which at least 90% of paid orders are that amount or less.",
    "dataset": "product",
    "template": "SELECT MIN(amount) FROM (SELECT amount, ___() OVER (ORDER BY amount) AS share FROM orders WHERE status = 'paid') WHERE share >= ___",
    "blanks": [
@@ -45,20 +45,20 @@
      "feedback": "PERCENT_RANK measures rank among the other rows. CUME_DIST is the share at or below."
     }
    ],
-   "hint": "The function gives a share from 0 to 1.",
-   "explain": "CUME_DIST is the share of rows with a value at or below the current one. Nine in ten paid orders are 71 or less.",
+   "hint": "The function returns a share between 0 and 1.",
+   "explain": "CUME_DIST gives the share of rows that are equal to the current value or lower. Nine out of ten paid orders are 71 or less.",
    "id": "a03-2"
   },
   {
    "type": "number",
-   "prompt": "Five paid orders are 200 or more. What is the mean of the other paid orders? Round to 2 decimals.",
+   "prompt": "Look only at paid orders below 200 (five paid orders are 200 or more, so leave those out). What is their average amount? Round to 2 decimals.",
    "dataset": "product",
    "answer": 50.4,
    "tolerance": 0.005,
    "solution": "SELECT AVG(amount) FROM orders WHERE status = 'paid' AND amount < 200",
    "data": "SELECT COUNT(*) AS paid_orders, SUM(amount) AS total, SUM(amount >= 200) AS orders_200_or_more, SUM(CASE WHEN amount >= 200 THEN amount END) AS their_total FROM orders WHERE status = 'paid'",
-   "hint": "Take the large orders out of both the sum and the count.",
-   "explain": "Five of 168 orders move the mean from about 50.40 to 59.39. The median hardly notices them.",
+   "hint": "Remove the large orders from both the sum and the count.",
+   "explain": "Only 5 of 168 orders raise the mean from about 50.40 to 59.39. They hardly change the median.",
    "traps": [
     {
      "value": 59.39,
@@ -83,7 +83,7 @@
     "sql": "WITH RECURSIVE bins(x) AS (SELECT 0 UNION ALL SELECT x + 20 FROM bins WHERE x < 380) SELECT x, COUNT(o.id) FROM bins LEFT JOIN orders o ON o.status = 'paid' AND o.amount >= x AND o.amount < x + 20 GROUP BY x ORDER BY x"
    },
    "hint": "Look at the shape of the bars.",
-   "explain": "For skewed data report the median, and mention the tail.",
+   "explain": "When a few values are much larger than the rest (skewed data), report the median and also mention the large values.",
    "options": [
     {
      "text": "The mean, 59.39, because it uses all the data.",
@@ -107,7 +107,7 @@
   },
   {
    "type": "write",
-   "prompt": "Return the population standard deviation of paid order amounts, rounded to 2 decimals. It is the square root of the average squared distance from the mean.",
+   "prompt": "Calculate the population standard deviation of the paid order amounts, rounded to 2 decimals. Steps: find the average; for each order, square its distance from the average; take the average of those squares; then take the square root.",
    "dataset": "product",
    "solution": "WITH m AS (SELECT AVG(amount) AS mean FROM orders WHERE status = 'paid') SELECT ROUND(SQRT(AVG((amount - mean) * (amount - mean))), 2) FROM orders, m WHERE status = 'paid'",
    "mistakes": [
@@ -129,12 +129,12 @@
     }
    ],
    "hint": "Compute the mean in a CTE, then use SQRT and AVG.",
-   "explain": "AVG of the squared distances divides by n, the population formula; the sample formula divides by n − 1.",
+   "explain": "The average of the squared distances divides by n (the number of values). This is the population formula. The sample formula divides by n − 1.",
    "id": "a03-5"
   },
   {
    "type": "fix",
-   "prompt": "This query should return the average amount of all paid orders, where every order counts once. It averages one average per user instead. Fix it.",
+   "prompt": "This query should calculate the average amount of all paid orders, where every order has the same weight. Instead, it first averages per user and then averages those averages. Correct the query.",
    "dataset": "product",
    "starter": "SELECT AVG(a) FROM (SELECT AVG(amount) AS a FROM orders WHERE status = 'paid' GROUP BY user_id)",
    "solution": "SELECT AVG(amount) FROM orders WHERE status = 'paid'",
@@ -149,7 +149,7 @@
     }
    ],
    "hint": "Each order should count once.",
-   "explain": "Averaging averages gives a user with one order the same weight as a user with many.",
+   "explain": "If you average the averages, a user with one order counts as much as a user with many orders.",
    "id": "a03-6"
   }
  ]

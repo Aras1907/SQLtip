@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.2
+
+- Tasks, hints, lesson cards and the explanations after an answer are written in plainer English. More tasks name the table to use and the columns to show.
+- Clearer feedback on wrong SQL and DAX answers, and clearer exam warnings.
+- Web: line breaks in longer tasks are kept.
+
 ## 1.4.1
 
 - "Practise again" on a finished level now starts a new round with empty answers. A better result raises its stars and XP; a worse one changes nothing.

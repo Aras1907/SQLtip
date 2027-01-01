@@ -143,7 +143,7 @@ object Ordering {
             val swapped = wanted.drop(i + 1).any { same(it, got) } || mine.drop(i + 1).any { same(it, want) }
             return when {
                 swapped && i == 0 -> "You sort by ${got.name} first, so ${want.name} only matters when two rows have the same ${got.name}. The first column in ORDER BY decides the main order."
-                swapped -> "After ${wanted[i - 1].name}, ties are decided by ${want.name} before ${got.name}. Change the order of the columns in ORDER BY."
+                swapped -> "After ${wanted[i - 1].name}, rows with equal values must be sorted by ${want.name} before ${got.name}. Change the order of the columns in ORDER BY."
                 got.column < 0 -> null
                 i == 0 -> "Sort by ${want.name} first, not by ${got.name}. The first column in ORDER BY decides the main order."
                 else -> "Rows with the same ${wanted[i - 1].name} should be sorted by ${want.name}, not by ${got.name}."

@@ -3,17 +3,17 @@
  "id": "u09",
  "title": "Changing data",
  "card": {
-  "text": "INSERT adds rows, UPDATE changes them, DELETE removes them. ON CONFLICT turns an insert into an upsert. Constraints reject bad data, and a transaction makes several changes succeed or fail together.",
+  "text": "INSERT adds rows, UPDATE changes rows, DELETE removes rows. ON CONFLICT changes the existing row when an insert would clash with it (an “upsert”). Constraints are rules that refuse bad data. A transaction groups changes: either all of them are saved, or none.",
   "example": "BEGIN;\nUPDATE products SET stock = stock - 1\nWHERE id = 2;\nCOMMIT;",
   "note": "An UPDATE or DELETE without WHERE touches every row."
  },
  "exercises": [
   {
    "type": "write",
-   "prompt": "Add one product to `products`: id 50, name 'Webcam', category 'Electronics', price 60, stock 10.",
+   "prompt": "Add a new product to the table `products` with these values: id 50, name 'Webcam', category 'Electronics', price 60, stock 10.",
    "solution": "INSERT INTO products (id, name, category, price, stock) VALUES (50, 'Webcam', 'Electronics', 60, 10)",
    "hint": "INSERT INTO table (columns) VALUES (values).",
-   "explain": "Naming the columns keeps the statement safe if the table changes.",
+   "explain": "Writing the column names keeps the statement correct even if columns are added to the table later.",
    "state": [
     "products"
    ],
@@ -21,10 +21,10 @@
   },
   {
    "type": "write",
-   "prompt": "Raise the price of every product in the Kitchen category by 10 percent.",
+   "prompt": "Make every product in the Kitchen category 10 percent more expensive.",
    "solution": "UPDATE products SET price = price * 1.1 WHERE category = 'Kitchen'",
    "hint": "UPDATE ... SET price = price * 1.1 WHERE ...",
-   "explain": "SET can use the current value of the row.",
+   "explain": "In SET you can use the old value of the row to calculate the new one.",
    "state": [
     "products"
    ],
@@ -38,11 +38,11 @@
   },
   {
    "type": "fix",
-   "prompt": "This statement should delete only the order lines (rows of `order_items`) that belong to cancelled orders. Instead it deletes every row. Fix it.",
+   "prompt": "This statement should delete only the rows of `order_items` that belong to cancelled orders. But it deletes all rows. Correct the statement.",
    "starter": "DELETE FROM order_items",
    "solution": "DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE status = 'cancelled')",
-   "hint": "Use a subquery in WHERE to pick the order ids.",
-   "explain": "DELETE needs a WHERE; the subquery finds the cancelled orders.",
+   "hint": "Inside WHERE, use a query that finds the ids of the cancelled orders.",
+   "explain": "Without WHERE, DELETE removes every row. The inner query picks only the cancelled orders.",
    "state": [
     "order_items"
    ],
@@ -50,10 +50,10 @@
   },
   {
    "type": "write",
-   "prompt": "Save a signup in `signups` with id 1, email 'new@example.com' and signed_at '2025-02-01'. Write one statement that works in both cases. If id 1 does not exist, it adds the row. If id 1 exists, it changes that row's email and signed_at.",
+   "prompt": "Write ONE statement for the table `signups`, with id 1, email 'new@example.com' and signed_at '2025-02-01':\n- if there is no row with id 1, it adds the row\n- if there already is a row with id 1, it changes that row's email and signed_at",
    "solution": "INSERT INTO signups (id, email, signed_at) VALUES (1, 'new@example.com', '2025-02-01') ON CONFLICT(id) DO UPDATE SET email = excluded.email, signed_at = excluded.signed_at",
    "hint": "INSERT ... ON CONFLICT(id) DO UPDATE SET ...",
-   "explain": "excluded refers to the row you tried to insert.",
+   "explain": "The word excluded means the new row that you tried to add.",
    "require": {
     "pattern": "\\b(insert|replace into)\\b",
     "message": "Use INSERT, so that the row is also added when id 1 does not exist yet."
@@ -82,15 +82,15 @@
      "why": "Statements are atomic: all rows or none."
     }
    ],
-   "explain": "Each statement is atomic.",
+   "explain": "One statement is all or nothing: if one row breaks a rule, no row is changed.",
    "id": "u09-5"
   },
   {
    "type": "write",
-   "prompt": "Move 2 units of stock from product 2 to product 3. Take 2 from the stock of product 2 and add 2 to product 3. Both changes must be saved together, in one transaction.",
+   "prompt": "Move 2 pieces of stock from product 2 to product 3: subtract 2 from product 2 and add 2 to product 3. Do both changes in one transaction, so that they are saved together.",
    "solution": "BEGIN; UPDATE products SET stock = stock - 2 WHERE id = 2; UPDATE products SET stock = stock + 2 WHERE id = 3; COMMIT",
    "hint": "BEGIN; two UPDATEs; COMMIT;",
-   "explain": "Inside a transaction both changes apply together or not at all.",
+   "explain": "A transaction saves both changes together. If something goes wrong, neither is saved.",
    "state": [
     "products"
    ],

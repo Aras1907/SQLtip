@@ -3,25 +3,25 @@
  "id": "u06",
  "title": "Outer, self and anti-joins",
  "card": {
-  "text": "LEFT JOIN keeps every row of the left table, filling NULLs when nothing matches. Filtering those NULLs gives an anti-join. A table can join itself with two aliases.",
+  "text": "LEFT JOIN keeps every row of the first (left) table. Where there is no partner, the other columns are NULL. If you keep only those NULL rows, you get the rows with no partner (an anti-join). A table can also be joined to itself: use it twice with two short names.",
   "example": "SELECT c.name\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nWHERE o.id IS NULL;",
   "note": "A WHERE condition on the right table turns a LEFT JOIN back into an inner join."
  },
  "exercises": [
   {
    "type": "write",
-   "prompt": "Show the names of customers who have never placed an order.",
+   "prompt": "Show the names of the customers who have never placed an order.",
    "solution": "SELECT c.name FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.id IS NULL",
-   "hint": "LEFT JOIN, then keep rows where the order is NULL.",
-   "explain": "Unmatched customers have NULL in every orders column.",
+   "hint": "Use LEFT JOIN, then keep only the customers that found no order.",
+   "explain": "A customer with no order still appears after a LEFT JOIN, but all order columns are NULL. That is how you find them.",
    "id": "u06-1"
   },
   {
    "type": "write",
-   "prompt": "Show every employee's name, then the name of their manager. An employee without a manager must still appear, with NULL as the manager name.",
+   "prompt": "Show each employee's name and, next to it, the name of their manager. Employees without a manager must also be in the result, with NULL as the manager name.",
    "solution": "SELECT e.name, m.name FROM employees e LEFT JOIN employees m ON m.id = e.manager_id",
-   "hint": "Join employees to itself with two aliases.",
-   "explain": "A self join treats one table as two: employees and managers.",
+   "hint": "Join the table employees to itself, using two different short names.",
+   "explain": "A self join uses one table twice: once for the employees and once for their managers.",
    "mistakes": [
     {
      "pattern": "^(?!.*\\b(LEFT|RIGHT|FULL)\\b).*\\bJOIN\\b",
@@ -32,11 +32,11 @@
   },
   {
    "type": "fix",
-   "prompt": "This query should show every product name with the total quantity on its order lines. Count orders of any status. A product that was never ordered must show 0. Some products are missing. Fix it.",
+   "prompt": "This query should show every product name with the total quantity ordered of that product (orders with any status). A product that nobody ordered should show 0. But some products are missing. Correct the query.",
    "starter": "SELECT p.name, COALESCE(SUM(i.quantity), 0) FROM products p JOIN order_items i ON i.product_id = p.id GROUP BY p.id",
    "solution": "SELECT p.name, COALESCE(SUM(i.quantity), 0) FROM products p LEFT JOIN order_items i ON i.product_id = p.id GROUP BY p.id",
-   "hint": "Which join keeps unmatched rows?",
-   "explain": "LEFT JOIN keeps products with no sales; COALESCE turns their NULL sum into 0.",
+   "hint": "Which kind of join keeps rows that have no match?",
+   "explain": "LEFT JOIN keeps products that were never ordered. Their total would be NULL, and COALESCE changes it to 0.",
    "id": "u06-3"
   },
   {
@@ -58,24 +58,24 @@
      "why": "Non-pending orders do not match the ON condition, so they add no rows."
     }
    ],
-   "explain": "Conditions in ON limit matches; conditions in WHERE remove rows.",
+   "explain": "A condition in ON only decides which rows match. A condition in WHERE removes rows from the result.",
    "verify": "rowCount",
    "id": "u06-4"
   },
   {
    "type": "write",
-   "prompt": "Find the employees who earn more than their manager. Show the employee's name, the employee's salary, then the manager's name.",
+   "prompt": "Find the employees who earn more than their manager. Show three columns: the employee's name, the employee's salary, the manager's name.",
    "solution": "SELECT e.name, e.salary, m.name FROM employees e JOIN employees m ON m.id = e.manager_id WHERE e.salary > m.salary",
-   "hint": "Self join, then compare the two salaries.",
-   "explain": "With two aliases you can compare columns of related rows.",
+   "hint": "Join employees to itself, then compare the two salaries.",
+   "explain": "By using the table twice, with two short names, you can compare a row with a related row.",
    "id": "u06-5"
   },
   {
    "type": "write",
-   "prompt": "For every customer, show the name and the number of orders that are not cancelled. A customer with no such order must show 0. Two customers can have the same name: treat them as two customers.",
+   "prompt": "For every customer, show the name and the number of their orders, not counting cancelled orders. Customers with no such order must also appear, with 0. Two different customers may have the same name. Keep them as two separate rows.",
    "solution": "SELECT c.name, COUNT(o.id) FROM customers c LEFT JOIN orders o ON o.customer_id = c.id AND o.status <> 'cancelled' GROUP BY c.id, c.name",
-   "hint": "Put the status condition in ON and count o.id.",
-   "explain": "COUNT(o.id) counts only real matches, and the ON condition keeps customers with none.",
+   "hint": "Put the status condition in ON, and count o.id.",
+   "explain": "COUNT(o.id) counts only orders that really exist. Because the status test is in ON, customers with no order are kept.",
    "mistakes": [
     {
      "pattern": "^(?=.*\\bLEFT\\b).*COUNT\\s*\\(\\s*\\*",

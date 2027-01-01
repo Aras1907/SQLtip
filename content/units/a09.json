@@ -5,14 +5,14 @@
  "title": "Relationships",
  "advice": "Uses CTEs (SQL unit 10).",
  "card": {
-  "text": "Correlation r runs from −1 to 1: how closely two numbers follow a straight line. It says nothing about cause: a third factor, reverse causation or chance can produce it. Compare within groups to check a suspected confounder.",
+  "text": "The correlation r is between −1 and 1. It says how closely two numbers follow a straight line. It does not show that one causes the other: a third factor, the opposite direction or chance can also explain it. To check for a third factor, compare within groups.",
   "example": "SELECT AVG(sessions) AS mean_x,\n       AVG(contacted_support) AS mean_y,\n       AVG(sessions * contacted_support)\n         - AVG(sessions) * AVG(contacted_support) AS covariance\nFROM users;",
   "note": "SQLite has no corr(): compute it from sums, with SQRT."
  },
  "exercises": [
   {
    "type": "write",
-   "prompt": "Use buyers only (users with a paid order). Return one number: the correlation r between `sessions` and the total amount of their paid orders, rounded to 2 decimals.",
+   "prompt": "Use only buyers (users with a paid order). How strongly are their number of `sessions` and their total paid amount related? Return one number: the correlation r, rounded to 2 decimals.",
    "dataset": "product",
    "solution": "WITH s AS (SELECT u.sessions AS x, SUM(o.amount) AS y FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.id), m AS (SELECT AVG(x) AS mx, AVG(y) AS my FROM s) SELECT ROUND(SUM((x - mx) * (y - my)) / SQRT(SUM((x - mx) * (x - mx)) * SUM((y - my) * (y - my))), 2) FROM s, m",
    "mistakes": [
@@ -29,8 +29,8 @@
      "feedback": "Check the rounding. The task says how many decimals to keep."
     }
    ],
-   "hint": "One row per buyer first; then the means; then the sums.",
-   "explain": "r = Σ(x − x̄)(y − ȳ) / √(Σ(x − x̄)² · Σ(y − ȳ)²). Here r = 0.41: a moderate positive linear association.",
+   "hint": "First make one row per buyer. Then calculate the averages, then the sums.",
+   "explain": "r = Σ(x − x̄)(y − ȳ) / √(Σ(x − x̄)² · Σ(y − ȳ)²). Here r = 0.41. This is a medium-strength link: when one value is higher, the other tends to be higher too.",
    "id": "a09-1"
   },
   {
@@ -38,7 +38,7 @@
    "prompt": "Across buyers, sessions and spending have r = 0.41. Which reading is right?",
    "dataset": "product",
    "hint": "What does squaring r give?",
-   "explain": "Report r with what it is not: not a slope, not a share of people, not a cause.",
+   "explain": "When you report r, also say what it is not: it is not the slope of a line, not a percentage of people, and not proof of a cause.",
    "options": [
     {
      "text": "Sessions explain 41% of spending.",
@@ -62,7 +62,7 @@
   },
   {
    "type": "write",
-   "prompt": "Use buyers only. Compare those who contacted support with those who did not. Show `contacted_support`, the number of buyers, then the average of their total paid amounts (1 decimal).",
+   "prompt": "Use only buyers. Compare the buyers who contacted support with the buyers who did not. Columns: `contacted_support`, number of buyers, average total paid amount per buyer (1 decimal).",
    "dataset": "product",
    "solution": "WITH s AS (SELECT u.contacted_support, SUM(o.amount) AS spend FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.id) SELECT contacted_support, COUNT(*) AS buyers, ROUND(AVG(spend), 1) AS mean_spend FROM s GROUP BY contacted_support ORDER BY contacted_support",
    "mistakes": [
@@ -75,13 +75,13 @@
      "feedback": "Refunded orders are still in the table. Keep only the orders with status `paid`."
     }
    ],
-   "hint": "Total per buyer first, then the average per group.",
-   "explain": "Support contacters spent more on average: 176.8 against 140.3.",
+   "hint": "First the total of each buyer, then the average of each group.",
+   "explain": "On average, buyers who contacted support spent more: 176.8 against 140.3.",
    "id": "a09-3"
   },
   {
    "type": "write",
-   "prompt": "Use buyers only (users with a paid order). Split them into two activity groups, and inside each group compare users with and without support contact. Show first 1 if `sessions` is 10 or more and 0 if not. Then show `contacted_support`, the number of buyers, and the average of their total paid amounts (1 decimal).",
+   "prompt": "Use only buyers (users with a paid order). Divide them by activity (10 or more `sessions`, or fewer) and by support contact. Columns:\n1. 1 if `sessions` is 10 or more, otherwise 0\n2. `contacted_support`\n3. number of buyers\n4. average total paid amount per buyer (1 decimal)",
    "dataset": "product",
    "solution": "WITH s AS (SELECT u.id, u.sessions >= 10 AS engaged, u.contacted_support, SUM(o.amount) AS spend FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.id) SELECT engaged, contacted_support, COUNT(*) AS buyers, ROUND(AVG(spend), 1) AS mean_spend FROM s GROUP BY engaged, contacted_support ORDER BY engaged, contacted_support",
    "mistakes": [
@@ -94,8 +94,8 @@
      "feedback": "Refunded orders are still in the table. Keep only the orders with status `paid`."
     }
    ],
-   "hint": "Group by two expressions.",
-   "explain": "Within both bands the support contacters spent less, the opposite of the overall picture.",
+   "hint": "Group by two things.",
+   "explain": "Inside both activity groups, buyers who contacted support spent less. This is the opposite of what you see when you look at all buyers together.",
    "id": "a09-4"
   },
   {
@@ -104,7 +104,7 @@
    "dataset": "product",
    "data": "WITH s AS (SELECT u.id, u.sessions >= 10 AS engaged, u.contacted_support, SUM(o.amount) AS spend FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.id) SELECT engaged, contacted_support, COUNT(*) AS buyers, ROUND(AVG(spend), 1) AS mean_spend FROM s GROUP BY engaged, contacted_support ORDER BY engaged, contacted_support",
    "hint": "How are the support contacters spread over the bands?",
-   "explain": "A confounder can create or reverse a gap. Controlling for one does not control for all.",
+   "explain": "A hidden third factor (a confounder) can create a difference or turn it around. Checking one such factor does not rule out the others.",
    "options": [
     {
      "text": "The two tables contradict each other, so one query is wrong.",
@@ -135,7 +135,7 @@
    "solution": "SELECT AVG(spend) FROM (SELECT SUM(o.amount) AS spend FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' WHERE u.contacted_support = 1 GROUP BY u.id)",
    "data": "WITH s AS (SELECT u.id, u.sessions >= 10 AS engaged, u.contacted_support, SUM(o.amount) AS spend FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.id) SELECT engaged, contacted_support, COUNT(*) AS buyers, ROUND(AVG(spend), 1) AS mean_spend FROM s GROUP BY engaged, contacted_support ORDER BY engaged, contacted_support",
    "hint": "Weight each band’s mean by its number of buyers.",
-   "explain": "(7 × 85.3 + 28 × 199.7) / 35. Most contacters are in the engaged band, which lifts their overall mean.",
+   "explain": "(7 × 85.3 + 28 × 199.7) / 35. Most buyers who contacted support are in the more active group, which raises their overall average.",
    "traps": [
     {
      "value": 142.5,

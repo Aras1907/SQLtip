@@ -25,7 +25,7 @@ function intro(exam: Exam, redraw: () => void): View {
   const el = h('div', { class: 'stack fill narrow' },
     h('div', { class: 'centre' }, mascot('idle', 'large', true)),
     h('p', { class: 'strong' }, `${exam.questions.length} questions. ${exam.minutes} minutes. Pass mark ${exam.passPercent}%.`),
-    h('p', {}, 'No hints and no feedback until you submit. The clock keeps running if you close the page. Leaving the exam discards the attempt. You can retry as often as you like.'),
+    h('p', {}, 'No hints and no feedback until you submit. The clock keeps running if you close the page. If you leave the exam, this attempt is deleted. You can try again as often as you like.'),
     h('p', {}, `Worth ${exam.xp} XP the first time you pass.`),
     h('div', { class: 'dock' }, h('button', {
       class: 'primary-action',
@@ -157,7 +157,7 @@ function review(number: number, exercise: Exercise, result: QuestionResult) {
   const good = result.code === 'CORRECT';
   return h('section', { class: 'panel', 'aria-label': `Question ${number}` },
     verdict(good, `${number}. ${good ? 'Correct' : 'Wrong'}`),
-    h('p', {}, rich(exercise.prompt)),
+    h('p', { class: 'prompt' }, rich(exercise.prompt)),
     figures(exercise),
     exercise.sql ? codeBlock(exercise.sql) : null,
     // A right answer needs no comparison; every other one gets the same sheet as in a lesson.

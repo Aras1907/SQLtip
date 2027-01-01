@@ -112,7 +112,7 @@ function navigate() {
     history.pushState({ depth }, '', `#/${route}`);
     // A second attempt to leave replaces the question instead of stacking another one.
     document.querySelectorAll('dialog').forEach((d) => d.remove());
-    confirmDialog('Leave the exam?', 'This attempt and its answers will be discarded.', 'Leave', 'Stay', () => {
+    confirmDialog('Leave the exam?', 'This attempt and its answers will be deleted.', 'Leave', 'Stay', () => {
       discardExam();
       location.replace(`#/${next}`);
     });

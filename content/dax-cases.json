@@ -2946,7 +2946,7 @@
    "id": "related-without-rows",
    "dax": "RELATED(Product[UnitCost])",
    "error": "DAX_ERROR",
-   "includes": "row context"
+   "includes": "row by row"
   },
   {
    "id": "table-as-value",
@@ -2982,7 +2982,7 @@
    "id": "too-much-work",
    "dax": "SUMX(Sales, SUMX(Sales, Sales[Amount]))",
    "error": "TIMEOUT",
-   "includes": "too much work"
+   "includes": "takes too long"
   },
   {
    "id": "too-deep",

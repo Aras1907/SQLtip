@@ -41,7 +41,7 @@
     1
    ],
    "hint": "Question, model, measures, page, publish.",
-   "explain": "Start from the question, not from the visuals.",
+   "explain": "Start with the question, not with the visuals.",
    "id": "b12-1"
   },
   {
@@ -50,7 +50,7 @@
    "dataset": "retail",
    "solution": "Growth % = VAR before = CALCULATE([Total Sales], SAMEPERIODLASTYEAR(Dates[Date])) RETURN DIVIDE([Total Sales] - before, before)",
    "hint": "Change divided by last year.",
-   "explain": "A new store has no last year, so check what the rows show.",
+   "explain": "A new store has no sales from last year, so check what each row really includes.",
    "rows": "Store[Region]",
    "filters": [
     {
@@ -74,11 +74,11 @@
   },
   {
    "type": "dax",
-   "prompt": "Write the measure `New Store Sales`: add up `[Total Sales]` of only the stores whose `[Sales LY]` is blank. A region with no such store stays blank.",
+   "prompt": "Write the measure `New Store Sales`: add up `[Total Sales]` only for the new stores, meaning stores whose `[Sales LY]` is blank. A region without such a store shows blank.",
    "dataset": "retail",
    "solution": "New Store Sales = SUMX(VALUES(Store[Store]), IF(ISBLANK([Sales LY]), [Total Sales]))",
    "hint": "Go store by store and keep those where `Sales LY` is blank.",
-   "explain": "The iteration makes the test per store, so the total is right too.",
+   "explain": "The test is done store by store, so the total is correct too.",
    "rows": "Store[Region]",
    "filters": [
     {
@@ -102,11 +102,11 @@
   },
   {
    "type": "dax",
-   "prompt": "Write the measure `Sales Rank`: each product's place by `[Total Sales]` among all products. The highest sales get rank 1. The Total row must be blank.",
+   "prompt": "Write the measure `Sales Rank`: the position of each product when all products are ordered by `[Total Sales]`. The product with the highest sales is number 1. The Total row must be blank.",
    "dataset": "retail",
    "solution": "Sales Rank = IF(HASONEVALUE(Product[Product]), RANKX(ALL(Product[Product]), [Total Sales]))",
    "hint": "`RANKX` over all products; show nothing on the total.",
-   "explain": "`ALL` makes every product part of the ranking, whatever the row filters.",
+   "explain": "`ALL` includes every product in the ranking, even when the row shows only one.",
    "rows": "Product[Product]",
    "filters": [
     {
@@ -130,7 +130,7 @@
    "dataset": "retail",
    "solution": "Avg Order = CALCULATE(DIVIDE(SUM(Sales[Amount]), COUNTROWS(Sales)), Customer[Segment] = \"Business\")",
    "hint": "A ratio, evaluated with one more filter.",
-   "explain": "`CALCULATE` applies the segment filter to both parts of the ratio.",
+   "explain": "`CALCULATE` applies the customer segment filter to both numbers in the division.",
    "rows": "Store[Region]",
    "filters": [
     {
@@ -231,7 +231,7 @@
     ]
    ],
    "hint": "One line per year.",
-   "explain": "Month on the X-axis and year in the legend put the years side by side.",
+   "explain": "With the month on the X-axis and the year in the legend, the two years appear side by side.",
    "id": "b12-6"
   }
  ],

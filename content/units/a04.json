@@ -4,7 +4,7 @@
  "track": "analyst",
  "title": "Charts",
  "card": {
-  "text": "Bars compare categories, lines show change over time, histograms show how values spread and scatter plots show how two numbers move together. Read the axis before the shape: bars should start at 0.",
+  "text": "Use bar charts to compare categories, line charts to show change over time, histograms to show how values are spread, and scatter plots to show how two numbers move together. Read the axis before you judge the shape: bars should start at 0.",
   "example": "SELECT channel, COUNT(*) AS users\nFROM users\nGROUP BY channel\nORDER BY users DESC;",
   "note": "A shortened bar axis turns small differences into large ones."
  },
@@ -26,7 +26,7 @@
     "yMin": 11000
    },
    "hint": "Use the values, not the bar heights.",
-   "explain": "(13890 − 11510) / 11510 = 20.7%. The bars suggest far more because the axis starts at 11000.",
+   "explain": "(13890 − 11510) / 11510 = 20.7%. The bars make the difference look much bigger because the axis starts at 11000, not at 0.",
    "traps": [
     {
      "value": 466.7,
@@ -41,7 +41,7 @@
   },
   {
    "type": "write",
-   "prompt": "Group paid order amounts into ranges of 20: 0 to 19, 20 to 39 and so on. For each range that has orders, show the first number of the range, then the number of orders. Lowest range first.",
+   "prompt": "Sort the paid order amounts into groups of width 20: 0–19, 20–39, 40–59 and so on. For each group that has orders, show the lowest number of the group (0, 20, 40, ...) and the number of orders. Lowest group first.",
    "dataset": "product",
    "solution": "SELECT amount / 20 * 20 AS bin, COUNT(*) FROM orders WHERE status = 'paid' GROUP BY bin ORDER BY bin",
    "ordered": true,
@@ -55,13 +55,13 @@
      "feedback": "Refunded orders are still in the table. Keep only the orders with status `paid`."
     }
    ],
-   "hint": "For whole numbers, amount / 20 drops the remainder.",
-   "explain": "Integer division rounds down, so amount / 20 * 20 is the start of the bin. Empty bins are missing from this result and must be added before drawing.",
+   "hint": "Dividing a whole number by 20 throws away the remainder.",
+   "explain": "Dividing whole numbers drops the decimals, so amount / 20 * 20 gives the start of the group. Groups with no orders are missing from this result. Add them before you draw a chart.",
    "id": "a04-2"
   },
   {
    "type": "number",
-   "prompt": "The histogram shows paid orders under 90. What percentage of these orders are under 40? Round to 1 decimal.",
+   "prompt": "The chart shows only the paid orders under 90. What percentage of these orders are under 40? Round to 1 decimal.",
    "dataset": "product",
    "answer": 23.3,
    "tolerance": 0.05,
@@ -75,7 +75,7 @@
     "sql": "SELECT amount / 10 * 10, COUNT(*) FROM orders WHERE status = 'paid' AND amount < 90 GROUP BY amount / 10 ORDER BY 1"
    },
    "hint": "Add the bars that start at 10, 20 and 30, and divide by the sum of all bars.",
-   "explain": "The bars below 40 add up to 38 of 163 orders.",
+   "explain": "The bars below 40 contain 38 of the 163 orders.",
    "traps": [
     {
      "value": 38.0,
@@ -100,7 +100,7 @@
     "sql": "SELECT u.sessions, SUM(o.amount) FROM users u JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY u.id ORDER BY u.id"
    },
    "hint": "How tight is the cloud, and what was controlled?",
-   "explain": "A scatter plot shows association and spread, never cause by itself.",
+   "explain": "A scatter plot shows whether two things move together and how spread out they are. It cannot show that one causes the other.",
    "options": [
     {
      "text": "Every buyer with many sessions spent more than every buyer with few.",
@@ -134,7 +134,7 @@
     "sql": "SELECT month, revenue FROM monthly_sales WHERE month >= '2024-01' ORDER BY month"
    },
    "hint": "What does the last point cover?",
-   "explain": "Check that every period in a trend is complete.",
+   "explain": "Before you read a trend, check that every period in it is complete.",
    "options": [
     {
      "text": "Smooth the line with a moving average so the drop disappears.",
@@ -173,7 +173,7 @@
     }
    ],
    "hint": "Join orders to users, group by country.",
-   "explain": "Sorted bars make the ranking readable at a glance.",
+   "explain": "When bars are sorted by size, you can see the ranking at once.",
    "id": "a04-6"
   }
  ]

@@ -31,7 +31,7 @@
     }
    ],
    "hint": "Where do events happen?",
-   "explain": "Facts record events; dimensions describe them.",
+   "explain": "A fact table records events, such as sales. Dimension tables describe them.",
    "id": "b03-1"
   },
   {
@@ -117,7 +117,7 @@
     ]
    ],
    "hint": "Which side has many rows per value?",
-   "explain": "Fact to dimension: many to one, single direction.",
+   "explain": "Many sales belong to one product, so the relationship is many to one, from the fact table to the dimension. The filter goes in one direction only.",
    "id": "b03-2"
   },
   {
@@ -154,7 +154,7 @@
     1
    ],
    "hint": "First the table, then its column, then the marking.",
-   "explain": "A marked date table with a relationship to the fact table is the base for time intelligence.",
+   "explain": "Time calculations need a date table that is marked as date table and connected to the fact table.",
    "orders": [
     [
      0,
@@ -276,7 +276,7 @@
     ]
    ],
    "hint": "You need one number for each month name.",
-   "explain": "Sort by column needs one sort value per name: Month by MonthNo.",
+   "explain": "Sort by column needs exactly one number for each name. Here, Month is sorted by MonthNo.",
    "id": "b03-4"
   },
   {
@@ -286,7 +286,7 @@
    "answer": 1.0,
    "solution": "SELECT COUNT(*) FROM Product WHERE ProductID NOT IN (SELECT ProductID FROM Sales)",
    "hint": "Compare the Product table with the products that appear in Sales.",
-   "explain": "A dimension may have members without facts. A matrix hides them because the measure is blank.",
+   "explain": "Some products have never been sold. A matrix hides them because the measure is blank for them.",
    "data": "SELECT p.Product, COUNT(s.SaleID) AS sales FROM Product p LEFT JOIN Sales s USING (ProductID) GROUP BY p.ProductID ORDER BY p.ProductID",
    "traps": [
     {

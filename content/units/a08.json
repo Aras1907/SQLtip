@@ -5,14 +5,14 @@
  "title": "Cohorts and retention",
  "advice": "Uses date functions (SQL unit 8).",
  "card": {
-  "text": "A cohort is the users who started in the same period. Month-k retention is the share of the cohort active in the k-th month after signing up. A young cohort has no later months yet: that cell is unknown, not zero.",
+  "text": "A cohort is the group of users who started in the same period. Month-k retention is the share of that group still active in the k-th month after signing up. A new cohort has not reached later months yet: that value is unknown, not zero.",
   "example": "SELECT substr(signup_date, 1, 7) AS cohort,\n       COUNT(*) AS users\nFROM users\nGROUP BY cohort;",
   "note": "Show cohort sizes next to the rates."
  },
  "exercises": [
   {
    "type": "write",
-   "prompt": "For each signup month (written like 2025-01), show the month, the number of users who signed up, then how many of them have ever had a paid order. Oldest month first.",
+   "prompt": "For each month in which users signed up (written like 2025-01), show: the month, how many users signed up, and how many of those users have ever had a paid order. Oldest month first.",
    "dataset": "product",
    "solution": "SELECT substr(u.signup_date, 1, 7) AS cohort, COUNT(DISTINCT u.id), COUNT(DISTINCT o.user_id) FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' GROUP BY cohort ORDER BY cohort",
    "ordered": true,
@@ -27,12 +27,12 @@
     }
    ],
    "hint": "Group by substr(signup_date, 1, 7).",
-   "explain": "The LEFT JOIN keeps the whole cohort as the base.",
+   "explain": "LEFT JOIN keeps every user of the month, also those who never paid.",
    "id": "a08-1"
   },
   {
    "type": "blank",
-   "prompt": "Fill the gaps. For each signup month and month number, the query must count the users with a paid order. Month number 0 is the signup month, 1 is the month after. All dates are in 2025.",
+   "prompt": "Type the missing values in the gaps. The query counts, for each signup month, how many users had a paid order in month 0, month 1, and so on. Month 0 is the month of signup, month 1 is the next month. All dates are in 2025.",
    "dataset": "product",
    "template": "SELECT substr(u.signup_date, 1, 7) AS cohort, CAST(substr(o.order_date, 6, 2) AS INTEGER) - CAST(substr(u.signup_date, ___, 2) AS INTEGER) AS month_no, COUNT(DISTINCT ___) AS active FROM users u JOIN orders o ON o.user_id = u.id WHERE o.status = 'paid' GROUP BY cohort, month_no",
    "blanks": [
@@ -46,21 +46,21 @@
      "feedback": "That counts orders. Retention counts users."
     }
    ],
-   "hint": "Where does the month start in 2025-03-14?",
-   "explain": "The month is characters 6 and 7 of a date. Counting distinct users keeps repeat orders from inflating activity.",
+   "hint": "In 2025-03-14, at which character position does the month start?",
+   "explain": "The month is in characters 6 and 7 of a date. Counting different users stops several orders by one user from counting several times.",
    "id": "a08-2"
   },
   {
    "type": "number",
-   "prompt": "What was the month-1 retention of the February 2025 cohort? Active means at least one paid order in March. Round to 1 decimal.",
+   "prompt": "Take the users who signed up in February 2025. What percentage of them had at least one paid order in March? (This is their month-1 retention.) Round to 1 decimal.",
    "dataset": "product",
    "answer": 34.4,
    "tolerance": 0.05,
    "unit": "%",
    "solution": "SELECT 100.0 * COUNT(DISTINCT o.user_id) / COUNT(DISTINCT u.id) FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' AND o.order_date LIKE '2025-03%' WHERE u.signup_date LIKE '2025-02%'",
    "data": "SELECT COUNT(DISTINCT u.id) AS signups, COUNT(DISTINCT CASE WHEN o.order_date LIKE '2025-02%' THEN u.id END) AS active_feb, COUNT(DISTINCT CASE WHEN o.order_date LIKE '2025-03%' THEN u.id END) AS active_mar FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' WHERE u.signup_date LIKE '2025-02%'",
-   "hint": "The base is everyone who signed up in February.",
-   "explain": "11 of the 32 February signups ordered in March.",
+   "hint": "Divide by all users who signed up in February.",
+   "explain": "11 of the 32 users who signed up in February ordered in March.",
    "traps": [
     {
      "value": 78.6,
@@ -75,7 +75,7 @@
   },
   {
    "type": "write",
-   "prompt": "Take the users who signed up in each month from January to May. Month-1 retention is the percentage of them with a paid order in the next calendar month. Show the signup month (like 2025-01), then that percentage with 1 decimal. Oldest first.",
+   "prompt": "For each signup month from January to May, calculate the month-1 retention: the percentage of that month's users who had a paid order in the following month. Columns: signup month (like 2025-01), percentage (1 decimal). Oldest first.",
    "dataset": "product",
    "solution": "SELECT substr(u.signup_date, 1, 7) AS cohort, ROUND(100.0 * COUNT(DISTINCT o.user_id) / COUNT(DISTINCT u.id), 1) FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' AND substr(o.order_date, 1, 7) = substr(date(u.signup_date, 'start of month', '+1 month'), 1, 7) WHERE u.signup_date < '2025-06-01' GROUP BY cohort ORDER BY cohort",
    "ordered": true,
@@ -94,7 +94,7 @@
     }
    ],
    "hint": "Join orders on the month of date(signup_date, 'start of month', '+1 month').",
-   "explain": "date(x, 'start of month', '+1 month') gives the first day of the next month; the condition goes in ON so that the cohort stays whole.",
+   "explain": "date(x, 'start of month', '+1 month') gives the first day of the next month. The condition is in ON, so users with no order stay in the group.",
    "id": "a08-4"
   },
   {
@@ -102,7 +102,7 @@
    "prompt": "The retention table shows 0 in month 1 for the June cohort. The data ends on 30 June. How should this cell be reported?",
    "dataset": "product",
    "hint": "What period would month 1 be for June?",
-   "explain": "Unobserved cells stay blank.",
+   "explain": "If a period has not happened yet, leave the cell empty. Do not show 0.",
    "options": [
     {
      "text": "As 0%, since no June user ordered in July.",
@@ -126,15 +126,15 @@
   },
   {
    "type": "number",
-   "prompt": "What is month-1 retention of the January to May cohorts together, counting every user once? Round to 2 decimals.",
+   "prompt": "Put all users who signed up from January to May together. What percentage of them had a paid order in the month after their own signup month? Count each user once. Round to 2 decimals.",
    "dataset": "product",
    "answer": 22.42,
    "tolerance": 0.006,
    "unit": "%",
    "solution": "SELECT 100.0 * COUNT(DISTINCT o.user_id) / COUNT(DISTINCT u.id) FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' AND substr(o.order_date, 1, 7) = substr(date(u.signup_date, 'start of month', '+1 month'), 1, 7) WHERE u.signup_date < '2025-06-01'",
    "data": "SELECT substr(u.signup_date, 1, 7) AS cohort, COUNT(DISTINCT u.id) AS users, COUNT(DISTINCT CASE WHEN substr(o.order_date, 1, 7) = substr(date(u.signup_date, 'start of month', '+1 month'), 1, 7) THEN o.user_id END) AS active_in_month_1 FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid' WHERE u.signup_date < '2025-06-01' GROUP BY cohort ORDER BY cohort",
-   "hint": "Add the active users and add the cohort sizes before dividing.",
-   "explain": "37 active of 165 users. The plain average of the five rates differs slightly because cohorts differ in size. With cohorts this small, a few users move a rate by several points.",
+   "hint": "Add up the active users and the group sizes first, then divide.",
+   "explain": "37 of 165 users were active. A simple average of the five monthly rates is a bit different, because the groups are not the same size. These groups are small, so a few users can change a rate by several points.",
    "traps": [
     {
      "value": 22.55,

@@ -5,14 +5,14 @@
  "title": "Questions and metrics",
  "advice": "Uses COUNT and GROUP BY (SQL unit 4).",
  "card": {
-  "text": "Before querying, say what one row means (the grain), what you count, what you divide by and over which period. A rate is a count divided by everyone who could have been counted.",
+  "text": "Before you write a query, decide four things: what one row stands for, what you count, what you divide by, and which time period you use. A rate is the number who did something divided by all who could have done it.",
   "example": "SELECT ROUND(100.0 * COUNT(DISTINCT user_id)\n       / (SELECT COUNT(*) FROM users), 1) AS buyer_rate\nFROM orders\nWHERE status = 'paid';",
   "note": "Multiply by 100.0 before dividing: integer division drops the fraction."
  },
  "exercises": [
   {
    "type": "write",
-   "prompt": "Count the users who signed up through each channel. Show the channel, then the number of users. Put the largest number first. If two numbers are equal, sort by channel, A to Z.",
+   "prompt": "Use the table `users`. For each channel, show how many users signed up through it. Columns: channel, number of users. Largest number first; if two numbers are equal, sort by channel, A to Z.",
    "dataset": "product",
    "solution": "SELECT channel, COUNT(*) FROM users GROUP BY channel ORDER BY COUNT(*) DESC, channel",
    "ordered": true,
@@ -22,13 +22,13 @@
      "feedback": "Joining orders repeats users. The `users` table alone answers this."
     }
    ],
-   "hint": "Group by the channel and count the rows.",
-   "explain": "The grain of `users` is one row per person, so counting rows counts signups.",
+   "hint": "Make one group per channel and count its rows.",
+   "explain": "In `users`, one row is one person. So counting rows counts signups.",
    "id": "a01-1"
   },
   {
    "type": "blank",
-   "prompt": "Fill the gaps. The buyer rate is the percentage of all users who have at least one order with status `paid`.",
+   "prompt": "Type the missing words in the gaps. The query calculates the buyer rate: of all users, what percentage has at least one order with status `paid`?",
    "dataset": "product",
    "template": "SELECT 100.0 * COUNT(___ user_id) / (SELECT COUNT(*) FROM ___) AS buyer_rate FROM orders WHERE status = 'paid'",
    "blanks": [
@@ -42,20 +42,20 @@
      "feedback": "Without DISTINCT this counts orders, not buyers."
     }
    ],
-   "hint": "A buyer with three orders is still one buyer.",
-   "explain": "Buyers are counted once each, and the denominator is everyone who could have bought: all users.",
+   "hint": "A user with three orders is still only one buyer.",
+   "explain": "Count each buyer once. Divide by everyone who could have bought, which is all users.",
    "id": "a01-2"
   },
   {
    "type": "number",
-   "prompt": "What percentage of all users have at least one paid order (status `paid`)? Round to 1 decimal.",
+   "prompt": "Of all users, what percentage has at least one order with status `paid`? Round to 1 decimal.",
    "dataset": "product",
    "answer": 31.0,
    "tolerance": 0.05,
    "unit": "%",
    "solution": "SELECT 100.0 * COUNT(DISTINCT user_id) / (SELECT COUNT(*) FROM users) FROM orders WHERE status = 'paid'",
    "data": "SELECT (SELECT COUNT(*) FROM users) AS users, COUNT(*) AS paid_orders, COUNT(DISTINCT user_id) AS buyers FROM orders WHERE status = 'paid'",
-   "hint": "Choose the numerator and denominator from the three counts.",
+   "hint": "Divide the number of buyers by the number of all users.",
    "explain": "62 buyers out of 200 users is 31%.",
    "traps": [
     {
@@ -71,10 +71,10 @@
   },
   {
    "type": "choice",
-   "prompt": "A slide says “conversion was 31%”. Which wording lets someone else reproduce the number?",
+   "prompt": "A presentation slide says “conversion was 31%”. Which sentence gives enough detail for another person to calculate the same number?",
    "dataset": "product",
-   "hint": "What would you need to run the query yourself?",
-   "explain": "A metric is defined by numerator, denominator, population and time window.",
+   "hint": "What would you need to know to write the query yourself?",
+   "explain": "To repeat a number, you need to know what was counted, what it was divided by, which users were included and which time period was used.",
    "options": [
     {
      "text": "Conversion was 31% on average.",
@@ -98,7 +98,7 @@
   },
   {
    "type": "fix",
-   "prompt": "This query should return the average number of paid orders per buyer, rounded to 2 decimals. The decimals are lost. Fix it.",
+   "prompt": "This query should calculate how many paid orders a buyer has on average, rounded to 2 decimals. The result has lost its decimals. Correct the query.",
    "dataset": "product",
    "starter": "SELECT ROUND(COUNT(*) / COUNT(DISTINCT user_id), 2) FROM orders WHERE status = 'paid'",
    "solution": "SELECT ROUND(1.0 * COUNT(*) / COUNT(DISTINCT user_id), 2) FROM orders WHERE status = 'paid'",
@@ -108,20 +108,20 @@
      "feedback": "Whole numbers divided by whole numbers lose the fraction in SQLite. Multiply by 1.0 before dividing."
     }
    ],
-   "hint": "What type are two counts?",
-   "explain": "Integer divided by integer gives an integer in SQLite. Multiplying by 1.0 keeps the fraction.",
+   "hint": "Both counts are whole numbers. What happens when you divide them?",
+   "explain": "In SQLite, a whole number divided by a whole number gives a whole number. Multiply by 1.0 first to keep the decimals.",
    "id": "a01-5"
   },
   {
    "type": "number",
-   "prompt": "ARPU means average revenue per user. Divide the total amount of paid orders by the number of all users, including those who never paid. Round to 2 decimals.",
+   "prompt": "ARPU means average revenue per user. Calculate it: add up the amounts of all paid orders, then divide by the number of ALL users (also those who never paid). Round to 2 decimals.",
    "dataset": "product",
    "answer": 49.89,
    "tolerance": 0.005,
    "solution": "SELECT 1.0 * SUM(amount) / (SELECT COUNT(*) FROM users) FROM orders WHERE status = 'paid'",
    "data": "SELECT (SELECT COUNT(*) FROM users) AS users, COUNT(DISTINCT user_id) AS buyers, COUNT(*) AS paid_orders, SUM(amount) AS paid_revenue FROM orders WHERE status = 'paid'",
-   "hint": "Per user means per signed-up user, not per buyer.",
-   "explain": "9978 / 200 = 49.89. Users who never paid belong in the denominator.",
+   "hint": "Divide by every user who signed up, not only by buyers.",
+   "explain": "9978 / 200 = 49.89. Users who never paid must be included in the number you divide by.",
    "traps": [
     {
      "value": 160.94,

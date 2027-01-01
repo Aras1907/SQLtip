@@ -69,6 +69,7 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; paddin
 header h1 { flex: 1; font-size: 1.15rem; font-weight: 800; margin: 0; min-width: 0; }
 /* Headings only receive focus from scripts, to move screen readers along; a ring would make them look like fields. */
 header h1:focus, .prompt:focus, .complete h2:focus { outline: none; }
+.prompt { white-space: pre-line; }
 .back { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-left: -.75rem; color: var(--text); border-radius: 12px; }
 .learn header h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .top { flex: 1; min-width: 0; }

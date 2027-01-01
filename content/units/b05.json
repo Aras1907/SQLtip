@@ -14,7 +14,7 @@
    "dataset": "retail",
    "solution": "Total Sales = SUM(Sales[Amount])",
    "hint": "`SUM` takes one column, written as `Table[Column]`.",
-   "explain": "One measure works in every visual: each cell filters the rows it adds.",
+   "explain": "One measure works in every visual. Each cell first filters the rows, then adds them.",
    "rows": "Product[Category]",
    "id": "b05-1"
   },
@@ -24,7 +24,7 @@
    "dataset": "retail",
    "solution": "Orders = COUNTROWS(Sales)",
    "hint": "One function counts the rows of a table.",
-   "explain": "`COUNTROWS` counts the rows left by the filters.",
+   "explain": "`COUNTROWS` counts the rows that remain after the filters.",
    "rows": "Store[Region]",
    "mistakes": [
     {
@@ -40,7 +40,7 @@
    "dataset": "retail",
    "solution": "Buyers = DISTINCTCOUNT(Sales[CustomerID])",
    "hint": "A customer with many orders counts once.",
-   "explain": "`DISTINCTCOUNT` on the fact table's key counts who really bought. Note that the total is not the sum of the rows.",
+   "explain": "`DISTINCTCOUNT` on the customer key in the fact table counts the customers who really bought. The total can be smaller than the sum of the rows, because one customer can appear in several rows.",
    "rows": "Store[Region]",
    "mistakes": [
     {
@@ -56,7 +56,7 @@
    "dataset": "retail",
    "solution": "Average Price = DIVIDE(SUM(Sales[Amount]), SUM(Sales[Quantity]))",
    "hint": "Divide one sum by the other.",
-   "explain": "A ratio of sums, not an average of ratios. It is right at every level, including the total.",
+   "explain": "Divide one total by the other. Do not average many small ratios. This way the result is correct in every row and in the total.",
    "rows": "Product[Product]",
    "mistakes": [
     {
@@ -76,7 +76,7 @@
    "dataset": "retail",
    "solution": "Sales per Order = DIVIDE([Total Sales], [Orders])",
    "hint": "Refer to a measure by its name in square brackets.",
-   "explain": "Measures can build on measures.",
+   "explain": "You can use one measure inside another.",
    "rows": "Customer[Segment]",
    "measures": [
     {
@@ -118,7 +118,7 @@
     }
    ],
    "hint": "Slicers list values of a column.",
-   "explain": "Columns group and filter; measures calculate.",
+   "explain": "Use a column to group and filter. Use a measure to calculate.",
    "id": "b05-6"
   }
  ],

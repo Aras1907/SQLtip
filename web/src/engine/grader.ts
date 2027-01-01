@@ -64,13 +64,13 @@ export function gradeNumber(exercise: Exercise, text: string): Grade {
   if (exercise.unit === '%' && Math.abs(value * 100 - answer) <= tolerance + 1e-9) {
     return grade_('TYPICAL_MISTAKE', 'That is the fraction. Give it as a percentage: multiply by 100.');
   }
-  return grade_('WRONG_NUMBER', 'That is not the expected number. Check what you count, what you divide by and how you round.');
+  return grade_('WRONG_NUMBER', 'That is not the right number. Check what you count, what you divide by and how you round.');
 }
 
 const hasJoin = (sql: string, solution: string) => [sql, solution].some((s) => /\bjoin\b/.test(codeOnly(s)));
 
 export function timeoutGrade(exercise: Exercise, sql: string): Grade {
-  if (exercise.type === 'dax') return grade_('TIMEOUT', 'Stopped: this measure does too much work. Look for an iterator inside another iterator over a large table.');
+  if (exercise.type === 'dax') return grade_('TIMEOUT', 'Stopped: this measure takes too long. Check for a function such as SUMX inside another one, both going through a large table.');
   const join = hasJoin(sql, exercise.solution ?? '') ? ' or a join without ON' : '';
   return grade_('TIMEOUT', `Stopped after ${TIMEOUT_MS / 1000} seconds. Look for a recursive CTE with no end condition${join}.`);
 }
@@ -118,7 +118,7 @@ export class Grader {
     if (statements.length === 0) return grade_('EMPTY_INPUT', 'Write a query first.');
     if (!isScript(exercise)) {
       if (statements.length > 1) return grade_('MULTIPLE_STATEMENTS', `This task needs a single query, but you wrote ${statements.length} statements.`);
-      if (otherCommands.has(firstWord(statements[0]))) return grade_('NOT_A_QUERY', 'This task only reads data. Write a SELECT (or WITH ... SELECT) query.');
+      if (otherCommands.has(firstWord(statements[0]))) return grade_('NOT_A_QUERY', 'This task only reads data. Write a query that starts with SELECT or WITH.');
     }
     const dataset = this.datasets.get(exercise.dataset ?? 'shop')!;
     const base = this.attempt(exercise, sql, statements, dataset, null);
@@ -129,7 +129,7 @@ export class Grader {
       if (!correct(other)) {
         return grade_(
           'HARDCODED',
-          'Your answer is right on the sample data, but wrong when the rows change. Check NULL, ties, values that are exactly on a limit, and two rows with the same name. Do not type in values that you read from the tables. Result tables here show the changed data, not the tables in the schema.',
+          'Your answer is right on the sample data, but wrong when the rows change. Check what happens with empty (NULL) values, equal values, values exactly on a limit, and two rows with the same name. Do not type values that you read from the tables into your query. Result tables here show the changed data, not the tables in the schema.',
           { tip: other.ordering ? other.message : (tipFor(exercise, sql) ?? other.message), actual: other.actual, expected: other.expected },
         );
       }
@@ -153,7 +153,7 @@ export class Grader {
       else {
         if (!actual) return grade_('NOT_A_QUERY', 'Your statement returned no result. Write a SELECT query.');
         if (actual.truncated) {
-          const advice = hasJoin(sql, exercise.solution!) ? 'Check your join conditions and recursion limit.' : 'Check your filter and recursion limit.';
+          const advice = hasJoin(sql, exercise.solution!) ? 'Check your join conditions, and check that any recursive query stops.' : 'Check your filter, and check that any recursive query stops.';
           return grade_('ROW_LIMIT', `More than ${MAX_ROWS} rows. ${advice}`, { actual });
         }
         const expected = this.database(dataset, variant).use((r) => r.run(exercise.solution!)!);
@@ -194,13 +194,13 @@ export class Grader {
     }
     // The rows are real ones, only not the ones that LIMIT and OFFSET should keep.
     if (limits(exercise.solution!) && !sameRows(actual.rows, expected.rows) && subtract(actual.rows, wanted).length === 0) {
-      return { ...grade, message: 'These rows are in the table, but they are not the ones asked for. Which rows LIMIT and OFFSET keep depends on the order: check ORDER BY first (which column leads, ASC or DESC, the tie-breaker), then the LIMIT and OFFSET numbers and any WHERE.', ordering: true };
+      return { ...grade, message: 'These rows are in the table, but they are not the ones asked for. Which rows LIMIT and OFFSET keep depends on the order: check ORDER BY first (which column comes first, ASC or DESC, and the column used for equal values), then the LIMIT and OFFSET numbers and any WHERE.', ordering: true };
     }
     return grade;
   }
 
   private gradeScript(exercise: Exercise, db: Database, dataset: Dataset, variant: string | null): Grade {
-    if (db.rollbackIfOpen()) return grade_('TRANSACTION_OPEN', 'Your transaction was never committed, so the changes are lost. Finish it with COMMIT.');
+    if (db.rollbackIfOpen()) return grade_('TRANSACTION_OPEN', 'Your changes were not saved, because the transaction was not finished. End it with COMMIT.');
     return this.database(dataset, variant).use((reference) => {
       split(exercise.solution!).forEach((s) => reference.run(s));
       reference.rollbackIfOpen();
@@ -229,7 +229,7 @@ export class Grader {
           const detail = row.t[row.t.length - 1];
           return detail.startsWith('SEARCH') && detail.includes('INDEX');
         });
-        if (!used) return grade_('INDEX_NOT_USED', 'The query plan still does not search with an index. Index the column(s) in the WHERE clause, leading with the equality column.', { actual: plan });
+        if (!used) return grade_('INDEX_NOT_USED', 'The database still cannot use an index for this query. Create an index on the columns in WHERE, and put the column tested with = first.', { actual: plan });
       }
       return grade_('CORRECT', 'Correct.');
     });
@@ -250,7 +250,7 @@ function compare(exercise: Exercise, sql: string, actual: QueryResult, expected:
       return wrong('WRONG_COLUMN_COUNT', `Expected ${expected.columns.length} column(s) but got ${actual.columns.length}.`);
     }
     if (actual.rows.length < expected.rows.length && solution.includes('group by') && !code.includes('group by') && /\b(count|sum|avg|min|max|total) ?\(/.test(code)) {
-      return wrong('MISSING_GROUP_BY', 'You need one result per group, but there is no GROUP BY, so all rows are combined into one.');
+      return wrong('MISSING_GROUP_BY', 'You need one row for each group. Without GROUP BY, all rows become one row.');
     }
     const extra = subtract(actual.rows, expected.rows);
     const lacking = subtract(expected.rows, actual.rows);
@@ -258,16 +258,16 @@ function compare(exercise: Exercise, sql: string, actual: QueryResult, expected:
     const joins = hasJoin(sql, exercise.solution!);
     const more = actual.rows.length > expected.rows.length;
     if (more && lacking.length === 0 && extra.every((e) => expected.rows.some((r) => sameRow(r, e)))) {
-      return wrong('DUPLICATE_ROWS', `${counts} Some rows are repeated: ${joins ? 'perhaps a missing DISTINCT, or a join that multiplies rows (fan-out).' : 'perhaps a missing DISTINCT or GROUP BY.'}`);
+      return wrong('DUPLICATE_ROWS', `${counts} Some rows are repeated: ${joins ? 'you may need DISTINCT, or your join may repeat rows.' : 'perhaps a missing DISTINCT or GROUP BY.'}`);
     }
     if (more) return wrong('EXTRA_ROWS', `${counts} Too many rows: your ${joins ? 'filter or join condition' : 'filter'} lets through rows it should not.`);
     if (actual.rows.length < expected.rows.length) {
-      return wrong('MISSING_ROWS', `${counts} Rows are missing: check for a filter that is too strict, ${joins ? 'an INNER JOIN that drops unmatched rows, ' : ''}or NULLs.`);
+      return wrong('MISSING_ROWS', `${counts} Rows are missing: check for a filter that is too strict, ${joins ? 'an INNER JOIN that removes rows with no match, ' : ''}or NULLs.`);
     }
     return wrong('WRONG_VALUES', `Right number of rows, but ${extra.length} of them ${extra.length === 1 ? 'has' : 'have'} different values. Check which columns you select, in which order, and how they are calculated.`);
   }
   if (exercise.ordered && !actual.rows.every((r, i) => sameRow(r, expected.rows[i]))) {
-    return wrong('WRONG_ORDER', 'The rows are right but in the wrong order. Check ORDER BY: which columns, ASC or DESC, and the tie-breaker.');
+    return wrong('WRONG_ORDER', 'You have the right rows, but in the wrong order. In ORDER BY, check the columns, ASC or DESC, and how equal values are sorted.');
   }
   if (exercise.checkNames && actual.columns.join('\u0000').toLowerCase() !== expected.columns.join('\u0000').toLowerCase()) {
     return wrong('WRONG_COLUMN_NAMES', `The data is right, but the column names must be: ${expected.columns.join(', ')}. Use AS.`);

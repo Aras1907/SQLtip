@@ -41,7 +41,7 @@
     1
    ],
    "hint": "Record, look, then change.",
-   "explain": "Performance analyzer splits a visual's time into DAX query, visual display and other.",
+   "explain": "Performance analyzer shows where a visual spends its time: the DAX query, drawing the visual, and other work.",
    "id": "b11-1"
   },
   {
@@ -108,7 +108,7 @@
     ]
    ],
    "hint": "What is loaded must be stored.",
-   "explain": "Load only the columns and rows the reports need.",
+   "explain": "Load only the columns and rows that your reports need.",
    "id": "b11-2"
   },
   {
@@ -117,7 +117,7 @@
    "dataset": "retail",
    "solution": "Bulk Sales = CALCULATE(SUM(Sales[Amount]), Sales[Quantity] >= 3)",
    "hint": "A condition on the column is enough.",
-   "explain": "Filtering a column is cheaper than iterating the whole table.",
+   "explain": "Filtering one column is faster than going through the whole table row by row.",
    "rows": "Product[Category]",
    "starter": "Bulk Sales = SUMX(FILTER(Sales, Sales[Quantity] >= 3), Sales[Amount])",
    "require": {
@@ -132,7 +132,7 @@
    "dataset": "retail",
    "solution": "Growth = VAR before = CALCULATE([Total Sales], SAMEPERIODLASTYEAR(Dates[Date])) RETURN DIVIDE([Total Sales] - before, before)",
    "hint": "Store last year's sales in a `VAR`.",
-   "explain": "A variable is calculated once and reused.",
+   "explain": "A variable is calculated once and can be used again.",
    "rows": "Customer[Segment]",
    "filters": [
     {
@@ -161,7 +161,7 @@
    "dataset": "retail",
    "solution": "Fast Sales = SUM(Sales[Amount])",
    "hint": "One function over one column.",
-   "explain": "A plain aggregation is the cheapest choice when the column exists.",
+   "explain": "When the column you need already exists, a simple SUM is the fastest way.",
    "rows": "Store[Region]",
    "starter": "Fast Sales = SUMX(Sales, Sales[Amount] + 0)",
    "require": {
@@ -176,7 +176,7 @@
    "dataset": "retail",
    "solution": "Sold Products = DISTINCTCOUNT(Sales[ProductID])",
    "hint": "Count the keys in the fact table.",
-   "explain": "The fact table knows what was sold; no iteration over products is needed.",
+   "explain": "The fact table already shows which products were sold, so you do not need to check every product.",
    "rows": "Product[Category]",
    "starter": "Sold Products = COUNTROWS(Product)",
    "id": "b11-6"
